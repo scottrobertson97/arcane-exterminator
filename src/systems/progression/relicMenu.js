@@ -1,3 +1,4 @@
+import { itemIcon } from '../ui/icons.js'
 import { levelup, choicesEl } from '../../core/dom.js'
 import { shuffledCopy } from '../../core/utils.js'
 import { state } from '../../state/gameState.js'
@@ -38,7 +39,8 @@ export function showStatUpgrades(rarity = 'bronze') {
       typeof option.desc === 'function' ? option.desc(rarity) : option.desc
     const btn = document.createElement('button')
     btn.className = 'choice-btn'
-    btn.innerHTML = `${option.name}<span>${description}</span>`
+    btn.innerHTML = `<strong>${option.name}</strong><span>${description}</span>`
+    btn.prepend(itemIcon(option.name))
     btn.addEventListener('click', () => {
       option.apply(rarity)
       if (state.pendingStatUps > 0) {

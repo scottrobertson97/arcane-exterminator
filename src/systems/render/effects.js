@@ -1,135 +1,101 @@
+import { fx } from '../../core/assets.js'
 import { ctx } from '../../core/dom.js'
 import { entities, state } from '../../state/gameState.js'
+import { disc, drawSprite, ring } from './sprite.js'
 
 export function drawXpOrbs(cam) {
   for (const orb of entities.orbs) {
-    const height = (orb.bob + 10) / 20
-    const shadowScale = 0.8 + (1 - height) * 0.6
-    const shadowAlpha = 0.5 * height + 0.12
-    ctx.fillStyle = `rgba(40, 40, 40, ${shadowAlpha.toFixed(3)})`
-    ctx.beginPath()
-    ctx.ellipse(
-      orb.x - cam.x,
-      orb.baseY - cam.y + orb.r + 10,
-      orb.r * 1.1 * shadowScale,
-      orb.r * 0.55 * shadowScale,
-      0,
-      0,
-      Math.PI * 2,
-    )
-    ctx.fill()
-
-    ctx.fillStyle = orb.isOverflow ? '#c64b5f' : '#1f6f8b'
-    ctx.beginPath()
-    ctx.arc(orb.x - cam.x, orb.y - cam.y, orb.r, 0, Math.PI * 2)
-    ctx.fill()
+    const x = orb.x - cam.x
+    const y = orb.y - cam.y
+    const sprite = orb.isOverflow ? fx.overflow : fx.gem
+    if (!drawSprite(sprite, x, y, orb.r * 2.2)) disc(x, y, orb.r, '#58fbe1')
   }
 }
 
 export function drawPulseRings(cam) {
+  ctx.save()
   for (const pulse of entities.pulses) {
-    const alpha = 0.35 + 0.35 * Math.sin((pulse.r / pulse.max) * Math.PI * 4)
-    const color =
-      pulse.type === 'nova'
-        ? `rgba(190, 120, 255, ${alpha})`
-        : pulse.type === 'aegis'
-          ? `rgba(120, 240, 210, ${alpha})`
-        : pulse.type === 'volatile'
-          ? `rgba(255, 120, 70, ${alpha})`
-          : pulse.type === 'mine'
-            ? `rgba(255, 175, 90, ${alpha})`
-            : pulse.type === 'vortex'
-              ? `rgba(145, 175, 255, ${alpha})`
-              : pulse.type === 'singularity'
-                ? `rgba(225, 150, 255, ${alpha})`
-              : `rgba(80, 170, 255, ${alpha})`
-    ctx.strokeStyle = color
-    ctx.lineWidth =
-      pulse.type === 'volatile'
-        ? 5
-        : pulse.type === 'nova' || pulse.type === 'aegis'
-          ? 3
-          : pulse.type === 'mine'
-            ? 4
-            : 4
-    ctx.beginPath()
-    ctx.arc(pulse.x - cam.x, pulse.y - cam.y, pulse.r, 0, Math.PI * 2)
-    ctx.stroke()
+    const x = pulse.x - cam.x
+    const y = pulse.y - cam.y
+    const progress = pulse.r / pulse.max
+    const sprite = fx[pulse.type] || fx.blast
+    ctx.globalAlpha = Math.min(0.8, (1 - progress) * 2)
+    if (!drawSprite(sprite, x, y, pulse.r * 2.2, progress * 0.65)) {
+      ring(x, y, pulse.r, '#d7ecff', 3)
+    }
   }
+  ctx.restore()
 }
 
 export function drawTrailPatches(cam) {
+  ctx.save()
   for (const patch of entities.trails) {
-    const life = Math.max(0, patch.life / patch.maxLife)
-    const glow = 0.3 + (1 - life) * 0.2
-    ctx.fillStyle = `rgba(190, 70, 30, ${(0.25 + life * 0.28).toFixed(3)})`
-    ctx.beginPath()
-    ctx.arc(patch.x - cam.x, patch.y - cam.y, patch.r, 0, Math.PI * 2)
-    ctx.fill()
-
-    ctx.strokeStyle = `rgba(255, 168, 90, ${(0.2 + glow).toFixed(3)})`
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(patch.x - cam.x, patch.y - cam.y, patch.r * 0.72, 0, Math.PI * 2)
-    ctx.stroke()
+    const x = patch.x - cam.x
+    const y = patch.y - cam.y
+    ctx.globalAlpha = 0.78 * patch.life / patch.maxLife
+    if (!drawSprite(fx.lava, x, y, patch.r * 2, patch.x + patch.y)) {
+      disc(x, y, patch.r, '#ff6827')
+    }
   }
+  ctx.restore()
 }
 
 export function drawVortexRings(cam) {
+  ctx.save()
   for (const vortex of entities.vortexes) {
-    const life = Math.max(0, vortex.life / vortex.maxLife)
-    const swirl = (1 - life) * Math.PI * 2
-    const evolved = vortex.type === 'singularity'
-    ctx.strokeStyle = evolved
-      ? `rgba(220, 135, 255, ${(0.36 + life * 0.4).toFixed(3)})`
-      : `rgba(130, 170, 255, ${(0.3 + life * 0.35).toFixed(3)})`
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    ctx.arc(vortex.x - cam.x, vortex.y - cam.y, vortex.r, 0, Math.PI * 2)
-    ctx.stroke()
-
-    ctx.strokeStyle = evolved
-      ? `rgba(245, 195, 255, ${(0.3 + life * 0.4).toFixed(3)})`
-      : `rgba(170, 205, 255, ${(0.25 + life * 0.35).toFixed(3)})`
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(vortex.x - cam.x, vortex.y - cam.y, vortex.r * (0.35 + 0.2 * Math.sin(swirl)), 0, Math.PI * 2)
-    ctx.stroke()
+    const life = vortex.life / vortex.maxLife
+    const x = vortex.x - cam.x
+    const y = vortex.y - cam.y
+    ctx.globalAlpha = Math.min(0.55, life * 3)
+    drawSprite(fx[vortex.type], x, y, vortex.r * 2, (1 - life) * Math.PI * 2)
+    ring(x, y, vortex.r, vortex.type === 'singularity' ? '#f89bff' : '#73c5ff', 1.5)
   }
+  ctx.restore()
+}
+
+// Displace the intermediate points only. Both ends remain on their targets.
+function lightning(x, y, endX, endY, color, width) {
+  const dx = endX - x
+  const dy = endY - y
+  const steps = Math.max(3, Math.ceil(Math.hypot(dx, dy) / 11))
+  const phase = Math.floor(state.elapsed * 18)
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  for (let i = 1; i < steps; i++) {
+    const offset = Math.sin(phase + i * 17) * 0.42 / steps
+    ctx.lineTo(x + dx * i / steps - dy * offset, y + dy * i / steps + dx * offset)
+  }
+  ctx.lineTo(endX, endY)
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.stroke()
+  ctx.strokeStyle = '#f5ffff'
+  ctx.lineWidth = width * 0.35
+  ctx.stroke()
 }
 
 export function drawChainArcLines(cam) {
+  ctx.save()
   for (const arc of entities.chainArcs) {
-    const alpha = Math.min(1, arc.life / 0.2)
-    ctx.strokeStyle =
-      arc.type === 'tempest'
-        ? `rgba(255, 226, 120, ${alpha})`
-        : `rgba(120, 200, 255, ${alpha})`
-    ctx.lineWidth = arc.type === 'tempest' ? 3 : 2
-    ctx.beginPath()
-    ctx.moveTo(arc.x1 - cam.x, arc.y1 - cam.y)
-    ctx.lineTo(arc.x2 - cam.x, arc.y2 - cam.y)
-    ctx.stroke()
+    ctx.globalAlpha = Math.min(1, arc.life / 0.2)
+    const evolved = arc.type === 'tempest'
+    lightning(arc.x1 - cam.x, arc.y1 - cam.y, arc.x2 - cam.x, arc.y2 - cam.y,
+      evolved ? '#ffb22c' : '#37afff', evolved ? 4 : 3)
+    drawSprite(fx.star, arc.x2 - cam.x, arc.y2 - cam.y, 14)
   }
+  ctx.restore()
 }
 
+const particleSprites = { blood: fx.blood, spark: fx.star, ice: fx.gem, fire: fx.star }
+
 export function drawParticles(cam) {
+  ctx.save()
   for (const p of entities.particles) {
-    const maxLife = p.color === 'blood' ? 0.55 : 0.35
-    const alpha = Math.max(0, Math.min(1, p.life / maxLife))
-    if (p.color === 'blood') {
-      ctx.fillStyle = `rgba(180, 30, 30, ${alpha})`
-    } else if (p.color === 'spark') {
-      ctx.fillStyle = `rgba(255, 220, 120, ${alpha})`
-    } else if (p.color === 'ice') {
-      ctx.fillStyle = `rgba(120, 200, 255, ${alpha})`
-    } else {
-      ctx.fillStyle = `rgba(255, 180, 90, ${alpha})`
-    }
-    ctx.beginPath()
-    ctx.arc(p.x - cam.x, p.y - cam.y, p.r, 0, Math.PI * 2)
-    ctx.fill()
+    const blood = p.color === 'blood'
+    ctx.globalAlpha = Math.min(1, p.life / (blood ? 0.55 : 0.35))
+    drawSprite(particleSprites[p.color], p.x - cam.x, p.y - cam.y, p.r * (blood ? 3 : 2))
   }
+  ctx.restore()
 }
 
 export function drawShockLinks(cam) {
@@ -137,8 +103,8 @@ export function drawShockLinks(cam) {
   if (shocked.length <= 1) return
 
   const pulse = 0.35 + 0.35 * Math.sin(state.elapsed * 8)
-  ctx.strokeStyle = `rgba(80, 170, 255, ${pulse})`
-  ctx.lineWidth = 2
+  ctx.save()
+  ctx.globalAlpha = pulse
 
   const linkCount = Math.min(48, shocked.length - 1)
   for (let i = 0; i < linkCount; i += 1) {
@@ -154,9 +120,8 @@ export function drawShockLinks(cam) {
       }
     }
     if (!nearest) continue
-    ctx.beginPath()
-    ctx.moveTo(source.x - cam.x, source.y - cam.y)
-    ctx.lineTo(nearest.x - cam.x, nearest.y - cam.y)
-    ctx.stroke()
+    lightning(source.x - cam.x, source.y - cam.y, nearest.x - cam.x, nearest.y - cam.y,
+      '#409cff', 1.8)
   }
+  ctx.restore()
 }

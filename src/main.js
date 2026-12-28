@@ -1,3 +1,4 @@
+import { itemIcon } from './systems/ui/icons.js'
 import {
   BOSS_WAVE_INTERVAL,
   MAX_ENEMIES,
@@ -80,6 +81,7 @@ import {
   spawnStageItems,
 } from './systems/world/spawning.js'
 import { updateEnemies } from './systems/world/enemies.js'
+import { updateEnemyProjectiles } from './systems/world/enemyProjectiles.js'
 import {
   updateHealthPackCollisions,
   updateRelicCollisions,
@@ -97,7 +99,7 @@ import {
 } from './systems/world/effects.js'
 import { bindInputHandlers } from './systems/input/controls.js'
 import { beginFrame, endWorldTransform } from './systems/render/frame.js'
-import { drawWorldBackground, drawWorldGrid } from './systems/render/world.js'
+import { drawWorldBackground } from './systems/render/world.js'
 import {
   drawChainArcLines,
   drawParticles,
@@ -111,6 +113,7 @@ import {
   drawBladeOrbits,
   drawBullets,
   drawEnemies,
+  drawEnemyProjectiles,
   drawHealthPacks,
   drawMines,
   drawPlayer,
@@ -194,6 +197,7 @@ function renderMetaPanel() {
     const name = document.createElement('div')
     name.className = 'meta-name'
     name.textContent = node.label
+    name.prepend(itemIcon(node.id))
 
     const rankEl = document.createElement('div')
     rankEl.className = 'meta-rank'
@@ -335,6 +339,7 @@ function updateEnemySpawner(dt) {
       const count = Math.min(availableSlots, waveConfig.event.count)
       spawnEnemyPack(count, {
         tier2Chance: waveConfig.tier2Chance,
+        enemyMix: waveConfig.event.enemyMix || waveConfig.enemyMix,
         hpMultiplier: waveConfig.event.hpMultiplier || waveConfig.hpMultiplier || 1,
         speedMultiplier:
           waveConfig.event.speedMultiplier || waveConfig.speedMultiplier || 1,
@@ -357,6 +362,7 @@ function updateEnemySpawner(dt) {
     for (let i = 0; i < Math.min(spawnCount, availableSlots); i += 1) {
       spawnEnemy({
         tier2Chance: waveConfig.tier2Chance,
+        enemyMix: waveConfig.enemyMix,
         hpMultiplier: waveConfig.hpMultiplier || 1,
         speedMultiplier: waveConfig.speedMultiplier || 1,
       })
@@ -411,6 +417,7 @@ function checkStageComplete() {
   if (state.elapsed < STAGE_DURATION) return false
   state.elapsed = STAGE_DURATION
   entities.enemies.length = 0
+  entities.enemyProjectiles.length = 0
   showRunSummary('victory')
   return true
 }
@@ -454,6 +461,7 @@ function update(dt) {
   updateWeaponFiring(dt)
   updateEnemySpawner(dt)
   updateEnemies(dt)
+  updateEnemyProjectiles(dt)
   updateBullets(dt)
   updateMines(dt)
   updateTrails(dt)
@@ -469,10 +477,10 @@ function update(dt) {
 }
 
 function draw() {
+  if (!menuOverlay.classList.contains('hidden')) return
   beginFrame()
   const cam = camera()
-  drawWorldBackground()
-  drawWorldGrid(cam)
+  drawWorldBackground(cam)
   drawXpOrbs(cam)
   drawTrailPatches(cam)
   drawVortexRings(cam)
@@ -482,6 +490,7 @@ function draw() {
   drawSolarOrbits(cam)
   drawMines(cam)
   drawBullets(cam)
+  drawEnemyProjectiles(cam)
   drawParticles(cam)
   drawStageItems(cam)
   drawRelics(cam)

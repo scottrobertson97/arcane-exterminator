@@ -1,3 +1,4 @@
+import { itemIcon } from '../ui/icons.js'
 import { levelup, choicesEl } from '../../core/dom.js'
 import { shuffledCopy } from '../../core/utils.js'
 import { evolutionDefs } from '../../data/evolutions.js'
@@ -66,7 +67,7 @@ export function showLevelUp() {
       const partner = upgradeDefs.find(entry => entry.id === partnerId)
       meta.textContent += ` • Pairs with ${partner?.name || partnerId}`
     }
-    btn.append(name, description, meta)
+    btn.append(itemIcon(option.id), name, description, meta)
     btn.addEventListener('click', () => {
       applyUpgrade(option)
       state.pendingLevels -= 1

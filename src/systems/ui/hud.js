@@ -1,3 +1,4 @@
+import { itemIcon } from './icons.js'
 import { hud, loadout, runNotice } from '../../core/dom.js'
 import { MAX_PASSIVE_SLOTS, MAX_WEAPON_SLOTS } from '../../config/constants.js'
 import { evolutionDefs } from '../../data/evolutions.js'
@@ -38,7 +39,7 @@ function buildLoadoutItems() {
     if (level <= 0) continue
 
     if (option.kind === 'passive') {
-      passives.push({ name: option.name || option.id, level, evolved: false })
+      passives.push({ id: option.id, name: option.name || option.id, level, evolved: false })
       continue
     }
 
@@ -46,18 +47,20 @@ function buildLoadoutItems() {
     if (evolution) {
       matchedEvolutionIds.add(evolution.id)
       weapons.push({
+        id: evolution.id,
         name: `★ ${evolution.name}`,
         level: 'EVO',
         evolved: true,
       })
     } else {
-      weapons.push({ name: option.name || option.id, level, evolved: false })
+      weapons.push({ id: option.id, name: option.name || option.id, level, evolved: false })
     }
   }
 
   for (const evolution of activeEvolutions) {
     if (matchedEvolutionIds.has(evolution.id)) continue
     weapons.push({
+      id: evolution.id,
       name: `★ ${evolution.name}`,
       level: 'EVO',
       evolved: true,
@@ -90,6 +93,7 @@ function replaceLoadoutList(element, items) {
     level.className = 'loadout-level'
     level.textContent = item.evolved ? item.level : `Lv ${item.level}`
 
+    row.appendChild(itemIcon(item.id))
     row.appendChild(name)
     row.appendChild(level)
     return row

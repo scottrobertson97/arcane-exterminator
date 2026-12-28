@@ -1,3 +1,4 @@
+import { itemIcon } from '../ui/icons.js'
 import { choicesEl, levelup } from '../../core/dom.js'
 import { shuffledCopy } from '../../core/utils.js'
 import { upgradeDefs } from '../../data/upgrades.js'
@@ -49,12 +50,14 @@ function showChestRewards(chest, rewards) {
   heading.textContent = rewards.some(reward => reward.type === 'evolution')
     ? 'Evolution Unleashed'
     : 'Cache Opened'
+  heading.prepend(itemIcon(chest.rarity))
   button.appendChild(heading)
 
   for (const reward of rewards) {
     const line = document.createElement('span')
     line.className = reward.type === 'evolution' ? 'evolution-reward' : ''
     line.textContent = `${reward.type === 'evolution' ? '★ ' : ''}${reward.name} — ${reward.desc}`
+    line.prepend(itemIcon(reward.id))
     button.appendChild(line)
   }
 
@@ -76,6 +79,7 @@ export function openBossChest(chest) {
     if (recipe && activateEvolution(recipe)) {
       rewards.push({
         type: 'evolution',
+        id: recipe.id,
         name: recipe.name,
         desc: recipe.desc,
       })
@@ -91,6 +95,7 @@ export function openBossChest(chest) {
     const after = player.upgrades[option.id] || before
     rewards.push({
       type: option.kind || 'weapon',
+      id: option.id,
       name: option.name,
       desc: `Level ${before} → ${after}`,
     })
@@ -101,6 +106,7 @@ export function openBossChest(chest) {
     state.bonusShards += remainingRewards
     rewards.push({
       type: 'currency',
+      id: 'shards',
       name: 'Arcane Dust',
       desc: `+${remainingRewards} end-run shard${remainingRewards === 1 ? '' : 's'}`,
     })

@@ -1,4 +1,26 @@
 (() => {
+  // src/systems/ui/icons.js
+  var aliases = {
+    blades: "knife",
+    max_hp: "hp",
+    damage: "might",
+    fire_rate: "overclock",
+    xp_gain: "shards",
+    "Heavy Rounds": "heavy_rounds",
+    Overclock: "overclock",
+    "Sprint Boots": "sprint_boots",
+    "Iron Heart": "iron_heart",
+    Railcast: "railcast"
+  };
+  function itemIcon(id) {
+    const key = aliases[id] || id;
+    const icon = document.createElement("img");
+    icon.className = "item-icon";
+    icon.alt = "";
+    icon.src = key === "knife" ? "sprites/knife.png" : key === "singularity" ? "sprites/fx/singularity.png" : `sprites/icons/${key}.png`;
+    return icon;
+  }
+
   // src/config/constants.js
   var zoomLevels = [1, 2, 4];
   var WORLD_WIDTH = 2400;
@@ -8,6 +30,7 @@
   var STAGE_DURATION = 10 * 60;
   var STAGE_WAVE_COUNT = 20;
   var MAX_ENEMIES = 160;
+  var MAX_ENEMY_PROJECTILES = 120;
   var MAX_XP_ORBS = 300;
   var EVOLUTION_START_WAVE = 10;
   var RELIC_SPAWN_INTERVAL = 75;
@@ -103,18 +126,66 @@
   };
 
   // src/core/assets.js
-  var playerSprite = new Image();
-  playerSprite.src = "sprites/wizard.png";
-  var enemySmallSprite = new Image();
-  enemySmallSprite.src = "sprites/rat_gray.png";
-  var enemyBigSprite = new Image();
-  enemyBigSprite.src = "sprites/rat_brown.png";
-  var bladeSprite = new Image();
-  bladeSprite.src = "sprites/knife.png";
-  var relicSprite = new Image();
-  relicSprite.src = "sprites/chest.png";
-  var healthSprite = new Image();
-  healthSprite.src = "sprites/health.png";
+  function image(path) {
+    const sprite = new Image();
+    sprite.src = "sprites/" + path;
+    return sprite;
+  }
+  function spriteSet(folder, names) {
+    return Object.fromEntries(names.map((name) => [name, image(folder + name + ".png")]));
+  }
+  var courtyard = image("scenes/world.webp");
+  var playerSprite = image("wizard.png");
+  var healthSprite = image("health.png");
+  var relicSprite = image("chest.png");
+  var bladeSprite = image("knife.png");
+  var enemySpriteMap = {
+    rat_small: image("rat_gray.png"),
+    rat_big: image("rat_brown.png"),
+    ...spriteSet("", ["ash_bat", "ironback_beetle", "hex_acolyte"])
+  };
+  var guardians = {
+    5: image("rat_king.png"),
+    10: image("bat_queen.png"),
+    15: image("molten_beetle.png"),
+    20: image("lich_king.png")
+  };
+  var icons = spriteSet("icons/", [
+    "might",
+    "cooldown",
+    "vitality",
+    "area",
+    "mines",
+    "solar",
+    "blade_tempest",
+    "bronze",
+    "silver",
+    "gold",
+    "crown",
+    "fast",
+    "tank",
+    "volatile",
+    "leech"
+  ]);
+  var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
+  var fx = spriteSet("fx/", [
+    "fire",
+    "frost",
+    "inferno",
+    "hex",
+    "gem",
+    "overflow",
+    "star",
+    "blood",
+    "pulse",
+    "nova",
+    "aegis",
+    "blast",
+    "vortex",
+    "singularity",
+    "lava",
+    "sigil"
+  ]);
   var music = new Audio("Glinting Gold.wav");
   music.loop = true;
   music.volume = 0.5;
@@ -257,6 +328,7 @@
   var entities = {
     bullets: [],
     enemies: [],
+    enemyProjectiles: [],
     orbs: [],
     mines: [],
     trails: [],
@@ -783,36 +855,107 @@
   ];
 
   // src/data/waves.js
+  function enemyMix(entries) {
+    return Object.freeze(entries.map((entry) => Object.freeze({ ...entry })));
+  }
+  var RAT_ONLY = enemyMix([{ id: "rat", weight: 1 }]);
+  var BAT_INTRO = enemyMix([
+    { id: "rat", weight: 0.78 },
+    { id: "ash_bat", weight: 0.22 }
+  ]);
+  var BEETLE_INTRO = enemyMix([
+    { id: "rat", weight: 0.64 },
+    { id: "ash_bat", weight: 0.22 },
+    { id: "ironback_beetle", weight: 0.14 }
+  ]);
+  var ACOLYTE_INTRO = enemyMix([
+    { id: "rat", weight: 0.58 },
+    { id: "ash_bat", weight: 0.2 },
+    { id: "ironback_beetle", weight: 0.14 },
+    { id: "hex_acolyte", weight: 0.08 }
+  ]);
+  var MID_STAGE = enemyMix([
+    { id: "rat", weight: 0.52 },
+    { id: "ash_bat", weight: 0.2 },
+    { id: "ironback_beetle", weight: 0.16 },
+    { id: "hex_acolyte", weight: 0.12 }
+  ]);
+  var LATE_STAGE = enemyMix([
+    { id: "rat", weight: 0.5 },
+    { id: "ash_bat", weight: 0.19 },
+    { id: "ironback_beetle", weight: 0.17 },
+    { id: "hex_acolyte", weight: 0.14 }
+  ]);
+  var FINAL_STAGE = enemyMix([
+    { id: "rat", weight: 0.5 },
+    { id: "ash_bat", weight: 0.18 },
+    { id: "ironback_beetle", weight: 0.16 },
+    { id: "hex_acolyte", weight: 0.16 }
+  ]);
+  var BAT_SURGE = enemyMix([
+    { id: "rat", weight: 0.4 },
+    { id: "ash_bat", weight: 0.6 }
+  ]);
+  var BEETLE_SURGE = enemyMix([
+    { id: "rat", weight: 0.45 },
+    { id: "ash_bat", weight: 0.1 },
+    { id: "ironback_beetle", weight: 0.45 }
+  ]);
+  var ACOLYTE_SURGE = enemyMix([
+    { id: "rat", weight: 0.42 },
+    { id: "ash_bat", weight: 0.12 },
+    { id: "ironback_beetle", weight: 0.16 },
+    { id: "hex_acolyte", weight: 0.3 }
+  ]);
   var waveDefs = [
-    { minAlive: 12, spawnInterval: 0.95, tier2Chance: 0.05 },
+    { minAlive: 12, spawnInterval: 0.95, tier2Chance: 0.05, enemyMix: RAT_ONLY },
     {
       minAlive: 18,
       spawnInterval: 0.82,
       tier2Chance: 0.08,
-      event: { count: 6, speedMultiplier: 1.35, hpMultiplier: 0.8 }
+      enemyMix: BAT_INTRO,
+      event: {
+        count: 6,
+        speedMultiplier: 1.35,
+        hpMultiplier: 0.8,
+        enemyMix: BAT_SURGE
+      }
     },
-    { minAlive: 24, spawnInterval: 0.72, tier2Chance: 0.12 },
+    { minAlive: 24, spawnInterval: 0.72, tier2Chance: 0.12, enemyMix: BAT_INTRO },
     {
       minAlive: 30,
       spawnInterval: 0.62,
       tier2Chance: 0.15,
-      event: { count: 10, speedMultiplier: 1.2 }
+      enemyMix: BAT_INTRO,
+      event: { count: 10, speedMultiplier: 1.2, enemyMix: BAT_SURGE }
     },
-    { minAlive: 34, spawnInterval: 0.58, tier2Chance: 0.18 },
-    { minAlive: 38, spawnInterval: 0.52, tier2Chance: 0.2 },
+    { minAlive: 34, spawnInterval: 0.58, tier2Chance: 0.18, enemyMix: BEETLE_INTRO },
+    { minAlive: 38, spawnInterval: 0.52, tier2Chance: 0.2, enemyMix: BEETLE_INTRO },
     {
       minAlive: 44,
       spawnInterval: 0.48,
       tier2Chance: 0.22,
-      event: { count: 12, speedMultiplier: 1.4, hpMultiplier: 0.82 }
+      enemyMix: BEETLE_INTRO,
+      event: {
+        count: 12,
+        speedMultiplier: 1.4,
+        hpMultiplier: 0.82,
+        enemyMix: BAT_SURGE
+      }
     },
-    { minAlive: 50, spawnInterval: 0.44, tier2Chance: 0.24 },
-    { minAlive: 56, spawnInterval: 0.4, tier2Chance: 0.26 },
+    { minAlive: 50, spawnInterval: 0.44, tier2Chance: 0.24, enemyMix: ACOLYTE_INTRO },
+    { minAlive: 56, spawnInterval: 0.4, tier2Chance: 0.26, enemyMix: ACOLYTE_INTRO },
     {
       minAlive: 62,
       spawnInterval: 0.36,
       tier2Chance: 0.28,
-      event: { count: 14, hpMultiplier: 1.15, speedMultiplier: 0.9 }
+      enemyMix: ACOLYTE_INTRO,
+      event: {
+        count: 14,
+        hpMultiplier: 1.15,
+        speedMultiplier: 0.9,
+        enemyMix: BEETLE_SURGE
+      }
     },
     {
       minAlive: 85,
@@ -820,31 +963,50 @@
       tier2Chance: 0.05,
       hpMultiplier: 0.65,
       speedMultiplier: 1.12,
-      event: { count: 26, hpMultiplier: 0.55, speedMultiplier: 1.25 }
+      enemyMix: MID_STAGE,
+      event: {
+        count: 26,
+        hpMultiplier: 0.55,
+        speedMultiplier: 1.25,
+        enemyMix: BAT_SURGE
+      }
     },
-    { minAlive: 70, spawnInterval: 0.32, tier2Chance: 0.3 },
-    { minAlive: 76, spawnInterval: 0.3, tier2Chance: 0.32 },
+    { minAlive: 70, spawnInterval: 0.32, tier2Chance: 0.3, enemyMix: MID_STAGE },
+    { minAlive: 76, spawnInterval: 0.3, tier2Chance: 0.32, enemyMix: MID_STAGE },
     {
       minAlive: 82,
       spawnInterval: 0.28,
       tier2Chance: 0.34,
-      event: { count: 16, speedMultiplier: 1.35 }
+      enemyMix: MID_STAGE,
+      event: { count: 16, speedMultiplier: 1.35, enemyMix: ACOLYTE_SURGE }
     },
-    { minAlive: 90, spawnInterval: 0.26, tier2Chance: 0.36 },
-    { minAlive: 96, spawnInterval: 0.24, tier2Chance: 0.38 },
+    { minAlive: 90, spawnInterval: 0.26, tier2Chance: 0.36, enemyMix: MID_STAGE },
+    { minAlive: 96, spawnInterval: 0.24, tier2Chance: 0.38, enemyMix: LATE_STAGE },
     {
       minAlive: 105,
       spawnInterval: 0.22,
       tier2Chance: 0.4,
-      event: { count: 20, hpMultiplier: 1.2, speedMultiplier: 0.92 }
+      enemyMix: LATE_STAGE,
+      event: {
+        count: 20,
+        hpMultiplier: 1.2,
+        speedMultiplier: 0.92,
+        enemyMix: BEETLE_SURGE
+      }
     },
-    { minAlive: 115, spawnInterval: 0.21, tier2Chance: 0.42 },
-    { minAlive: 125, spawnInterval: 0.2, tier2Chance: 0.44 },
+    { minAlive: 115, spawnInterval: 0.21, tier2Chance: 0.42, enemyMix: LATE_STAGE },
+    { minAlive: 125, spawnInterval: 0.2, tier2Chance: 0.44, enemyMix: FINAL_STAGE },
     {
       minAlive: 140,
       spawnInterval: 0.18,
       tier2Chance: 0.46,
-      event: { count: 24, speedMultiplier: 1.3, hpMultiplier: 1.1 }
+      enemyMix: FINAL_STAGE,
+      event: {
+        count: 24,
+        speedMultiplier: 1.3,
+        hpMultiplier: 1.1,
+        enemyMix: ACOLYTE_SURGE
+      }
     }
   ];
   function getWaveNumber(elapsed, waveDuration) {
@@ -928,6 +1090,70 @@
     player.upgrades[option.id] = next;
   }
 
+  // src/data/enemyArchetypes.js
+  var enemyArchetypes = Object.freeze({
+    rat: Object.freeze({
+      id: "rat",
+      spriteKey: "rat_small",
+      hpMultiplier: 1,
+      speedMultiplier: 1,
+      damageMultiplier: 1,
+      radiusDelta: 0,
+      xpBonus: 0,
+      behavior: "seek"
+    }),
+    ash_bat: Object.freeze({
+      id: "ash_bat",
+      spriteKey: "ash_bat",
+      hpMultiplier: 0.68,
+      speedMultiplier: 1.34,
+      damageMultiplier: 0.8,
+      radiusDelta: -2,
+      xpBonus: 1,
+      behavior: "swoop"
+    }),
+    ironback_beetle: Object.freeze({
+      id: "ironback_beetle",
+      spriteKey: "ironback_beetle",
+      hpMultiplier: 2.15,
+      speedMultiplier: 0.65,
+      damageMultiplier: 1.25,
+      radiusDelta: 3,
+      xpBonus: 4,
+      behavior: "charge"
+    }),
+    hex_acolyte: Object.freeze({
+      id: "hex_acolyte",
+      spriteKey: "hex_acolyte",
+      hpMultiplier: 0.9,
+      speedMultiplier: 0.78,
+      damageMultiplier: 0.9,
+      radiusDelta: 0,
+      xpBonus: 3,
+      behavior: "kite"
+    })
+  });
+  function getEnemyArchetype(id) {
+    return enemyArchetypes[id] || enemyArchetypes.rat;
+  }
+  function chooseEnemyArchetype(enemyMix2) {
+    if (!Array.isArray(enemyMix2) || enemyMix2.length === 0) {
+      return enemyArchetypes.rat;
+    }
+    const weightedArchetypes = enemyMix2.map((entry) => ({
+      archetype: enemyArchetypes[entry?.id],
+      weight: Number(entry?.weight)
+    })).filter((entry) => entry.archetype && Number.isFinite(entry.weight) && entry.weight > 0);
+    const totalWeight = weightedArchetypes.reduce((total, entry) => total + entry.weight, 0);
+    if (totalWeight <= 0) return enemyArchetypes.rat;
+    let roll = Math.random() * totalWeight;
+    for (const entry of weightedArchetypes) {
+      roll -= entry.weight;
+      if (roll < 0) return entry.archetype;
+    }
+    return weightedArchetypes[weightedArchetypes.length - 1].archetype;
+  }
+
   // src/data/stageItems.js
   var stageItemDefs = [
     {
@@ -968,6 +1194,35 @@
   var eliteAffixes = ["fast", "tank", "volatile", "leech"];
   function randomEliteAffix() {
     return eliteAffixes[Math.floor(Math.random() * eliteAffixes.length)];
+  }
+  function randomAbilityCooldown(behavior) {
+    if (behavior === "swoop") return 0.8 + Math.random() * 0.8;
+    if (behavior === "charge") return 1.5 + Math.random() * 1.2;
+    if (behavior === "kite") return 1 + Math.random() * 1.1;
+    return 0;
+  }
+  function getEdgeSpawnPoint(margin) {
+    const edge = Math.floor(Math.random() * 4);
+    const cam = camera();
+    let x = 0;
+    let y = 0;
+    if (edge === 0) {
+      x = cam.x - margin;
+      y = cam.y + Math.random() * cam.viewHeight;
+    } else if (edge === 1) {
+      x = cam.x + cam.viewWidth + margin;
+      y = cam.y + Math.random() * cam.viewHeight;
+    } else if (edge === 2) {
+      x = cam.x + Math.random() * cam.viewWidth;
+      y = cam.y - margin;
+    } else {
+      x = cam.x + Math.random() * cam.viewWidth;
+      y = cam.y + cam.viewHeight + margin;
+    }
+    return {
+      x: Math.max(0, Math.min(WORLD_WIDTH, x)),
+      y: Math.max(0, Math.min(WORLD_HEIGHT, y))
+    };
   }
   function rollRelicRarity() {
     const total = RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE + RELIC_BRONZE_CHANCE;
@@ -1037,39 +1292,22 @@
       });
     }
   }
-  function spawnEnemy(options = {}) {
+  function createEnemy(x, y, options = {}) {
     const wave = Math.floor(state.elapsed / state.waveDuration) + 1;
-    const edge = Math.floor(Math.random() * 4);
-    const margin = 120;
-    const cam = camera();
-    let x = 0;
-    let y = 0;
-    if (edge === 0) {
-      x = cam.x - margin;
-      y = cam.y + Math.random() * cam.viewHeight;
-    } else if (edge === 1) {
-      x = cam.x + cam.viewWidth + margin;
-      y = cam.y + Math.random() * cam.viewHeight;
-    } else if (edge === 2) {
-      x = cam.x + Math.random() * cam.viewWidth;
-      y = cam.y - margin;
-    } else {
-      x = cam.x + Math.random() * cam.viewWidth;
-      y = cam.y + cam.viewHeight + margin;
-    }
-    x = Math.max(0, Math.min(WORLD_WIDTH, x));
-    y = Math.max(0, Math.min(WORLD_HEIGHT, y));
+    const archetype = options.forcedArchetype ? getEnemyArchetype(options.forcedArchetype) : chooseEnemyArchetype(options.enemyMix);
     const tierChance = options.tier2Chance ?? Math.min(0.15 + wave * 0.01, 0.4);
     const tier = options.forcedTier || (Math.random() < tierChance ? 2 : 1);
     const eliteChance = Math.min(ELITE_MAX_CHANCE, ELITE_BASE_CHANCE + wave * ELITE_WAVE_BONUS);
-    const isElite = Math.random() < eliteChance;
-    const affix = isElite ? randomEliteAffix() : null;
+    const isElite = options.forcedElite === void 0 ? Boolean(options.forcedAffix) || Math.random() < eliteChance : Boolean(options.forcedElite);
+    const affix = isElite ? options.forcedAffix || randomEliteAffix() : null;
     const baseHp = tier === 2 ? 70 : 40;
     const baseSpeed = tier === 2 ? 70 : 90;
-    let hp = Math.round((baseHp + wave * 8) * (options.hpMultiplier || 1));
-    let speed = (baseSpeed + wave * 4) * (options.speedMultiplier || 1);
-    let r = tier === 2 ? 16 : 12;
-    const damage = (tier === 2 ? 18 : 12) * (options.damageMultiplier || 1);
+    let hp = Math.round(
+      (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1)
+    );
+    let speed = (baseSpeed + wave * 4) * archetype.speedMultiplier * (options.speedMultiplier ?? 1);
+    let r = (tier === 2 ? 16 : 12) + archetype.radiusDelta;
+    const damage = (tier === 2 ? 18 : 12) * archetype.damageMultiplier * (options.damageMultiplier ?? 1);
     if (affix === "fast") {
       speed *= ELITE_FAST_SPEED_MULT;
     } else if (affix === "tank") {
@@ -1081,18 +1319,30 @@
     } else if (affix === "volatile") {
       speed *= 1.08;
     }
-    entities.enemies.push({
-      x,
-      y,
+    const enemy = {
+      x: Math.max(0, Math.min(WORLD_WIDTH, x)),
+      y: Math.max(0, Math.min(WORLD_HEIGHT, y)),
       r,
       hp,
       maxHp: hp,
       speed,
       damage,
       tier,
+      archetype: archetype.id,
+      spriteKey: archetype.id === "rat" && tier === 2 ? "rat_big" : archetype.spriteKey,
+      behavior: archetype.behavior,
+      xpValue: (tier === 2 ? 12 : 8) + archetype.xpBonus,
       isElite,
       affix,
       elitePulse: Math.random() * Math.PI * 2,
+      behaviorAge: 0,
+      behaviorPhase: "seek",
+      phaseTimer: 0,
+      abilityCooldown: randomAbilityCooldown(archetype.behavior),
+      chargeX: 0,
+      chargeY: 0,
+      chargeHit: false,
+      strafeDirection: Math.random() < 0.5 ? -1 : 1,
       vx: 0,
       vy: 0,
       knockX: 0,
@@ -1101,32 +1351,22 @@
       bladeHitTimer: 0,
       orbHitTimer: 0,
       eventSpawn: Boolean(options.eventSpawn)
-    });
+    };
+    entities.enemies.push(enemy);
+    return enemy;
+  }
+  function spawnEnemy(options = {}) {
+    const position = getEdgeSpawnPoint(120);
+    return createEnemy(position.x, position.y, options);
+  }
+  function spawnEnemyAt(x, y, options = {}) {
+    return createEnemy(Number(x) || 0, Number(y) || 0, options);
   }
   function spawnEnemyPack(count, options = {}) {
     for (let i = 0; i < count; i += 1) spawnEnemy(options);
   }
   function spawnMiniBoss(wave) {
-    const edge = Math.floor(Math.random() * 4);
-    const margin = 140;
-    const cam = camera();
-    let x = 0;
-    let y = 0;
-    if (edge === 0) {
-      x = cam.x - margin;
-      y = cam.y + Math.random() * cam.viewHeight;
-    } else if (edge === 1) {
-      x = cam.x + cam.viewWidth + margin;
-      y = cam.y + Math.random() * cam.viewHeight;
-    } else if (edge === 2) {
-      x = cam.x + Math.random() * cam.viewWidth;
-      y = cam.y - margin;
-    } else {
-      x = cam.x + Math.random() * cam.viewWidth;
-      y = cam.y + cam.viewHeight + margin;
-    }
-    x = Math.max(0, Math.min(WORLD_WIDTH, x));
-    y = Math.max(0, Math.min(WORLD_HEIGHT, y));
+    const { x, y } = getEdgeSpawnPoint(140);
     const hp = Math.round(BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE);
     const speed = BOSS_SPEED_BASE + wave * BOSS_SPEED_WAVE_SCALE;
     entities.enemies.push({
@@ -1138,9 +1378,20 @@
       speed,
       damage: BOSS_DAMAGE,
       tier: 2,
+      archetype: "rat",
+      spriteKey: "rat_big",
+      behavior: "seek",
       isElite: false,
       affix: null,
       elitePulse: 0,
+      behaviorAge: 0,
+      behaviorPhase: "seek",
+      phaseTimer: 0,
+      abilityCooldown: 0,
+      chargeX: 0,
+      chargeY: 0,
+      chargeHit: false,
+      strafeDirection: 1,
       isBoss: true,
       bossWave: wave,
       chestCanEvolve: wave >= EVOLUTION_START_WAVE,
@@ -1156,6 +1407,36 @@
   }
 
   // src/core/testApi.js
+  var ENEMY_TYPE_KEYS = [
+    "rat_small",
+    "rat_big",
+    "ash_bat",
+    "ironback_beetle",
+    "hex_acolyte"
+  ];
+  function getEnemyType(enemy) {
+    return enemy.spriteKey || (enemy.tier === 2 ? "rat_big" : "rat_small");
+  }
+  function getEnemyTypeCounts() {
+    const counts = Object.fromEntries(ENEMY_TYPE_KEYS.map((key) => [key, 0]));
+    for (const enemy of entities.enemies) {
+      const type = getEnemyType(enemy);
+      counts[type] = (counts[type] || 0) + 1;
+    }
+    return counts;
+  }
+  function getEnemyBehaviorSample() {
+    return entities.enemies.filter((enemy) => !getEnemyType(enemy).startsWith("rat_")).slice(0, 3).map((enemy) => ({
+      type: getEnemyType(enemy),
+      phase: enemy.behaviorPhase || "seek",
+      timer: +(enemy.phaseTimer || 0).toFixed(2),
+      cooldown: +(enemy.abilityCooldown || 0).toFixed(2),
+      charge: [
+        +(enemy.chargeX || 0).toFixed(2),
+        +(enemy.chargeY || 0).toFixed(2)
+      ]
+    }));
+  }
   function snapshot() {
     return {
       screen: state.screen,
@@ -1179,6 +1460,9 @@
       },
       entities: {
         enemies: entities.enemies.length,
+        enemyTypes: getEnemyTypeCounts(),
+        enemyProjectiles: (entities.enemyProjectiles || []).length,
+        enemyBehaviorSample: getEnemyBehaviorSample(),
         bosses: entities.enemies.filter((enemy) => enemy.isBoss).length,
         orbs: entities.orbs.length,
         relics: entities.relics.length,
@@ -1220,6 +1504,13 @@
       spawnBoss(wave = 10) {
         spawnMiniBoss(Math.max(1, Math.floor(wave)));
       },
+      spawnEnemyType(type, { x = player.x + 180, y = player.y, elite = false, affix = null } = {}) {
+        return spawnEnemyAt(Number(x), Number(y), {
+          forcedArchetype: type,
+          forcedElite: Boolean(elite),
+          forcedAffix: affix
+        });
+      },
       defeatBosses() {
         for (const enemy of entities.enemies) {
           if (enemy.isBoss) enemy.hp = 0;
@@ -1227,6 +1518,7 @@
       },
       clearEnemies() {
         entities.enemies.length = 0;
+        entities.enemyProjectiles.length = 0;
       },
       teleport(x, y) {
         player.x = Number(x);
@@ -1259,6 +1551,34 @@
       ["test-drop-chest", "Drop Evo Cache", () => api.dropBossChest()],
       ["test-stage-might", "Collect Ember", () => api.teleportToStageItem("might")],
       ["test-spawn-boss", "Spawn Evo Boss", () => api.spawnBoss(10)],
+      [
+        "test-enemy-roster",
+        "Spawn Enemy Roster",
+        () => {
+          entities.enemies.length = 0;
+          entities.enemyProjectiles.length = 0;
+          entities.bullets.length = 0;
+          player.maxHp = Math.max(player.maxHp, 1e4);
+          player.hp = player.maxHp;
+          player.damage = 0;
+          state.elapsed = 0;
+          state.waveDuration = STAGE_DURATION;
+          state.activeWave = getWaveNumber(state.elapsed, state.waveDuration);
+          timers.spawn = 9999;
+          api.spawnEnemyType("ash_bat", {
+            x: player.x + 150,
+            y: player.y - 90
+          });
+          api.spawnEnemyType("ironback_beetle", {
+            x: player.x + 190,
+            y: player.y
+          });
+          api.spawnEnemyType("hex_acolyte", {
+            x: player.x + 150,
+            y: player.y + 90
+          });
+        }
+      ],
       [
         "test-kill-evo-boss",
         "Kill Evo Boss",
@@ -1384,6 +1704,7 @@
     player.evolutions = {};
     entities.bullets.length = 0;
     entities.enemies.length = 0;
+    entities.enemyProjectiles.length = 0;
     entities.orbs.length = 0;
     entities.mines.length = 0;
     entities.trails.length = 0;
@@ -1397,6 +1718,7 @@
     orbitCache.blades.length = 0;
     orbitCache.solars.length = 0;
     state.elapsed = 0;
+    state.waveDuration = 30;
     state.activeWave = 0;
     state.paused = false;
     state.nextBossWave = BOSS_WAVE_INTERVAL;
@@ -1454,24 +1776,26 @@
       const level = getUpgradeLevel2(option);
       if (level <= 0) continue;
       if (option.kind === "passive") {
-        passives.push({ name: option.name || option.id, level, evolved: false });
+        passives.push({ id: option.id, name: option.name || option.id, level, evolved: false });
         continue;
       }
       const evolution = evolutionsByWeapon.get(option.id);
       if (evolution) {
         matchedEvolutionIds.add(evolution.id);
         weapons.push({
+          id: evolution.id,
           name: `\u2605 ${evolution.name}`,
           level: "EVO",
           evolved: true
         });
       } else {
-        weapons.push({ name: option.name || option.id, level, evolved: false });
+        weapons.push({ id: option.id, name: option.name || option.id, level, evolved: false });
       }
     }
     for (const evolution of activeEvolutions) {
       if (matchedEvolutionIds.has(evolution.id)) continue;
       weapons.push({
+        id: evolution.id,
         name: `\u2605 ${evolution.name}`,
         level: "EVO",
         evolved: true
@@ -1498,6 +1822,7 @@
       const level = document.createElement("span");
       level.className = "loadout-level";
       level.textContent = item.evolved ? item.level : `Lv ${item.level}`;
+      row.appendChild(itemIcon(item.id));
       row.appendChild(name);
       row.appendChild(level);
       return row;
@@ -1579,7 +1904,8 @@
       const description = typeof option.desc === "function" ? option.desc(rarity) : option.desc;
       const btn = document.createElement("button");
       btn.className = "choice-btn";
-      btn.innerHTML = `${option.name}<span>${description}</span>`;
+      btn.innerHTML = `<strong>${option.name}</strong><span>${description}</span>`;
+      btn.prepend(itemIcon(option.name));
       btn.addEventListener("click", () => {
         option.apply(rarity);
         if (state.pendingStatUps > 0) {
@@ -1691,7 +2017,7 @@
         const partner = upgradeDefs.find((entry) => entry.id === partnerId);
         meta.textContent += ` \u2022 Pairs with ${partner?.name || partnerId}`;
       }
-      btn.append(name, description, meta);
+      btn.append(itemIcon(option.id), name, description, meta);
       btn.addEventListener("click", () => {
         applyUpgrade(option);
         state.pendingLevels -= 1;
@@ -2388,6 +2714,56 @@
     }
   }
 
+  // src/systems/world/enemyProjectiles.js
+  function spawnEnemyProjectile(projectile) {
+    if (entities.enemyProjectiles.length >= MAX_ENEMY_PROJECTILES) return false;
+    const x = Number(projectile.x);
+    const y = Number(projectile.y);
+    const vx = Number(projectile.vx);
+    const vy = Number(projectile.vy);
+    if (![x, y, vx, vy].every(Number.isFinite)) return false;
+    entities.enemyProjectiles.push({
+      x,
+      y,
+      vx,
+      vy,
+      r: Number.isFinite(projectile.r) ? Math.max(1, projectile.r) : 5,
+      damage: Number.isFinite(projectile.damage) ? Math.max(0, projectile.damage) : 0,
+      life: Number.isFinite(projectile.life) ? Math.max(0.05, projectile.life) : 3,
+      type: projectile.type || "enemy",
+      color: projectile.color || "#b86cff"
+    });
+    return true;
+  }
+  function updateEnemyProjectiles(dt) {
+    const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    if (entities.enemyProjectiles.length > MAX_ENEMY_PROJECTILES) {
+      entities.enemyProjectiles.splice(
+        0,
+        entities.enemyProjectiles.length - MAX_ENEMY_PROJECTILES
+      );
+    }
+    for (let i = entities.enemyProjectiles.length - 1; i >= 0; i -= 1) {
+      const projectile = entities.enemyProjectiles[i];
+      projectile.life = Number.isFinite(projectile.life) ? projectile.life - step : 0;
+      projectile.x += projectile.vx * step;
+      projectile.y += projectile.vy * step;
+      const radius = Number.isFinite(projectile.r) ? Math.max(1, projectile.r) : 1;
+      const outOfBounds = projectile.x < -radius || projectile.x > WORLD_WIDTH + radius || projectile.y < -radius || projectile.y > WORLD_HEIGHT + radius;
+      const invalid = !Number.isFinite(projectile.x) || !Number.isFinite(projectile.y) || !Number.isFinite(projectile.vx) || !Number.isFinite(projectile.vy);
+      if (projectile.life <= 0 || outOfBounds || invalid) {
+        entities.enemyProjectiles.splice(i, 1);
+        continue;
+      }
+      const dx = player.x - projectile.x;
+      const dy = player.y - projectile.y;
+      if (Math.hypot(dx, dy) <= player.r + radius) {
+        player.hp -= Number.isFinite(projectile.damage) ? Math.max(0, projectile.damage) : 0;
+        entities.enemyProjectiles.splice(i, 1);
+      }
+    }
+  }
+
   // src/systems/world/enemies.js
   var enemyQuadtree = createQuadtree({
     x: 0,
@@ -2396,13 +2772,261 @@
     height: WORLD_HEIGHT
   });
   var nearbyEnemies = [];
+  var BAT_WINDUP_TIME = 0.25;
+  var BAT_SWOOP_TIME = 0.45;
+  var BEETLE_WINDUP_TIME = 0.65;
+  var BEETLE_CHARGE_TIME = 0.65;
+  var HEX_MIN_RANGE = 170;
+  var HEX_MAX_RANGE = 250;
+  function finiteOr(value, fallback = 0) {
+    return Number.isFinite(value) ? value : fallback;
+  }
+  function setLockedDirection(enemy, dx, dy, dist) {
+    if (dist > 1e-3) {
+      enemy.chargeX = dx / dist;
+      enemy.chargeY = dy / dist;
+      return;
+    }
+    const velocityLength = Math.hypot(enemy.vx, enemy.vy);
+    enemy.chargeX = velocityLength > 1e-3 ? enemy.vx / velocityLength : 1;
+    enemy.chargeY = velocityLength > 1e-3 ? enemy.vy / velocityLength : 0;
+  }
+  function sanitizeEnemyState(enemy) {
+    enemy.vx = finiteOr(enemy.vx);
+    enemy.vy = finiteOr(enemy.vy);
+    enemy.knockX = finiteOr(enemy.knockX);
+    enemy.knockY = finiteOr(enemy.knockY);
+    enemy.shockTimer = Math.max(0, finiteOr(enemy.shockTimer));
+    enemy.bladeHitTimer = finiteOr(enemy.bladeHitTimer);
+    enemy.orbHitTimer = finiteOr(enemy.orbHitTimer);
+    enemy.elitePulse = finiteOr(enemy.elitePulse);
+    enemy.bossPulse = finiteOr(enemy.bossPulse);
+    enemy.behaviorAge = Math.max(0, finiteOr(enemy.behaviorAge));
+    enemy.behaviorPhase = typeof enemy.behaviorPhase === "string" ? enemy.behaviorPhase : "seek";
+    enemy.phaseTimer = Math.max(0, finiteOr(enemy.phaseTimer));
+    enemy.abilityCooldown = Math.max(0, finiteOr(enemy.abilityCooldown));
+    enemy.chargeX = finiteOr(enemy.chargeX);
+    enemy.chargeY = finiteOr(enemy.chargeY);
+    enemy.chargeHit = Boolean(enemy.chargeHit);
+    enemy.strafeDirection = enemy.strafeDirection === -1 ? -1 : 1;
+  }
+  function beginLockedAttack(enemy, phase, duration, dx, dy, dist) {
+    setLockedDirection(enemy, dx, dy, dist);
+    enemy.behaviorPhase = phase;
+    enemy.phaseTimer = duration;
+    enemy.chargeHit = false;
+  }
+  function ashBatMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) {
+    enemy.behaviorAge += dt;
+    if (!["seek", "windup", "swoop"].includes(enemy.behaviorPhase)) {
+      enemy.behaviorPhase = "seek";
+    }
+    if (enemy.behaviorPhase === "seek") {
+      enemy.abilityCooldown -= dt;
+      if (enemy.abilityCooldown <= 0) {
+        beginLockedAttack(enemy, "windup", BAT_WINDUP_TIME, dx, dy, dist);
+      }
+    } else {
+      enemy.phaseTimer -= dt;
+      if (enemy.phaseTimer <= 0) {
+        if (enemy.behaviorPhase === "windup") {
+          enemy.behaviorPhase = "swoop";
+          enemy.phaseTimer = BAT_SWOOP_TIME;
+        } else {
+          enemy.behaviorPhase = "seek";
+          enemy.phaseTimer = 0;
+          enemy.abilityCooldown = 1.35 + Math.random() * 0.65;
+        }
+      }
+    }
+    if (enemy.behaviorPhase === "swoop") {
+      return {
+        direct: true,
+        vx: enemy.chargeX * speed * 2.5 * slow,
+        vy: enemy.chargeY * speed * 2.5 * slow
+      };
+    }
+    if (enemy.behaviorPhase === "windup") {
+      return {
+        steer: 10,
+        vx: -enemy.chargeX * speed * 0.18 * slow + sepVX * 0.3,
+        vy: -enemy.chargeY * speed * 0.18 * slow + sepVY * 0.3
+      };
+    }
+    const towardX = dx / dist;
+    const towardY = dy / dist;
+    const weave = Math.sin(enemy.behaviorAge * 7.5) * speed * 0.55 * slow;
+    return {
+      steer: 7,
+      vx: towardX * speed * slow - towardY * weave + sepVX,
+      vy: towardY * speed * slow + towardX * weave + sepVY
+    };
+  }
+  function emitBeetleWindup(enemy) {
+    if (entities.particles.length >= 600) return;
+    for (let p = 0; p < 2; p += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      entities.particles.push({
+        x: enemy.x + Math.cos(angle) * enemy.r,
+        y: enemy.y + Math.sin(angle) * enemy.r,
+        vx: Math.cos(angle) * 28,
+        vy: Math.sin(angle) * 28,
+        r: 2 + Math.random() * 1.5,
+        life: 0.35,
+        color: "spark"
+      });
+    }
+  }
+  function ironbackMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) {
+    enemy.behaviorAge += dt;
+    enemy.telegraphTimer = finiteOr(enemy.telegraphTimer);
+    if (!["seek", "windup", "charge"].includes(enemy.behaviorPhase)) {
+      enemy.behaviorPhase = "seek";
+    }
+    if (enemy.behaviorPhase === "seek") {
+      enemy.abilityCooldown -= dt;
+      if (enemy.abilityCooldown <= 0) {
+        beginLockedAttack(enemy, "windup", BEETLE_WINDUP_TIME, dx, dy, dist);
+        enemy.telegraphTimer = 0;
+      }
+    } else {
+      enemy.phaseTimer -= dt;
+      if (enemy.behaviorPhase === "windup") {
+        enemy.telegraphTimer -= dt;
+        if (enemy.telegraphTimer <= 0) {
+          emitBeetleWindup(enemy);
+          enemy.telegraphTimer = 0.12;
+        }
+      }
+      if (enemy.phaseTimer <= 0) {
+        if (enemy.behaviorPhase === "windup") {
+          enemy.behaviorPhase = "charge";
+          enemy.phaseTimer = BEETLE_CHARGE_TIME;
+          enemy.chargeHit = false;
+        } else {
+          enemy.behaviorPhase = "seek";
+          enemy.phaseTimer = 0;
+          enemy.abilityCooldown = 2.15 + Math.random() * 0.7;
+        }
+      }
+    }
+    if (enemy.behaviorPhase === "charge") {
+      return {
+        direct: true,
+        vx: enemy.chargeX * speed * 3.6 * slow,
+        vy: enemy.chargeY * speed * 3.6 * slow
+      };
+    }
+    if (enemy.behaviorPhase === "windup") {
+      return {
+        steer: 12,
+        vx: sepVX * 0.2,
+        vy: sepVY * 0.2
+      };
+    }
+    return {
+      steer: 5,
+      vx: dx / dist * speed * 0.58 * slow + sepVX,
+      vy: dy / dist * speed * 0.58 * slow + sepVY
+    };
+  }
+  function fireHexBolt(enemy, dx, dy, dist) {
+    const projectileSpeed = 210;
+    const spawned = spawnEnemyProjectile({
+      x: enemy.x,
+      y: enemy.y,
+      vx: dx / dist * projectileSpeed,
+      vy: dy / dist * projectileSpeed,
+      r: 5,
+      damage: Math.max(5, finiteOr(enemy.projectileDamage, enemy.damage * 0.55)),
+      life: 3.2,
+      type: "hex_bolt",
+      color: "#b86cff"
+    });
+    enemy.abilityCooldown = spawned ? 1.85 + Math.random() * 0.3 : 0.25;
+  }
+  function hexAcolyteMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) {
+    enemy.behaviorAge += dt;
+    enemy.behaviorPhase = "kite";
+    enemy.strafeTimer = finiteOr(enemy.strafeTimer, 1.4) - dt;
+    if (enemy.strafeTimer <= 0) {
+      enemy.strafeDirection *= -1;
+      enemy.strafeTimer = 1.35 + Math.random() * 1.1;
+    }
+    enemy.abilityCooldown -= dt;
+    if (enemy.abilityCooldown <= 0 && dist <= 480) {
+      fireHexBolt(enemy, dx, dy, dist);
+    }
+    const towardX = dx / dist;
+    const towardY = dy / dist;
+    let radial = (dist - 210) / 40 * speed * 0.38;
+    if (dist < HEX_MIN_RANGE) radial = -speed * 0.92;
+    else if (dist > HEX_MAX_RANGE) radial = speed * 0.82;
+    const strafe = speed * 0.62 * enemy.strafeDirection;
+    return {
+      steer: 6,
+      vx: (towardX * radial - towardY * strafe) * slow + sepVX,
+      vy: (towardY * radial + towardX * strafe) * slow + sepVY
+    };
+  }
+  function movementForEnemy(enemy, dx, dy, dist, sepX, sepY, slow, dt) {
+    const speed = Math.max(0, finiteOr(enemy.speed));
+    const sepVX = sepX * ENEMY_SEP_FORCE;
+    const sepVY = sepY * ENEMY_SEP_FORCE;
+    if (enemy.archetype === "ash_bat") {
+      return ashBatMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt);
+    }
+    if (enemy.archetype === "ironback_beetle") {
+      return ironbackMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt);
+    }
+    if (enemy.archetype === "hex_acolyte") {
+      return hexAcolyteMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt);
+    }
+    return {
+      steer: 6,
+      vx: dx / dist * speed * slow + sepVX,
+      vy: dy / dist * speed * slow + sepVY
+    };
+  }
+  function applyContactDamage(enemy, dist, dt) {
+    if (dist >= enemy.r + player.r) return;
+    const isChargingBeetle = enemy.archetype === "ironback_beetle" && enemy.behaviorPhase === "charge";
+    if (isChargingBeetle) {
+      if (enemy.chargeHit) return;
+      const burstDamage = Math.max(
+        0,
+        finiteOr(enemy.chargeDamage, finiteOr(enemy.damage) * 1.6)
+      );
+      player.hp -= burstDamage;
+      enemy.chargeHit = true;
+      if (enemy.affix === "leech") {
+        const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp));
+        enemy.hp = Math.min(
+          maxHp,
+          enemy.hp + burstDamage * ELITE_LEECH_HEAL_FACTOR
+        );
+      }
+      return;
+    }
+    const contactDamage = Math.max(0, finiteOr(enemy.damage)) * dt;
+    player.hp -= contactDamage;
+    if (enemy.affix === "leech") {
+      const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp));
+      enemy.hp = Math.min(
+        maxHp,
+        enemy.hp + contactDamage * ELITE_LEECH_HEAL_FACTOR
+      );
+    }
+  }
   function updateEnemies(dt) {
+    const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     enemyQuadtree.clear();
     for (const enemy of entities.enemies) {
       enemyQuadtree.insert(enemy);
     }
     for (let i = entities.enemies.length - 1; i >= 0; i -= 1) {
       const enemy = entities.enemies[i];
+      sanitizeEnemyState(enemy);
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -2422,27 +3046,27 @@
           sepY += oy / od * push;
         }
       }
-      if (enemy.shockTimer > 0) enemy.shockTimer -= dt;
-      if (enemy.bladeHitTimer > 0) enemy.bladeHitTimer -= dt;
-      if (enemy.orbHitTimer > 0) enemy.orbHitTimer -= dt;
-      if (enemy.isElite) enemy.elitePulse += dt * 6;
-      if (enemy.isBoss) enemy.bossPulse += dt * 4;
+      if (enemy.shockTimer > 0) enemy.shockTimer = Math.max(0, enemy.shockTimer - step);
+      if (enemy.bladeHitTimer > 0) enemy.bladeHitTimer -= step;
+      if (enemy.orbHitTimer > 0) enemy.orbHitTimer -= step;
+      if (enemy.isElite) enemy.elitePulse += step * 6;
+      if (enemy.isBoss) enemy.bossPulse += step * 4;
       const slow = enemy.shockTimer > 0 ? 0.55 : 1;
-      const seekVX = dx / dist * enemy.speed * slow;
-      const seekVY = dy / dist * enemy.speed * slow;
-      const sepVX = sepX * ENEMY_SEP_FORCE;
-      const sepVY = sepY * ENEMY_SEP_FORCE;
-      const desiredVX = seekVX + sepVX;
-      const desiredVY = seekVY + sepVY;
-      const steer = 6;
-      enemy.vx += (desiredVX - enemy.vx) * steer * dt;
-      enemy.vy += (desiredVY - enemy.vy) * steer * dt;
+      const movement = movementForEnemy(enemy, dx, dy, dist, sepX, sepY, slow, step);
+      if (movement.direct) {
+        enemy.vx = movement.vx;
+        enemy.vy = movement.vy;
+      } else {
+        const steer = finiteOr(movement.steer, 6);
+        enemy.vx += (movement.vx - enemy.vx) * steer * step;
+        enemy.vy += (movement.vy - enemy.vy) * steer * step;
+      }
       const kx = enemy.knockX;
       const ky = enemy.knockY;
       enemy.knockX *= 0.85;
       enemy.knockY *= 0.85;
-      enemy.x += (enemy.vx + kx) * dt;
-      enemy.y += (enemy.vy + ky) * dt;
+      enemy.x += (enemy.vx + kx) * step;
+      enemy.y += (enemy.vy + ky) * step;
       if (enemy.bladeHitTimer <= 0) {
         for (const blade of orbitCache.blades) {
           const bx = blade.x - enemy.x;
@@ -2465,20 +3089,12 @@
           }
         }
       }
-      if (dist < enemy.r + player.r) {
-        player.hp -= enemy.damage * dt;
-        if (enemy.affix === "leech") {
-          enemy.hp = Math.min(
-            enemy.maxHp,
-            enemy.hp + enemy.damage * ELITE_LEECH_HEAL_FACTOR * dt
-          );
-        }
-      }
+      applyContactDamage(enemy, Math.hypot(player.x - enemy.x, player.y - enemy.y), step);
       if (enemy.hp <= 0) {
         entities.enemies.splice(i, 1);
         registerComboKill();
         state.kills += 1;
-        const orbValue = enemy.isBoss ? BOSS_XP_REWARD : (enemy.tier === 2 ? 12 : 8) + (enemy.isElite ? ELITE_XP_BONUS : 0);
+        const orbValue = enemy.isBoss ? BOSS_XP_REWARD : finiteOr(enemy.xpValue, enemy.tier === 2 ? 12 : 8) + (enemy.isElite ? ELITE_XP_BONUS : 0);
         addOrb(enemy.x, enemy.y, orbValue);
         if (enemy.isBoss) {
           state.bossesDefeated += 1;
@@ -2577,11 +3193,13 @@
     button.className = "choice-btn chest-reward-btn";
     const heading = document.createElement("strong");
     heading.textContent = rewards.some((reward) => reward.type === "evolution") ? "Evolution Unleashed" : "Cache Opened";
+    heading.prepend(itemIcon(chest.rarity));
     button.appendChild(heading);
     for (const reward of rewards) {
       const line = document.createElement("span");
       line.className = reward.type === "evolution" ? "evolution-reward" : "";
       line.textContent = `${reward.type === "evolution" ? "\u2605 " : ""}${reward.name} \u2014 ${reward.desc}`;
+      line.prepend(itemIcon(reward.id));
       button.appendChild(line);
     }
     const prompt = document.createElement("span");
@@ -2600,6 +3218,7 @@
       if (recipe && activateEvolution(recipe)) {
         rewards.push({
           type: "evolution",
+          id: recipe.id,
           name: recipe.name,
           desc: recipe.desc
         });
@@ -2614,6 +3233,7 @@
       const after = player.upgrades[option.id] || before;
       rewards.push({
         type: option.kind || "weapon",
+        id: option.id,
         name: option.name,
         desc: `Level ${before} \u2192 ${after}`
       });
@@ -2623,6 +3243,7 @@
       state.bonusShards += remainingRewards;
       rewards.push({
         type: "currency",
+        id: "shards",
         name: "Arcane Dust",
         desc: `+${remainingRewards} end-run shard${remainingRewards === 1 ? "" : "s"}`
       });
@@ -2908,7 +3529,7 @@
   function beginFrame() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.save();
     ctx.scale(zoomState.zoom, zoomState.zoom);
   }
@@ -2916,133 +3537,194 @@
     ctx.restore();
   }
 
-  // src/systems/render/world.js
-  function drawWorldBackground() {
-    ctx.fillStyle = "#efe7d6";
-    ctx.fillRect(0, 0, zoomState.viewWidth, zoomState.viewHeight);
+  // src/systems/render/sprite.js
+  function drawSprite(image2, x, y, size, angle = 0, flip = false) {
+    if (!image2?.naturalWidth) return false;
+    if (angle || flip) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (angle) ctx.rotate(angle);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(image2, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    } else {
+      ctx.drawImage(image2, x - size / 2, y - size / 2, size, size);
+    }
+    return true;
   }
-  function drawWorldGrid(cam) {
-    ctx.strokeStyle = "rgba(0,0,0,0.06)";
-    ctx.lineWidth = 1;
-    const grid = 48;
-    const startX = Math.floor(cam.x / grid) * grid;
-    const startY = Math.floor(cam.y / grid) * grid;
-    for (let x = startX; x <= cam.x + zoomState.viewWidth; x += grid) {
-      ctx.beginPath();
-      ctx.moveTo(x - cam.x, 0);
-      ctx.lineTo(x - cam.x, zoomState.viewHeight);
-      ctx.stroke();
+  function disc(x, y, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function ring(x, y, radius, color, width = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // src/systems/render/world.js
+  var landmarks = [
+    ["brazier", 264, 62, 44],
+    ["ivy", 280, 78, 36],
+    ["arch", 65, 565, 58],
+    ["ivy", 95, 583, 42],
+    ["candles", 168, 171, 26],
+    ["ivy", 459, 363, 56],
+    ["candles", 486, 367, 30],
+    ["arch", 1148, 425, 72],
+    ["brazier", 804, 752, 48],
+    ["ivy", 827, 768, 46]
+  ];
+  function drawLandmark(name, x, y, size, flip) {
+    const lit = name === "brazier" || name === "candles";
+    ctx.globalAlpha = lit ? 0.85 : 0.7;
+    drawSprite(scenery[name], x, y, size, 0, flip);
+    if (!lit) return;
+    const radius = size * 1.3;
+    const flameY = y - size * 0.24;
+    const glow = ctx.createRadialGradient(x, flameY, 0, x, flameY, radius);
+    glow.addColorStop(0, "#ffb739ac");
+    glow.addColorStop(0.4, "#ff7b2633");
+    glow.addColorStop(1, "#ff571000");
+    ctx.globalAlpha = 0.8 + 0.12 * Math.sin(11 * state.elapsed + x);
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - radius, flameY - radius, radius * 2, radius * 2);
+  }
+  function drawWorldBackground(cam) {
+    const { viewWidth, viewHeight } = zoomState;
+    ctx.fillStyle = "#11162a";
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+    if (courtyard.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(courtyard, -cam.x, -cam.y, WORLD_WIDTH, WORLD_HEIGHT);
+      ctx.imageSmoothingEnabled = true;
     }
-    for (let y = startY; y <= cam.y + zoomState.viewHeight; y += grid) {
-      ctx.beginPath();
-      ctx.moveTo(0, y - cam.y);
-      ctx.lineTo(zoomState.viewWidth, y - cam.y);
-      ctx.stroke();
+    ctx.save();
+    for (const [name, dx, dy, size] of landmarks) {
+      for (const signX of [-1, 1]) {
+        const x = WORLD_WIDTH / 2 + signX * dx - cam.x;
+        if (x < -size * 2 || x > viewWidth + size * 2) continue;
+        for (const signY of [-1, 1]) {
+          const y = WORLD_HEIGHT / 2 + signY * dy - cam.y;
+          if (y < -size * 2 || y > viewHeight + size * 2) continue;
+          drawLandmark(name, x, y, size, signX > 0);
+        }
+      }
     }
+    for (let i = 0; i < 120; i++) {
+      const phase = state.elapsed * 0.7 + i * 17;
+      const x = i * 367 % WORLD_WIDTH + Math.sin(phase) * 9 - cam.x;
+      const y = i * 613 % WORLD_HEIGHT + Math.cos(phase * 0.6) * 12 - cam.y;
+      if (x < -4 || x > viewWidth + 4 || y < -4 || y > viewHeight + 4) continue;
+      ctx.globalAlpha = 0.18 + 0.15 * Math.sin(phase * 2);
+      drawSprite(fx.star, x, y, 5);
+    }
+    ctx.restore();
   }
 
   // src/systems/render/effects.js
   function drawXpOrbs(cam) {
     for (const orb of entities.orbs) {
-      const height = (orb.bob + 10) / 20;
-      const shadowScale = 0.8 + (1 - height) * 0.6;
-      const shadowAlpha = 0.5 * height + 0.12;
-      ctx.fillStyle = `rgba(40, 40, 40, ${shadowAlpha.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.ellipse(
-        orb.x - cam.x,
-        orb.baseY - cam.y + orb.r + 10,
-        orb.r * 1.1 * shadowScale,
-        orb.r * 0.55 * shadowScale,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      ctx.fillStyle = orb.isOverflow ? "#c64b5f" : "#1f6f8b";
-      ctx.beginPath();
-      ctx.arc(orb.x - cam.x, orb.y - cam.y, orb.r, 0, Math.PI * 2);
-      ctx.fill();
+      const x = orb.x - cam.x;
+      const y = orb.y - cam.y;
+      const sprite = orb.isOverflow ? fx.overflow : fx.gem;
+      if (!drawSprite(sprite, x, y, orb.r * 2.2)) disc(x, y, orb.r, "#58fbe1");
     }
   }
   function drawPulseRings(cam) {
+    ctx.save();
     for (const pulse of entities.pulses) {
-      const alpha = 0.35 + 0.35 * Math.sin(pulse.r / pulse.max * Math.PI * 4);
-      const color = pulse.type === "nova" ? `rgba(190, 120, 255, ${alpha})` : pulse.type === "aegis" ? `rgba(120, 240, 210, ${alpha})` : pulse.type === "volatile" ? `rgba(255, 120, 70, ${alpha})` : pulse.type === "mine" ? `rgba(255, 175, 90, ${alpha})` : pulse.type === "vortex" ? `rgba(145, 175, 255, ${alpha})` : pulse.type === "singularity" ? `rgba(225, 150, 255, ${alpha})` : `rgba(80, 170, 255, ${alpha})`;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = pulse.type === "volatile" ? 5 : pulse.type === "nova" || pulse.type === "aegis" ? 3 : pulse.type === "mine" ? 4 : 4;
-      ctx.beginPath();
-      ctx.arc(pulse.x - cam.x, pulse.y - cam.y, pulse.r, 0, Math.PI * 2);
-      ctx.stroke();
+      const x = pulse.x - cam.x;
+      const y = pulse.y - cam.y;
+      const progress = pulse.r / pulse.max;
+      const sprite = fx[pulse.type] || fx.blast;
+      ctx.globalAlpha = Math.min(0.8, (1 - progress) * 2);
+      if (!drawSprite(sprite, x, y, pulse.r * 2.2, progress * 0.65)) {
+        ring(x, y, pulse.r, "#d7ecff", 3);
+      }
     }
+    ctx.restore();
   }
   function drawTrailPatches(cam) {
+    ctx.save();
     for (const patch of entities.trails) {
-      const life = Math.max(0, patch.life / patch.maxLife);
-      const glow = 0.3 + (1 - life) * 0.2;
-      ctx.fillStyle = `rgba(190, 70, 30, ${(0.25 + life * 0.28).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(patch.x - cam.x, patch.y - cam.y, patch.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(255, 168, 90, ${(0.2 + glow).toFixed(3)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(patch.x - cam.x, patch.y - cam.y, patch.r * 0.72, 0, Math.PI * 2);
-      ctx.stroke();
+      const x = patch.x - cam.x;
+      const y = patch.y - cam.y;
+      ctx.globalAlpha = 0.78 * patch.life / patch.maxLife;
+      if (!drawSprite(fx.lava, x, y, patch.r * 2, patch.x + patch.y)) {
+        disc(x, y, patch.r, "#ff6827");
+      }
     }
+    ctx.restore();
   }
   function drawVortexRings(cam) {
+    ctx.save();
     for (const vortex of entities.vortexes) {
-      const life = Math.max(0, vortex.life / vortex.maxLife);
-      const swirl = (1 - life) * Math.PI * 2;
-      const evolved = vortex.type === "singularity";
-      ctx.strokeStyle = evolved ? `rgba(220, 135, 255, ${(0.36 + life * 0.4).toFixed(3)})` : `rgba(130, 170, 255, ${(0.3 + life * 0.35).toFixed(3)})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(vortex.x - cam.x, vortex.y - cam.y, vortex.r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = evolved ? `rgba(245, 195, 255, ${(0.3 + life * 0.4).toFixed(3)})` : `rgba(170, 205, 255, ${(0.25 + life * 0.35).toFixed(3)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(vortex.x - cam.x, vortex.y - cam.y, vortex.r * (0.35 + 0.2 * Math.sin(swirl)), 0, Math.PI * 2);
-      ctx.stroke();
+      const life = vortex.life / vortex.maxLife;
+      const x = vortex.x - cam.x;
+      const y = vortex.y - cam.y;
+      ctx.globalAlpha = Math.min(0.55, life * 3);
+      drawSprite(fx[vortex.type], x, y, vortex.r * 2, (1 - life) * Math.PI * 2);
+      ring(x, y, vortex.r, vortex.type === "singularity" ? "#f89bff" : "#73c5ff", 1.5);
     }
+    ctx.restore();
+  }
+  function lightning(x, y, endX, endY, color, width) {
+    const dx = endX - x;
+    const dy = endY - y;
+    const steps = Math.max(3, Math.ceil(Math.hypot(dx, dy) / 11));
+    const phase = Math.floor(state.elapsed * 18);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let i = 1; i < steps; i++) {
+      const offset = Math.sin(phase + i * 17) * 0.42 / steps;
+      ctx.lineTo(x + dx * i / steps - dy * offset, y + dy * i / steps + dx * offset);
+    }
+    ctx.lineTo(endX, endY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.strokeStyle = "#f5ffff";
+    ctx.lineWidth = width * 0.35;
+    ctx.stroke();
   }
   function drawChainArcLines(cam) {
+    ctx.save();
     for (const arc of entities.chainArcs) {
-      const alpha = Math.min(1, arc.life / 0.2);
-      ctx.strokeStyle = arc.type === "tempest" ? `rgba(255, 226, 120, ${alpha})` : `rgba(120, 200, 255, ${alpha})`;
-      ctx.lineWidth = arc.type === "tempest" ? 3 : 2;
-      ctx.beginPath();
-      ctx.moveTo(arc.x1 - cam.x, arc.y1 - cam.y);
-      ctx.lineTo(arc.x2 - cam.x, arc.y2 - cam.y);
-      ctx.stroke();
+      ctx.globalAlpha = Math.min(1, arc.life / 0.2);
+      const evolved = arc.type === "tempest";
+      lightning(
+        arc.x1 - cam.x,
+        arc.y1 - cam.y,
+        arc.x2 - cam.x,
+        arc.y2 - cam.y,
+        evolved ? "#ffb22c" : "#37afff",
+        evolved ? 4 : 3
+      );
+      drawSprite(fx.star, arc.x2 - cam.x, arc.y2 - cam.y, 14);
     }
+    ctx.restore();
   }
+  var particleSprites = { blood: fx.blood, spark: fx.star, ice: fx.gem, fire: fx.star };
   function drawParticles(cam) {
+    ctx.save();
     for (const p of entities.particles) {
-      const maxLife = p.color === "blood" ? 0.55 : 0.35;
-      const alpha = Math.max(0, Math.min(1, p.life / maxLife));
-      if (p.color === "blood") {
-        ctx.fillStyle = `rgba(180, 30, 30, ${alpha})`;
-      } else if (p.color === "spark") {
-        ctx.fillStyle = `rgba(255, 220, 120, ${alpha})`;
-      } else if (p.color === "ice") {
-        ctx.fillStyle = `rgba(120, 200, 255, ${alpha})`;
-      } else {
-        ctx.fillStyle = `rgba(255, 180, 90, ${alpha})`;
-      }
-      ctx.beginPath();
-      ctx.arc(p.x - cam.x, p.y - cam.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
+      const blood = p.color === "blood";
+      ctx.globalAlpha = Math.min(1, p.life / (blood ? 0.55 : 0.35));
+      drawSprite(particleSprites[p.color], p.x - cam.x, p.y - cam.y, p.r * (blood ? 3 : 2));
     }
+    ctx.restore();
   }
   function drawShockLinks(cam) {
     const shocked = entities.enemies.filter((enemy) => enemy.shockTimer > 0).slice(0, 64);
     if (shocked.length <= 1) return;
     const pulse = 0.35 + 0.35 * Math.sin(state.elapsed * 8);
-    ctx.strokeStyle = `rgba(80, 170, 255, ${pulse})`;
-    ctx.lineWidth = 2;
+    ctx.save();
+    ctx.globalAlpha = pulse;
     const linkCount = Math.min(48, shocked.length - 1);
     for (let i = 0; i < linkCount; i += 1) {
       const source = shocked[i];
@@ -3057,336 +3739,262 @@
         }
       }
       if (!nearest) continue;
-      ctx.beginPath();
-      ctx.moveTo(source.x - cam.x, source.y - cam.y);
-      ctx.lineTo(nearest.x - cam.x, nearest.y - cam.y);
-      ctx.stroke();
+      lightning(
+        source.x - cam.x,
+        source.y - cam.y,
+        nearest.x - cam.x,
+        nearest.y - cam.y,
+        "#409cff",
+        1.8
+      );
     }
+    ctx.restore();
   }
 
   // src/systems/render/entities.js
+  function shadow(x, y, r) {
+    ctx.fillStyle = "#06091c88";
+    ctx.beginPath();
+    ctx.ellipse(x, y + r, r, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   function drawBladeOrbits(cam) {
     for (const blade of orbitCache.blades) {
-      const size = player.bladeSize;
-      if (bladeSprite.complete && bladeSprite.naturalWidth > 0) {
-        const angle = Math.atan2(blade.y - player.y, blade.x - player.x);
-        ctx.save();
-        ctx.translate(blade.x - cam.x, blade.y - cam.y);
-        ctx.rotate(angle + Math.PI / 2);
-        ctx.drawImage(bladeSprite, -size / 2, -size / 2, size, size);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = "#d94f2b";
-        ctx.beginPath();
-        ctx.arc(blade.x - cam.x, blade.y - cam.y, size / 2, 0, Math.PI * 2);
-        ctx.fill();
+      const angle = Math.atan2(blade.y - player.y, blade.x - player.x);
+      const sprite = player.evolutions.blade_tempest ? icons.blade_tempest : bladeSprite;
+      const x = blade.x - cam.x;
+      const y = blade.y - cam.y;
+      if (!drawSprite(sprite, x, y, player.bladeSize, angle + Math.PI / 2)) {
+        disc(x, y, player.bladeSize / 2, "#dbe7ff");
       }
     }
   }
   function drawSolarOrbits(cam) {
     for (const orb of orbitCache.solars) {
-      ctx.fillStyle = "rgba(255, 210, 120, 0.95)";
-      ctx.beginPath();
-      ctx.arc(orb.x - cam.x, orb.y - cam.y, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 240, 200, 0.7)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(orb.x - cam.x, orb.y - cam.y, 9, 0, Math.PI * 2);
-      ctx.stroke();
+      const x = orb.x - cam.x;
+      const y = orb.y - cam.y;
+      if (!drawSprite(icons.solar, x, y, 21, state.elapsed)) disc(x, y, 8, "#ffda75");
+    }
+  }
+  function missile(shot, cam, sprite, size, color) {
+    const angle = Math.atan2(shot.vy, shot.vx);
+    const x = shot.x - cam.x;
+    const y = shot.y - cam.y;
+    const tail = size * 0.25;
+    if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail, size, angle)) {
+      disc(x, y, shot.r, color);
     }
   }
   function drawBullets(cam) {
     for (const bullet of entities.bullets) {
-      ctx.fillStyle = bullet.type === "frost" ? "#7cc7ff" : bullet.type === "glacial" ? "#d8f3ff" : bullet.type === "inferno" ? "#ffcf63" : bullet.type === "starfall" ? "#ffd677" : "#ff7b3a";
-      ctx.beginPath();
-      ctx.arc(bullet.x - cam.x, bullet.y - cam.y, bullet.r, 0, Math.PI * 2);
-      ctx.fill();
+      if (bullet.type === "starfall") {
+        const x = bullet.x - cam.x;
+        const y = bullet.y - cam.y;
+        if (!drawSprite(fx.star, x, y, 16, state.elapsed * 3)) disc(x, y, bullet.r, "#ffeb89");
+      } else if (bullet.type === "glacial") {
+        missile(bullet, cam, fx.frost, 27, "#bbf1ff");
+        drawSprite(fx.star, bullet.x - cam.x, bullet.y - cam.y, 12);
+      } else {
+        missile(bullet, cam, fx[bullet.type], bullet.r * 5, "#ffb768");
+      }
+    }
+  }
+  function drawEnemyProjectiles(cam) {
+    for (const shot of entities.enemyProjectiles) {
+      missile(shot, cam, fx.hex, shot.r * 5, "#ff76ef");
     }
   }
   function drawMines(cam) {
+    ctx.save();
     for (const mine of entities.mines) {
       const armed = mine.armTimer <= 0;
-      const alpha = armed ? 0.95 : 0.45;
-      const pulse = 0.65 + 0.35 * Math.sin(mine.life / mine.maxLife * Math.PI * 8);
-      ctx.fillStyle = `rgba(200, 90, 40, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(mine.x - cam.x, mine.y - cam.y, mine.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = armed ? `rgba(255, 180, 90, ${pulse})` : "rgba(255, 180, 90, 0.35)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(mine.x - cam.x, mine.y - cam.y, mine.triggerRadius, 0, Math.PI * 2);
-      ctx.stroke();
+      const x = mine.x - cam.x;
+      const y = mine.y - cam.y;
+      ctx.globalAlpha = armed ? 0.65 + 0.25 * Math.sin(mine.life * 5) : 0.25;
+      ring(x, y, mine.triggerRadius, "#ff9848");
+      ctx.globalAlpha = armed ? 1 : 0.45;
+      if (!drawSprite(icons.mines, x, y, mine.r * 2)) disc(x, y, mine.r, "#ff6029");
     }
+    ctx.restore();
   }
   function drawStageItems(cam) {
     for (const item of entities.stageItems) {
-      const pulse = 0.7 + 0.3 * Math.sin(item.wobble);
       const x = item.x - cam.x;
       const y = item.y - cam.y;
-      ctx.save();
-      ctx.globalAlpha = pulse;
-      ctx.fillStyle = "rgba(17, 17, 22, 0.78)";
-      ctx.strokeStyle = item.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(x, y, item.r + 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = `${item.color}99`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, item.r + 12 + pulse * 2, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = item.color;
-      ctx.font = "bold 17px monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(item.glyph, x, y + 1);
-      ctx.restore();
+      disc(x, y, item.r + 7, "#081128d9");
+      ring(x, y, item.r + 6, item.color, 2);
+      drawSprite(fx.sigil, x, y, 60, state.elapsed * 0.3);
+      if (!drawSprite(icons[item.upgradeId], x, y + 2 * Math.sin(item.wobble), 30)) {
+        disc(x, y, item.r, item.color);
+      }
     }
   }
   function drawRelics(cam) {
     for (const relic of entities.relics) {
-      const pulse = 0.6 + 0.4 * Math.sin(relic.wobble);
-      const rarityColor = relic.source === "boss" ? "rgba(255, 240, 155, 0.98)" : relic.rarity === "gold" ? "rgba(255, 221, 120, 0.95)" : relic.rarity === "silver" ? "rgba(200, 220, 255, 0.92)" : "rgba(198, 145, 92, 0.9)";
-      const fallbackFill = relic.rarity === "gold" ? `rgba(255, 221, 120, ${pulse})` : relic.rarity === "silver" ? `rgba(200, 220, 255, ${pulse})` : `rgba(198, 145, 92, ${pulse})`;
-      const glowRadius = relic.source === "boss" ? relic.r + 11 : relic.rarity === "gold" ? relic.r + 8 : relic.rarity === "silver" ? relic.r + 6 : relic.r + 4;
-      ctx.strokeStyle = rarityColor;
-      ctx.lineWidth = relic.source === "boss" || relic.rarity === "gold" ? 3 : 2;
-      ctx.beginPath();
-      ctx.arc(relic.x - cam.x, relic.y - cam.y, glowRadius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(40, 40, 40, 0.25)";
-      ctx.beginPath();
-      ctx.ellipse(
-        relic.x - cam.x,
-        relic.y - cam.y + relic.r + 2,
-        relic.r * 1.05,
-        relic.r * 0.45,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      if (relicSprite.complete && relicSprite.naturalWidth > 0) {
-        const size = relic.r * 2;
-        ctx.save();
-        ctx.globalAlpha = pulse;
-        ctx.drawImage(
-          relicSprite,
-          relic.x - cam.x - size / 2,
-          relic.y - cam.y - size / 2,
-          size,
-          size
-        );
-        ctx.restore();
-      } else {
-        ctx.fillStyle = fallbackFill;
-        ctx.beginPath();
-        ctx.moveTo(relic.x - cam.x, relic.y - cam.y - relic.r);
-        ctx.lineTo(relic.x - cam.x + relic.r, relic.y - cam.y);
-        ctx.lineTo(relic.x - cam.x, relic.y - cam.y + relic.r);
-        ctx.lineTo(relic.x - cam.x - relic.r, relic.y - cam.y);
-        ctx.closePath();
-        ctx.fill();
+      const x = relic.x - cam.x;
+      const y = relic.y - cam.y;
+      const boss = relic.source === "boss";
+      const color = relic.rarity === "gold" ? "#ffd258" : relic.rarity === "silver" ? "#acdbff" : "#db925f";
+      shadow(x, y, relic.r);
+      if (boss) drawSprite(fx.sigil, x, y, 48, state.elapsed * 0.5);
+      ring(x, y, boss ? 20 : 16, color, 1.5);
+      const sprite = icons[relic.rarity] || relicSprite;
+      if (!drawSprite(sprite, x, y + Math.sin(relic.wobble), boss ? 31 : 25)) {
+        disc(x, y, relic.r, color);
       }
+      drawSprite(fx.star, x + 9, y - 8, 7 + 4 * Math.sin(relic.wobble));
     }
   }
   function drawHealthPacks(cam) {
     for (const pack of entities.healthPacks) {
-      const pulse = 0.6 + 0.4 * Math.sin(pack.wobble);
-      if (healthSprite.complete && healthSprite.naturalWidth > 0) {
-        const size = pack.r * 2;
-        ctx.save();
-        ctx.globalAlpha = pulse;
-        ctx.drawImage(
-          healthSprite,
-          pack.x - cam.x - size / 2,
-          pack.y - cam.y - size / 2,
-          size,
-          size
-        );
-        ctx.restore();
-      } else {
-        ctx.fillStyle = `rgba(200, 40, 40, ${pulse})`;
-        ctx.beginPath();
-        ctx.arc(pack.x - cam.x, pack.y - cam.y, pack.r, 0, Math.PI * 2);
-        ctx.fill();
+      const x = pack.x - cam.x;
+      const y = pack.y - cam.y;
+      shadow(x, y, pack.r);
+      if (!drawSprite(healthSprite, x, y + 2 * Math.sin(pack.wobble), pack.r * 2.2)) {
+        disc(x, y, pack.r, "#ff345c");
       }
     }
   }
+  function getChargeDirection(enemy) {
+    const objectDirection = enemy.chargeDirection || enemy.chargeDir;
+    let x = objectDirection?.x ?? enemy.chargeDirX ?? enemy.chargeDx ?? enemy.chargeX ?? enemy.vx ?? 0;
+    let y = objectDirection?.y ?? enemy.chargeDirY ?? enemy.chargeDy ?? enemy.chargeY ?? enemy.vy ?? 0;
+    let length = Math.hypot(x, y);
+    if (length < 1e-3) {
+      x = player.x - enemy.x;
+      y = player.y - enemy.y;
+      length = Math.hypot(x, y);
+    }
+    if (length < 1e-3) return { x: 1, y: 0 };
+    return { x: x / length, y: y / length };
+  }
+  function drawEnemyBehaviorTelegraph(enemy, cam) {
+    if (enemy.spriteKey !== "ash_bat" && enemy.spriteKey !== "ironback_beetle") {
+      return;
+    }
+    const phase = String(enemy.behaviorPhase || "").toLowerCase();
+    const isWindup = phase.includes("windup");
+    const isCharge = phase.includes("charge") || phase.includes("swoop");
+    if (!isWindup && !isCharge) return;
+    const direction = getChargeDirection(enemy);
+    const perpendicular = { x: -direction.y, y: direction.x };
+    const x = enemy.x - cam.x;
+    const y = enemy.y - cam.y;
+    const isBeetle = enemy.spriteKey === "ironback_beetle";
+    const distance2 = isBeetle ? 104 : 82;
+    const start = enemy.r + 5;
+    const endX = x + direction.x * distance2;
+    const endY = y + direction.y * distance2;
+    const color = isBeetle ? isWindup ? "rgba(232, 165, 108, 0.9)" : "rgba(255, 112, 109, 0.82)" : isWindup ? "rgba(232, 155, 255, 0.9)" : "rgba(183, 220, 255, 0.82)";
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = isWindup ? 2 : 4;
+    ctx.setLineDash(isWindup ? [6, 5] : []);
+    ctx.beginPath();
+    ctx.moveTo(x + direction.x * start, y + direction.y * start);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const arrowSize = isBeetle ? 9 : 7;
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(
+      endX - direction.x * arrowSize + perpendicular.x * arrowSize * 0.65,
+      endY - direction.y * arrowSize + perpendicular.y * arrowSize * 0.65
+    );
+    ctx.lineTo(
+      endX - direction.x * arrowSize - perpendicular.x * arrowSize * 0.65,
+      endY - direction.y * arrowSize - perpendicular.y * arrowSize * 0.65
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, enemy.r + (isWindup ? 6 : 3), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  var affixColors = { fast: "#ffd166", tank: "#72ed98", volatile: "#ff7049", leech: "#d090ff" };
   function drawEnemies(cam) {
     for (const enemy of entities.enemies) {
-      const sprite = enemy.tier === 2 ? enemyBigSprite : enemySmallSprite;
+      const x = enemy.x - cam.x;
+      const y = enemy.y - cam.y;
+      const r = enemy.r;
+      const sprite = enemy.isBoss ? guardians[enemy.bossWave] || guardians[5] : enemySpriteMap[enemy.spriteKey];
+      drawEnemyBehaviorTelegraph(enemy, cam);
+      shadow(x, y, r);
       if (enemy.isBoss) {
-        const pulse = 0.45 + 0.35 * Math.sin(enemy.bossPulse || 0);
-        ctx.strokeStyle = `rgba(255, 220, 120, ${pulse})`;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(enemy.x - cam.x, enemy.y - cam.y, enemy.r + 11, 0, Math.PI * 2);
-        ctx.stroke();
+        drawSprite(fx.sigil, x, y, (r + 14) * 2, state.elapsed * 0.45);
       }
       if (enemy.isElite) {
-        const pulse = 0.35 + 0.25 * Math.sin(enemy.elitePulse || 0);
-        const affixColor = enemy.affix === "fast" ? `rgba(255, 209, 102, ${pulse})` : enemy.affix === "tank" ? `rgba(114, 214, 134, ${pulse})` : enemy.affix === "volatile" ? `rgba(255, 129, 92, ${pulse})` : `rgba(188, 132, 255, ${pulse})`;
-        ctx.strokeStyle = affixColor;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(enemy.x - cam.x, enemy.y - cam.y, enemy.r + 8, 0, Math.PI * 2);
-        ctx.stroke();
+        const color = affixColors[enemy.affix];
+        ring(x, y, r + 7, color, 1.7);
+        drawSprite(icons[enemy.affix], x, y - r - 7, 13);
       }
-      ctx.fillStyle = "rgba(40, 40, 40, 0.28)";
-      ctx.beginPath();
-      ctx.ellipse(
-        enemy.x - cam.x,
-        enemy.y - cam.y + enemy.r + 2,
-        enemy.r * 1.05,
-        enemy.r * 0.45,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
       if (enemy.shockTimer > 0) {
-        const pulse = 0.4 + 0.4 * Math.sin(enemy.shockTimer * 8 % (Math.PI * 2));
-        ctx.fillStyle = `rgba(80, 170, 255, ${pulse})`;
-        ctx.beginPath();
-        ctx.arc(enemy.x - cam.x, enemy.y - cam.y, enemy.r + 6, 0, Math.PI * 2);
-        ctx.fill();
+        drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3);
       }
-      if (sprite.complete && sprite.naturalWidth > 0) {
-        const size = enemy.r * 2;
-        ctx.drawImage(
-          sprite,
-          enemy.x - cam.x - size / 2,
-          enemy.y - cam.y - size / 2,
-          size,
-          size
-        );
-        if (enemy.isBoss) {
-          ctx.strokeStyle = "rgba(255, 236, 170, 0.9)";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(enemy.x - cam.x - 8, enemy.y - cam.y - enemy.r - 8);
-          ctx.lineTo(enemy.x - cam.x, enemy.y - cam.y - enemy.r - 16);
-          ctx.lineTo(enemy.x - cam.x + 8, enemy.y - cam.y - enemy.r - 8);
-          ctx.stroke();
-        }
-      } else {
-        ctx.fillStyle = enemy.tier === 2 ? "#5a1f1f" : "#1f1f1f";
-        ctx.beginPath();
-        ctx.arc(enemy.x - cam.x, enemy.y - cam.y, enemy.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.4)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(enemy.x - enemy.r - cam.x, enemy.y - enemy.r - cam.y);
-        ctx.lineTo(enemy.x + enemy.r - cam.x, enemy.y + enemy.r - cam.y);
-        ctx.stroke();
+      const flying = enemy.spriteKey === "ash_bat" || enemy.spriteKey === "hex_acolyte" || enemy.bossWave === 10;
+      const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0;
+      const size = r * (enemy.isBoss || enemy.spriteKey === "ash_bat" ? 2.65 : 2.28);
+      if (!drawSprite(sprite, x, y + lift, size, 0, player.x < enemy.x)) {
+        disc(x, y, r, "#d68280");
       }
     }
   }
   function drawPlayer(cam) {
-    if (playerSprite.complete && playerSprite.naturalWidth > 0) {
-      const size = player.r * 2;
-      ctx.fillStyle = "rgba(40, 40, 40, 0.32)";
-      ctx.beginPath();
-      ctx.ellipse(
-        player.x - cam.x,
-        player.y - cam.y + player.r + 2,
-        player.r * 1.1,
-        player.r * 0.5,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      ctx.drawImage(
-        playerSprite,
-        player.x - cam.x - size / 2,
-        player.y - cam.y - size / 2,
-        size,
-        size
-      );
-    } else {
-      ctx.fillStyle = "rgba(40, 40, 40, 0.32)";
-      ctx.beginPath();
-      ctx.ellipse(
-        player.x - cam.x,
-        player.y - cam.y + player.r + 2,
-        player.r * 1.1,
-        player.r * 0.5,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      ctx.fillStyle = "#0b0c0f";
-      ctx.beginPath();
-      ctx.arc(player.x - cam.x, player.y - cam.y, player.r, 0, Math.PI * 2);
-      ctx.fill();
+    const x = player.x - cam.x;
+    const y = player.y - cam.y;
+    shadow(x, y, player.r);
+    const left = input.mouseActive ? input.mouseX < player.x : input.left;
+    const lift = player.isMoving ? Math.abs(Math.sin(state.elapsed * 12)) * 1.5 : 0;
+    if (!drawSprite(playerSprite, x, y - lift, player.r * 2.75, 0, left)) {
+      disc(x, y, player.r, "#68ffe2");
     }
   }
   function drawPlayerHpRing(cam) {
-    ctx.strokeStyle = "#d94f2b";
-    ctx.lineWidth = 3;
+    const x = player.x - cam.x;
+    const y = player.y - cam.y;
+    const radius = player.r + 7;
     const hpRatio = Math.max(0, player.hp / player.maxHp);
+    ring(x, y, radius, "#070d20dc", 4);
+    ctx.strokeStyle = hpRatio < 0.3 ? "#ff516f" : "#52f5c7";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(
-      player.x - cam.x,
-      player.y - cam.y,
-      player.r + 6,
-      -Math.PI / 2,
-      -Math.PI / 2 + Math.PI * 2 * hpRatio
-    );
+    ctx.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio);
     ctx.stroke();
   }
 
   // src/systems/render/minimap.js
   function drawMinimap() {
-    const mapPadding = 16;
-    const mapWidth = 180;
-    const mapHeight = Math.round(WORLD_HEIGHT / WORLD_WIDTH * mapWidth);
-    const mapX = ctx.canvas.width - mapWidth - mapPadding;
-    const mapY = mapPadding;
-    const scaleX = mapWidth / WORLD_WIDTH;
-    const scaleY = mapHeight / WORLD_HEIGHT;
+    const compact = ctx.canvas.width < 740 || ctx.canvas.height < 480;
+    const width = compact ? 96 : 162;
+    const height = width * WORLD_HEIGHT / WORLD_WIDTH;
+    const scale = width / WORLD_WIDTH;
+    const size = compact ? 12 : 17;
     ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = "rgba(15, 15, 20, 0.6)";
-    ctx.fillRect(mapX - 4, mapY - 4, mapWidth + 8, mapHeight + 8);
-    ctx.fillStyle = "rgba(240, 230, 210, 0.85)";
-    ctx.fillRect(mapX, mapY, mapWidth, mapHeight);
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.4)";
+    ctx.translate(ctx.canvas.width - width - (compact ? 10 : 16), compact ? 10 : 16);
+    ctx.fillStyle = "#0a1022";
+    ctx.fillRect(-3, -3, width + 6, height + 6);
+    if (courtyard.naturalWidth) ctx.drawImage(courtyard, 0, 0, width, height);
+    ctx.strokeStyle = "#b48b52";
     ctx.lineWidth = 1;
-    ctx.strokeRect(mapX, mapY, mapWidth, mapHeight);
-    ctx.fillStyle = "rgba(80, 170, 255, 0.9)";
+    ctx.strokeRect(-0.5, -0.5, width + 1, height + 1);
     for (const relic of entities.relics) {
-      const rx = mapX + relic.x * scaleX;
-      const ry = mapY + relic.y * scaleY;
-      ctx.fillStyle = relic.source === "boss" ? "rgba(255, 202, 76, 0.98)" : "rgba(80, 170, 255, 0.9)";
-      ctx.beginPath();
-      ctx.arc(rx, ry, 2.6, 0, Math.PI * 2);
-      ctx.fill();
+      const sprite = relic.source === "boss" ? icons.crown : relicSprite;
+      const x = relic.x * scale;
+      const y = relic.y * scale;
+      if (!drawSprite(sprite, x, y, size * 0.8)) disc(x, y, 3, "#ffd587");
     }
     for (const item of entities.stageItems) {
-      const ix = mapX + item.x * scaleX;
-      const iy = mapY + item.y * scaleY;
-      ctx.fillStyle = item.color || "rgba(170, 120, 240, 0.95)";
-      ctx.fillRect(ix - 2.4, iy - 2.4, 4.8, 4.8);
+      const x = item.x * scale;
+      const y = item.y * scale;
+      if (!drawSprite(icons[item.upgradeId], x, y, size)) disc(x, y, 3, item.color);
     }
-    ctx.fillStyle = "rgba(217, 79, 43, 0.95)";
-    ctx.beginPath();
-    ctx.arc(
-      mapX + player.x * scaleX,
-      mapY + player.y * scaleY,
-      3.2,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
+    disc(player.x * scale, player.y * scale, 5, "#090c18");
+    disc(player.x * scale, player.y * scale, 3.5, "#50ffde");
+    disc(player.x * scale, player.y * scale, 1.7, "#fff");
     ctx.restore();
   }
 
@@ -3445,6 +4053,7 @@
       const name = document.createElement("div");
       name.className = "meta-name";
       name.textContent = node.label;
+      name.prepend(itemIcon(node.id));
       const rankEl = document.createElement("div");
       rankEl.className = "meta-rank";
       rankEl.textContent = `Rank ${rank}/${META_RANK_CAP}`;
@@ -3560,6 +4169,7 @@
         const count = Math.min(availableSlots, waveConfig.event.count);
         spawnEnemyPack(count, {
           tier2Chance: waveConfig.tier2Chance,
+          enemyMix: waveConfig.event.enemyMix || waveConfig.enemyMix,
           hpMultiplier: waveConfig.event.hpMultiplier || waveConfig.hpMultiplier || 1,
           speedMultiplier: waveConfig.event.speedMultiplier || waveConfig.speedMultiplier || 1,
           eventSpawn: true
@@ -3579,6 +4189,7 @@
       for (let i = 0; i < Math.min(spawnCount, availableSlots); i += 1) {
         spawnEnemy({
           tier2Chance: waveConfig.tier2Chance,
+          enemyMix: waveConfig.enemyMix,
           hpMultiplier: waveConfig.hpMultiplier || 1,
           speedMultiplier: waveConfig.speedMultiplier || 1
         });
@@ -3627,6 +4238,7 @@
     if (state.elapsed < STAGE_DURATION) return false;
     state.elapsed = STAGE_DURATION;
     entities.enemies.length = 0;
+    entities.enemyProjectiles.length = 0;
     showRunSummary("victory");
     return true;
   }
@@ -3663,6 +4275,7 @@
     updateWeaponFiring(dt);
     updateEnemySpawner(dt);
     updateEnemies(dt);
+    updateEnemyProjectiles(dt);
     updateBullets(dt);
     updateMines(dt);
     updateTrails(dt);
@@ -3677,10 +4290,10 @@
     checkGameOver();
   }
   function draw() {
+    if (!menuOverlay.classList.contains("hidden")) return;
     beginFrame();
     const cam = camera();
-    drawWorldBackground();
-    drawWorldGrid(cam);
+    drawWorldBackground(cam);
     drawXpOrbs(cam);
     drawTrailPatches(cam);
     drawVortexRings(cam);
@@ -3690,6 +4303,7 @@
     drawSolarOrbits(cam);
     drawMines(cam);
     drawBullets(cam);
+    drawEnemyProjectiles(cam);
     drawParticles(cam);
     drawStageItems(cam);
     drawRelics(cam);

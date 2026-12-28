@@ -1,56 +1,39 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
+import { courtyard, icons, relicSprite } from '../../core/assets.js'
 import { ctx } from '../../core/dom.js'
 import { entities, player } from '../../state/gameState.js'
+import { disc, drawSprite } from './sprite.js'
 
 export function drawMinimap() {
-  const mapPadding = 16
-  const mapWidth = 180
-  const mapHeight = Math.round((WORLD_HEIGHT / WORLD_WIDTH) * mapWidth)
-  const mapX = ctx.canvas.width - mapWidth - mapPadding
-  const mapY = mapPadding
-  const scaleX = mapWidth / WORLD_WIDTH
-  const scaleY = mapHeight / WORLD_HEIGHT
+  const compact = ctx.canvas.width < 740 || ctx.canvas.height < 480
+  const width = compact ? 96 : 162
+  const height = width * WORLD_HEIGHT / WORLD_WIDTH
+  const scale = width / WORLD_WIDTH
+  const size = compact ? 12 : 17
 
   ctx.save()
-  ctx.globalAlpha = 0.9
-  ctx.fillStyle = 'rgba(15, 15, 20, 0.6)'
-  ctx.fillRect(mapX - 4, mapY - 4, mapWidth + 8, mapHeight + 8)
-  ctx.fillStyle = 'rgba(240, 230, 210, 0.85)'
-  ctx.fillRect(mapX, mapY, mapWidth, mapHeight)
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)'
+  ctx.translate(ctx.canvas.width - width - (compact ? 10 : 16), compact ? 10 : 16)
+  ctx.fillStyle = '#0a1022'
+  ctx.fillRect(-3, -3, width + 6, height + 6)
+  if (courtyard.naturalWidth) ctx.drawImage(courtyard, 0, 0, width, height)
+  ctx.strokeStyle = '#b48b52'
   ctx.lineWidth = 1
-  ctx.strokeRect(mapX, mapY, mapWidth, mapHeight)
+  ctx.strokeRect(-0.5, -0.5, width + 1, height + 1)
 
-  ctx.fillStyle = 'rgba(80, 170, 255, 0.9)'
   for (const relic of entities.relics) {
-    const rx = mapX + relic.x * scaleX
-    const ry = mapY + relic.y * scaleY
-    ctx.fillStyle =
-      relic.source === 'boss'
-        ? 'rgba(255, 202, 76, 0.98)'
-        : 'rgba(80, 170, 255, 0.9)'
-    ctx.beginPath()
-    ctx.arc(rx, ry, 2.6, 0, Math.PI * 2)
-    ctx.fill()
+    const sprite = relic.source === 'boss' ? icons.crown : relicSprite
+    const x = relic.x * scale
+    const y = relic.y * scale
+    if (!drawSprite(sprite, x, y, size * 0.8)) disc(x, y, 3, '#ffd587')
   }
-
-
   for (const item of entities.stageItems) {
-    const ix = mapX + item.x * scaleX
-    const iy = mapY + item.y * scaleY
-    ctx.fillStyle = item.color || 'rgba(170, 120, 240, 0.95)'
-    ctx.fillRect(ix - 2.4, iy - 2.4, 4.8, 4.8)
+    const x = item.x * scale
+    const y = item.y * scale
+    if (!drawSprite(icons[item.upgradeId], x, y, size)) disc(x, y, 3, item.color)
   }
 
-  ctx.fillStyle = 'rgba(217, 79, 43, 0.95)'
-  ctx.beginPath()
-  ctx.arc(
-    mapX + player.x * scaleX,
-    mapY + player.y * scaleY,
-    3.2,
-    0,
-    Math.PI * 2,
-  )
-  ctx.fill()
+  disc(player.x * scale, player.y * scale, 5, '#090c18')
+  disc(player.x * scale, player.y * scale, 3.5, '#50ffde')
+  disc(player.x * scale, player.y * scale, 1.7, '#fff')
   ctx.restore()
 }
