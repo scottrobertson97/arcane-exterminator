@@ -6,6 +6,7 @@ import { upgradeDefs } from '../../data/upgrades.js'
 import { getWaveNumber } from '../../data/waves.js'
 import { state, player } from '../../state/gameState.js'
 import { getComboSnapshot } from '../progression/xp.js'
+import { canEvolve, isFusedPassive } from '../progression/build.js'
 
 let lastLoadoutSignature = ''
 
@@ -26,11 +27,6 @@ function getUpgradeLevel(option) {
 }
 
 function buildLoadoutItems() {
-  const activeEvolutions = evolutionDefs.filter(recipe => player.evolutions?.[recipe.id])
-  const evolutionsByWeapon = new Map(
-    activeEvolutions.map(recipe => [recipe.weaponId, recipe]),
-  )
-  const matchedEvolutionIds = new Set()
   const weapons = []
   const passives = []
 
@@ -39,13 +35,13 @@ function buildLoadoutItems() {
     if (level <= 0) continue
 
     if (option.kind === 'passive') {
+      if (isFusedPassive(option.id)) continue
       passives.push({ id: option.id, name: option.name || option.id, level, evolved: false })
       continue
     }
 
-    const evolution = evolutionsByWeapon.get(option.id)
-    if (evolution) {
-      matchedEvolutionIds.add(evolution.id)
+    const evolution = evolutionDefs.find(recipe => recipe.weaponId === option.id)
+    if (evolution && player.evolutions[evolution.id]) {
       weapons.push({
         id: evolution.id,
         name: `★ ${evolution.name}`,
@@ -53,18 +49,8 @@ function buildLoadoutItems() {
         evolved: true,
       })
     } else {
-      weapons.push({ id: option.id, name: option.name || option.id, level, evolved: false })
+      weapons.push({ id: option.id, name: option.name, level, ready: canEvolve(evolution) })
     }
-  }
-
-  for (const evolution of activeEvolutions) {
-    if (matchedEvolutionIds.has(evolution.id)) continue
-    weapons.push({
-      id: evolution.id,
-      name: `★ ${evolution.name}`,
-      level: 'EVO',
-      evolved: true,
-    })
   }
 
   return { weapons, passives }
@@ -83,6 +69,7 @@ function replaceLoadoutList(element, items) {
   const rows = items.map(item => {
     const row = document.createElement('div')
     row.className = `loadout-item${item.evolved ? ' evolved' : ''}`
+    if (item.ready) row.classList.add('evolution-ready')
 
     const name = document.createElement('span')
     name.className = 'loadout-name'
@@ -91,7 +78,7 @@ function replaceLoadoutList(element, items) {
 
     const level = document.createElement('span')
     level.className = 'loadout-level'
-    level.textContent = item.evolved ? item.level : `Lv ${item.level}`
+    level.textContent = item.ready ? '★ Ready' : item.evolved ? item.level : `Lv ${item.level}`
 
     row.appendChild(itemIcon(item.id))
     row.appendChild(name)

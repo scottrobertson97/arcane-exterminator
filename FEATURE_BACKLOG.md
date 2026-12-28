@@ -68,8 +68,9 @@ This backlog defines a staged rollout for future gameplay features.
 - [x] Boss caches and evolutions
   - Boss caches grant 1/3/5 rewards for bronze/silver/gold rarity.
   - Exhausted reward slots convert to end-run Arcane Dust shards, preserving the rarity's full reward count.
-  - Wave 10 is the evolution gate; the gate is captured by the boss and carried into its dropped cache.
-  - Added six max-weapon + paired-passive recipes: Inferno Salvo, Glacial Crown, Blade Tempest, Star Aegis, Tempest Lattice, and Singularity.
+  - Max both parts of a recipe to unlock a final level-up choice. Guardians spawned at wave 10 or later can also grant an eligible evolution through their cache.
+  - The evolved weapon retains the passive bonus and frees its slot. Both ranks remain maxed for stage relic conversion and draft eligibility.
+  - Six recipes are listed in Controls — Inferno Salvo, Glacial Crown, Blade Tempest, Star Aegis, Tempest Lattice, and Singularity.
 - [x] Progression UI, save migration, and test surface
   - Added kills, compact 6/6 loadout lists, live run notices, evolved-weapon stars, and victory/defeat summary fields.
   - Upgraded persistent save data to v2 with sanitized lifetime victory tracking and migration of older saves.

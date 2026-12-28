@@ -17,8 +17,19 @@
     const icon = document.createElement("img");
     icon.className = "item-icon";
     icon.alt = "";
-    icon.src = key === "knife" ? "sprites/knife.png" : key === "singularity" ? "sprites/fx/singularity.png" : `sprites/icons/${key}.png`;
+    icon.src = key === "knife" ? "sprites/knife.png" : `sprites/icons/${key}.png`;
     return icon;
+  }
+  function pairIcons(weapon, passive) {
+    const ingredients = document.createElement("span");
+    ingredients.className = "ingredients";
+    for (const item of [weapon, passive]) {
+      const part = document.createElement("span");
+      part.append(itemIcon(item.id), item.name);
+      if (item === passive) ingredients.append(" + ");
+      ingredients.append(part);
+    }
+    return ingredients;
   }
 
   // src/config/constants.js
@@ -106,6 +117,7 @@
     reset: document.getElementById("meta-reset")
   };
   var controlsBack = document.getElementById("controls-back");
+  var recipeList = document.getElementById("recipe-list");
   var runSummary = {
     overlay: document.getElementById("run-summary"),
     result: document.getElementById("summary-result"),
@@ -157,7 +169,6 @@
     "area",
     "mines",
     "solar",
-    "blade_tempest",
     "bronze",
     "silver",
     "gold",
@@ -184,7 +195,10 @@
     "vortex",
     "singularity",
     "lava",
-    "sigil"
+    "sigil",
+    "glacial",
+    "tempest_blade",
+    "tempest"
   ]);
   var music = new Audio("Glinting Gold.wav");
   music.loop = true;
@@ -432,7 +446,7 @@
       weaponId: "bullets",
       passiveId: "might",
       name: "Inferno Salvo",
-      desc: "+50% firebolt damage and +25% fire rate.",
+      desc: "Fire three piercing phoenixes per shot with +50% damage and +25% fire rate.",
       apply: () => {
         player.damage *= 1.5;
         player.fireRate *= 1.25;
@@ -443,7 +457,7 @@
       weaponId: "frost",
       passiveId: "projectile_speed",
       name: "Glacial Crown",
-      desc: "+60% frost damage, +2 shards, and +3 pierce.",
+      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
       apply: () => {
         player.frostDamage *= 1.6;
         player.frostShots += 2;
@@ -455,7 +469,7 @@
       weaponId: "blades",
       passiveId: "area",
       name: "Blade Tempest",
-      desc: "A larger, faster orbit with two additional empowered blades.",
+      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
       apply: () => {
         player.bladeDamage *= 1.6;
         player.bladeCount += 2;
@@ -469,7 +483,7 @@
       weaponId: "nova",
       passiveId: "vitality",
       name: "Star Aegis",
-      desc: "+60% nova damage, +25 radius, and 20% faster casting.",
+      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
       apply: () => {
         player.novaDamage *= 1.6;
         player.novaRadius += 25;
@@ -481,7 +495,7 @@
       weaponId: "chain",
       passiveId: "cooldown",
       name: "Tempest Lattice",
-      desc: "+60% damage, +3 chains, +60 range, and 20% faster casting.",
+      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
       apply: () => {
         player.chainDamage *= 1.6;
         player.chainCount += 3;
@@ -494,7 +508,7 @@
       weaponId: "vortex",
       passiveId: "magnet",
       name: "Singularity",
-      desc: "A wider, longer gravity well with stronger damage and pull.",
+      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
       apply: () => {
         player.vortexDps *= 1.8;
         player.vortexRadius += 40;
@@ -1271,7 +1285,7 @@
       canEvolve: false
     });
   }
-  function addRelicAt(x, y, rarity = null, source = "world", canEvolve = false) {
+  function addRelicAt(x, y, rarity = null, source = "world", canEvolve2 = false) {
     entities.relics.push({
       x: Math.max(40, Math.min(WORLD_WIDTH - 40, x)),
       y: Math.max(40, Math.min(WORLD_HEIGHT - 40, y)),
@@ -1279,7 +1293,7 @@
       wobble: Math.random() * Math.PI * 2,
       rarity: rarity || rollRelicRarity(),
       source,
-      canEvolve
+      canEvolve: canEvolve2
     });
   }
   function spawnStageItems() {
@@ -1485,9 +1499,10 @@
   function readyEvolution(recipeId = "inferno_salvo") {
     const recipe = evolutionDefs.find((entry) => entry.id === recipeId);
     if (!recipe) throw new Error(`Unknown evolution: ${recipeId}`);
-    const weapon = upgradeDefs.find((entry) => entry.id === recipe.weaponId);
-    while (getUpgradeLevel(recipe.weaponId) < weapon.max) grantUpgrade(recipe.weaponId);
-    if (getUpgradeLevel(recipe.passiveId) <= 0) grantUpgrade(recipe.passiveId);
+    for (const id of [recipe.weaponId, recipe.passiveId]) {
+      const option = upgradeDefs.find((entry) => entry.id === id);
+      grantUpgrade(id, option.max - getUpgradeLevel(id));
+    }
     return recipe.id;
   }
   function installTestApi({ startRun: startRun2 }) {
@@ -1498,8 +1513,8 @@
       snapshot,
       grantUpgrade,
       readyEvolution,
-      dropBossChest({ rarity = "silver", canEvolve = true } = {}) {
-        addRelicAt(player.x, player.y, rarity, "boss", canEvolve);
+      dropBossChest({ rarity = "silver", canEvolve: canEvolve2 = true } = {}) {
+        addRelicAt(player.x, player.y, rarity, "boss", canEvolve2);
       },
       spawnBoss(wave = 10) {
         spawnMiniBoss(Math.max(1, Math.floor(wave)));
@@ -1616,6 +1631,73 @@
     renderSnapshot();
     window.setInterval(renderSnapshot, 100);
     document.body.appendChild(panel);
+  }
+
+  // src/systems/progression/build.js
+  var upgradesById = new Map(upgradeDefs.map((option) => [option.id, option]));
+  function getEvolutionParts(recipe) {
+    return {
+      weapon: upgradesById.get(recipe.weaponId),
+      passive: upgradesById.get(recipe.passiveId)
+    };
+  }
+  function isFusedPassive(id) {
+    return evolutionDefs.some((recipe) => recipe.passiveId === id && player.evolutions[recipe.id]);
+  }
+  function getOwnedUpgradeCount(kind) {
+    return upgradeDefs.filter(
+      (option) => option.kind === kind && player.upgrades[option.id] > 0 && !(kind === "passive" && isFusedPassive(option.id))
+    ).length;
+  }
+  function canOfferUpgradeBySlots(option) {
+    if ((player.upgrades[option.id] || 0) > 0) return true;
+    if (option.kind === "passive") {
+      return getOwnedUpgradeCount("passive") < MAX_PASSIVE_SLOTS;
+    }
+    return getOwnedUpgradeCount("weapon") < MAX_WEAPON_SLOTS;
+  }
+  function isWeaponEvolved(weaponId) {
+    return evolutionDefs.some(
+      (recipe) => recipe.weaponId === weaponId && player.evolutions[recipe.id]
+    );
+  }
+  function canEvolve(recipe) {
+    if (!recipe || player.evolutions[recipe.id]) return false;
+    const { weapon, passive } = getEvolutionParts(recipe);
+    if (!weapon || !passive) return false;
+    return player.upgrades[weapon.id] >= weapon.max && player.upgrades[passive.id] >= passive.max;
+  }
+  function getEligibleEvolutions() {
+    return evolutionDefs.filter(canEvolve);
+  }
+  function resetEvolvedWeaponTimer(weaponId) {
+    const timerKey = {
+      bullets: "shoot",
+      frost: "frost",
+      nova: "nova",
+      chain: "chain",
+      vortex: "vortex"
+    }[weaponId];
+    if (timerKey) timers[timerKey] = 0;
+  }
+  function activateEvolution(recipe) {
+    if (!canEvolve(recipe)) return false;
+    player.evolutions[recipe.id] = true;
+    recipe.apply();
+    resetEvolvedWeaponTimer(recipe.weaponId);
+    state.evolutionCount += 1;
+    entities.pulses.push({
+      type: "evolution",
+      x: player.x,
+      y: player.y,
+      r: 0,
+      max: 96,
+      life: 0.8,
+      maxLife: 0.8
+    });
+    state.noticeText = `\u2605 ${recipe.name} evolved \u2022 Passive slot freed`;
+    state.noticeExpiresAt = state.elapsed + 3;
+    return true;
   }
 
   // src/state/reset.js
@@ -1765,23 +1847,18 @@
     return Number.isFinite(level) ? Math.max(0, Math.floor(level)) : 0;
   }
   function buildLoadoutItems() {
-    const activeEvolutions = evolutionDefs.filter((recipe) => player.evolutions?.[recipe.id]);
-    const evolutionsByWeapon = new Map(
-      activeEvolutions.map((recipe) => [recipe.weaponId, recipe])
-    );
-    const matchedEvolutionIds = /* @__PURE__ */ new Set();
     const weapons = [];
     const passives = [];
     for (const option of upgradeDefs) {
       const level = getUpgradeLevel2(option);
       if (level <= 0) continue;
       if (option.kind === "passive") {
+        if (isFusedPassive(option.id)) continue;
         passives.push({ id: option.id, name: option.name || option.id, level, evolved: false });
         continue;
       }
-      const evolution = evolutionsByWeapon.get(option.id);
-      if (evolution) {
-        matchedEvolutionIds.add(evolution.id);
+      const evolution = evolutionDefs.find((recipe) => recipe.weaponId === option.id);
+      if (evolution && player.evolutions[evolution.id]) {
         weapons.push({
           id: evolution.id,
           name: `\u2605 ${evolution.name}`,
@@ -1789,17 +1866,8 @@
           evolved: true
         });
       } else {
-        weapons.push({ id: option.id, name: option.name || option.id, level, evolved: false });
+        weapons.push({ id: option.id, name: option.name, level, ready: canEvolve(evolution) });
       }
-    }
-    for (const evolution of activeEvolutions) {
-      if (matchedEvolutionIds.has(evolution.id)) continue;
-      weapons.push({
-        id: evolution.id,
-        name: `\u2605 ${evolution.name}`,
-        level: "EVO",
-        evolved: true
-      });
     }
     return { weapons, passives };
   }
@@ -1815,13 +1883,14 @@
     const rows = items.map((item) => {
       const row = document.createElement("div");
       row.className = `loadout-item${item.evolved ? " evolved" : ""}`;
+      if (item.ready) row.classList.add("evolution-ready");
       const name = document.createElement("span");
       name.className = "loadout-name";
       name.textContent = item.name;
       name.title = item.name;
       const level = document.createElement("span");
       level.className = "loadout-level";
-      level.textContent = item.evolved ? item.level : `Lv ${item.level}`;
+      level.textContent = item.ready ? "\u2605 Ready" : item.evolved ? item.level : `Lv ${item.level}`;
       row.appendChild(itemIcon(item.id));
       row.appendChild(name);
       row.appendChild(level);
@@ -1921,58 +1990,39 @@
     }
   }
 
-  // src/systems/progression/build.js
-  function getOwnedUpgradeCount(kind) {
-    return upgradeDefs.filter(
-      (option) => option.kind === kind && (player.upgrades[option.id] || 0) > 0
-    ).length;
-  }
-  function canOfferUpgradeBySlots(option) {
-    if ((player.upgrades[option.id] || 0) > 0) return true;
-    if (option.kind === "passive") {
-      return getOwnedUpgradeCount("passive") < MAX_PASSIVE_SLOTS;
-    }
-    return getOwnedUpgradeCount("weapon") < MAX_WEAPON_SLOTS;
-  }
-  function isWeaponEvolved(weaponId) {
-    return evolutionDefs.some(
-      (recipe) => recipe.weaponId === weaponId && player.evolutions[recipe.id]
-    );
-  }
-  function getEligibleEvolutions() {
-    return evolutionDefs.filter((recipe) => {
-      if (player.evolutions[recipe.id]) return false;
-      const weapon = upgradeDefs.find((option) => option.id === recipe.weaponId);
-      if (!weapon) return false;
-      const weaponLevel = player.upgrades[recipe.weaponId] || 0;
-      const passiveLevel = player.upgrades[recipe.passiveId] || 0;
-      return weaponLevel >= weapon.max && passiveLevel > 0;
-    });
-  }
-  function resetEvolvedWeaponTimer(weaponId) {
-    const timerKey = {
-      bullets: "shoot",
-      frost: "frost",
-      nova: "nova",
-      chain: "chain",
-      vortex: "vortex"
-    }[weaponId];
-    if (timerKey) timers[timerKey] = 0;
-  }
-  function activateEvolution(recipe) {
-    if (!recipe || player.evolutions[recipe.id]) return false;
-    player.evolutions[recipe.id] = true;
-    recipe.apply();
-    resetEvolvedWeaponTimer(recipe.weaponId);
-    state.evolutionCount += 1;
-    return true;
-  }
-
   // src/systems/progression/upgradesMenu.js
   var openStatUpgradeFromQueueHandler = () => {
   };
   function setOpenStatUpgradeFromQueueHandler(fn) {
     openStatUpgradeFromQueueHandler = fn;
+  }
+  function finishLevel() {
+    state.pendingLevels -= 1;
+    if (state.pendingLevels > 0) {
+      showLevelUp();
+    } else if (state.pendingStatUps > 0) {
+      openStatUpgradeFromQueueHandler();
+    } else {
+      levelup.classList.add("hidden");
+      state.paused = false;
+    }
+  }
+  function evolutionChoice(recipe) {
+    const { weapon, passive } = getEvolutionParts(recipe);
+    const btn = document.createElement("button");
+    btn.className = "choice-btn evolution-choice";
+    const name = document.createElement("strong");
+    name.textContent = `\u2605 Evolve into ${recipe.name}`;
+    const description = document.createElement("span");
+    description.textContent = recipe.desc;
+    const meta = document.createElement("span");
+    meta.className = "choice-meta";
+    meta.textContent = "Keeps passive bonuses \u2022 Frees 1 passive slot";
+    btn.append(itemIcon(recipe.id), name, pairIcons(weapon, passive), description, meta);
+    btn.addEventListener("click", () => {
+      if (activateEvolution(recipe)) finishLevel();
+    }, { once: true });
+    return btn;
   }
   function showLevelUp() {
     state.paused = true;
@@ -1982,7 +2032,8 @@
     const available = upgradeDefs.filter(
       (option) => canApplyUpgrade(option) && canOfferUpgradeBySlots(option) && !(option.kind === "weapon" && isWeaponEvolved(option.id)) && option.canShow()
     );
-    if (available.length === 0) {
+    const evolutions = getEligibleEvolutions().slice(0, 3);
+    if (available.length === 0 && evolutions.length === 0) {
       const excessLevels = Math.max(1, state.pendingLevels);
       state.pendingLevels = 0;
       state.noticeText = `Build maxed \u2014 ${excessLevels} excess level${excessLevels === 1 ? "" : "s"} restored health`;
@@ -1996,8 +2047,8 @@
       }
       return;
     }
-    const shuffled = shuffledCopy(available);
-    const options = shuffled.slice(0, 3);
+    for (const recipe of evolutions) choicesEl.appendChild(evolutionChoice(recipe));
+    const options = shuffledCopy(available).slice(0, 3 - evolutions.length);
     for (const option of options) {
       const btn = document.createElement("button");
       btn.className = "choice-btn";
@@ -2013,23 +2064,18 @@
         (entry) => option.kind === "passive" ? entry.passiveId === option.id : entry.weaponId === option.id
       );
       if (recipe) {
-        const partnerId = option.kind === "passive" ? recipe.weaponId : recipe.passiveId;
-        const partner = upgradeDefs.find((entry) => entry.id === partnerId);
-        meta.textContent += ` \u2022 Pairs with ${partner?.name || partnerId}`;
+        const { weapon, passive } = getEvolutionParts(recipe);
+        const partner = option.kind === "passive" ? weapon : passive;
+        meta.textContent += ` \u2022 Pairs with ${partner.name} ${getUpgradeLevel(partner.id)}/${partner.max}`;
+        if (level + 1 === option.max && getUpgradeLevel(partner.id) >= partner.max) {
+          meta.textContent += ` \u2022 Unlocks ${recipe.name} next level`;
+        }
       }
       btn.append(itemIcon(option.id), name, description, meta);
       btn.addEventListener("click", () => {
         applyUpgrade(option);
-        state.pendingLevels -= 1;
-        if (state.pendingLevels > 0) {
-          showLevelUp();
-        } else if (state.pendingStatUps > 0) {
-          openStatUpgradeFromQueueHandler();
-        } else {
-          levelup.classList.add("hidden");
-          state.paused = false;
-        }
-      });
+        finishLevel();
+      }, { once: true });
       choicesEl.appendChild(btn);
     }
   }
@@ -2498,13 +2544,14 @@
       bullet.x += bullet.vx * dt;
       bullet.y += bullet.vy * dt;
       bullet.life -= dt;
+      const evolved = bullet.type === "glacial" || bullet.type === "inferno";
       entities.particles.push({
         x: bullet.x,
         y: bullet.y,
         vx: (Math.random() - 0.5) * 40,
         vy: (Math.random() - 0.5) * 40,
-        r: 3 + Math.random() * 2,
-        life: 0.35,
+        r: (evolved ? 1 : 3) + Math.random() * 2,
+        life: evolved ? 0.18 : 0.35,
         color: bullet.type === "frost" || bullet.type === "glacial" ? "ice" : bullet.type === "starfall" ? "spark" : "fire"
       });
       let hit = false;
@@ -2522,6 +2569,17 @@
         const dy = enemy.y - bullet.y;
         if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
           enemy.hp -= bullet.damage;
+          if (evolved) {
+            entities.pulses.push({
+              type: bullet.type,
+              x: bullet.x,
+              y: bullet.y,
+              r: 0,
+              max: 23,
+              life: 0.24,
+              maxLife: 0.24
+            });
+          }
           if (bullet.type === "frost" || bullet.type === "glacial") {
             enemy.shockTimer = Math.max(
               enemy.shockTimer,
@@ -2607,7 +2665,7 @@
       y1: player.y,
       x2: current.x,
       y2: current.y,
-      life: 0.2,
+      life: evolved ? 0.38 : 0.2,
       type: evolved ? "tempest" : "chain"
     });
     for (let i = 0; i < player.chainCount + 1; i += 1) {
@@ -2625,7 +2683,7 @@
           y1: current.y,
           x2: next.enemy.x,
           y2: next.enemy.y,
-          life: 0.2,
+          life: evolved ? 0.38 : 0.2,
           type: evolved ? "tempest" : "chain"
         });
       }
@@ -3635,6 +3693,27 @@
       if (!drawSprite(sprite, x, y, orb.r * 2.2)) disc(x, y, orb.r, "#58fbe1");
     }
   }
+  function starRing(x, y, radius, count, rotation, size) {
+    for (let i = 0; i < count; i++) {
+      const angle = rotation + i * Math.PI * 2 / count;
+      drawSprite(fx.star, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, size);
+    }
+  }
+  function drawImpact(pulse, x, y, progress) {
+    const ice = pulse.type === "glacial";
+    const radius = pulse.r;
+    if (!ice) drawSprite(fx.blast, x, y, radius * 1.7, progress);
+    for (let i = 0; i < 6; i++) {
+      const angle = i * Math.PI / 3 + (ice ? 0.4 : progress);
+      drawSprite(
+        ice ? fx.glacial : fx.star,
+        x + Math.cos(angle) * radius,
+        y + Math.sin(angle) * radius,
+        (ice ? 19 : 11) * (1 - progress),
+        angle
+      );
+    }
+  }
   function drawPulseRings(cam) {
     ctx.save();
     for (const pulse of entities.pulses) {
@@ -3643,6 +3722,19 @@
       const progress = pulse.r / pulse.max;
       const sprite = fx[pulse.type] || fx.blast;
       ctx.globalAlpha = Math.min(0.8, (1 - progress) * 2);
+      if (pulse.type === "inferno" || pulse.type === "glacial") {
+        drawImpact(pulse, x, y, progress);
+        continue;
+      }
+      if (pulse.type === "evolution") {
+        drawSprite(fx.sigil, x, y, 2 * pulse.r, -progress);
+        starRing(x, y, 1.15 * pulse.r, 12, progress, 22 * (1 - progress));
+        continue;
+      }
+      if (pulse.type === "aegis") {
+        starRing(x, y, pulse.r * 0.74, 8, -progress, 13);
+        ring(x, y, pulse.r * 0.8, "#6affe488", 2);
+      }
       if (!drawSprite(sprite, x, y, pulse.r * 2.2, progress * 0.65)) {
         ring(x, y, pulse.r, "#d7ecff", 3);
       }
@@ -3669,6 +3761,17 @@
       const y = vortex.y - cam.y;
       ctx.globalAlpha = Math.min(0.55, life * 3);
       drawSprite(fx[vortex.type], x, y, vortex.r * 2, (1 - life) * Math.PI * 2);
+      if (vortex.type === "singularity") {
+        const age = vortex.maxLife - vortex.life;
+        for (let i = 0; i < 4; i++) {
+          const inward = (age * 0.75 + i / 4) % 1;
+          const radius = vortex.r * (1 - inward * 0.9);
+          ctx.globalAlpha = Math.min(1, life * 4) * Math.sin(inward * Math.PI);
+          starRing(x, y, radius, 5, age * 1.4 + inward * 3, 5 + 7 * inward);
+        }
+        ctx.globalAlpha = Math.min(0.65, life * 3);
+        drawSprite(fx.sigil, x, y, vortex.r * 0.52, -age * 2);
+      }
       ring(x, y, vortex.r, vortex.type === "singularity" ? "#f89bff" : "#73c5ff", 1.5);
     }
     ctx.restore();
@@ -3697,6 +3800,22 @@
     for (const arc of entities.chainArcs) {
       ctx.globalAlpha = Math.min(1, arc.life / 0.2);
       const evolved = arc.type === "tempest";
+      if (evolved) {
+        const dx = arc.x2 - arc.x1;
+        const dy = arc.y2 - arc.y1;
+        const x = arc.x1 - cam.x + dx * 0.5;
+        const y = arc.y1 - cam.y + dy * 0.5;
+        for (const side of [-1, 1]) {
+          lightning(
+            x,
+            y,
+            x + dx * 0.21 - side * dy * 0.14,
+            y + dy * 0.21 + side * dx * 0.14,
+            "#ff8c25",
+            1.6
+          );
+        }
+      }
       lightning(
         arc.x1 - cam.x,
         arc.y1 - cam.y,
@@ -3705,7 +3824,8 @@
         evolved ? "#ffb22c" : "#37afff",
         evolved ? 4 : 3
       );
-      drawSprite(fx.star, arc.x2 - cam.x, arc.y2 - cam.y, 14);
+      const flare = evolved ? 42 + 12 * Math.sin(arc.life * 10) : 14;
+      drawSprite(evolved ? fx.tempest : fx.star, arc.x2 - cam.x, arc.y2 - cam.y, flare);
     }
     ctx.restore();
   }
@@ -3759,11 +3879,29 @@
     ctx.fill();
   }
   function drawBladeOrbits(cam) {
+    const evolved = player.evolutions.blade_tempest;
     for (const blade of orbitCache.blades) {
       const angle = Math.atan2(blade.y - player.y, blade.x - player.x);
-      const sprite = player.evolutions.blade_tempest ? icons.blade_tempest : bladeSprite;
+      const sprite = evolved ? fx.tempest_blade : bladeSprite;
       const x = blade.x - cam.x;
       const y = blade.y - cam.y;
+      if (evolved) {
+        ctx.save();
+        ctx.translate(player.x - cam.x, player.y - cam.y);
+        ctx.rotate(angle);
+        const radius = player.bladeRadius;
+        const sweep = Math.PI * 1.5 / player.bladeCount;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 5, -sweep, 0);
+        ctx.arc(0, 0, radius - 4, 0, -sweep, true);
+        const wake = ctx.createLinearGradient(0, -radius * Math.sin(sweep), 0, 0);
+        wake.addColorStop(0, "#9312ff00");
+        wake.addColorStop(0.8, "#bd51ff92");
+        wake.addColorStop(1, "#ffe7ff");
+        ctx.fillStyle = wake;
+        ctx.fill();
+        ctx.restore();
+      }
       if (!drawSprite(sprite, x, y, player.bladeSize, angle + Math.PI / 2)) {
         disc(x, y, player.bladeSize / 2, "#dbe7ff");
       }
@@ -3780,7 +3918,23 @@
     const angle = Math.atan2(shot.vy, shot.vx);
     const x = shot.x - cam.x;
     const y = shot.y - cam.y;
-    const tail = size * 0.25;
+    const evolved = shot.type === "inferno" || shot.type === "glacial";
+    const tail = size * (evolved ? 0.34 : 0.25);
+    if (evolved) {
+      const ice = shot.type === "glacial";
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      for (let i = 1; i <= 6; i++) {
+        const spread = Math.sin(i * 0.8 + shot.life * 18) * i;
+        ctx.globalAlpha = 1 - i / 7;
+        for (const side of [-1, 1]) {
+          if (ice) drawSprite(fx.gem, -i * 7, side * spread, 7 - i);
+          else disc(-i * 7, side * spread, 3 - i * 0.35, i < 3 ? "#fff19a" : "#ff6325");
+        }
+      }
+      ctx.restore();
+    }
     if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail, size, angle)) {
       disc(x, y, shot.r, color);
     }
@@ -3792,8 +3946,9 @@
         const y = bullet.y - cam.y;
         if (!drawSprite(fx.star, x, y, 16, state.elapsed * 3)) disc(x, y, bullet.r, "#ffeb89");
       } else if (bullet.type === "glacial") {
-        missile(bullet, cam, fx.frost, 27, "#bbf1ff");
-        drawSprite(fx.star, bullet.x - cam.x, bullet.y - cam.y, 12);
+        missile(bullet, cam, fx.glacial, 32, "#bbf1ff");
+      } else if (bullet.type === "inferno") {
+        missile(bullet, cam, fx.inferno, 32, "#ffb768");
       } else {
         missile(bullet, cam, fx[bullet.type], bullet.r * 5, "#ffb768");
       }
@@ -4090,6 +4245,16 @@
     setScreen(SCREEN_STATES.META);
   }
   function openControlsScreen() {
+    if (!recipeList.childElementCount) {
+      for (const recipe of evolutionDefs) {
+        const { weapon, passive } = getEvolutionParts(recipe);
+        const row = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = recipe.name;
+        row.append(itemIcon(recipe.id), name, pairIcons(weapon, passive));
+        recipeList.appendChild(row);
+      }
+    }
     setScreen(SCREEN_STATES.CONTROLS);
   }
   function updateTime(dt) {

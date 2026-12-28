@@ -1,4 +1,4 @@
-import { itemIcon } from './systems/ui/icons.js'
+import { itemIcon, pairIcons } from './systems/ui/icons.js'
 import {
   BOSS_WAVE_INTERVAL,
   MAX_ENEMIES,
@@ -15,6 +15,7 @@ import {
   menuOverlay,
   menuPanels,
   metaPanel,
+  recipeList,
   runSummary as runSummaryUi,
   zoomControls,
 } from './core/dom.js'
@@ -23,6 +24,8 @@ import { camera, resizeCanvas, setZoomIndex } from './core/camera.js'
 import { configureLoop, loop } from './core/loop.js'
 import { clamp } from './core/utils.js'
 import { installTestApi } from './core/testApi.js'
+import { evolutionDefs } from './data/evolutions.js'
+import { getEvolutionParts } from './systems/progression/build.js'
 import { getWaveConfig, getWaveNumber } from './data/waves.js'
 import {
   input,
@@ -247,6 +250,16 @@ function openMetaScreen() {
 }
 
 function openControlsScreen() {
+  if (!recipeList.childElementCount) {
+    for (const recipe of evolutionDefs) {
+      const { weapon, passive } = getEvolutionParts(recipe)
+      const row = document.createElement('div')
+      const name = document.createElement('strong')
+      name.textContent = recipe.name
+      row.append(itemIcon(recipe.id), name, pairIcons(weapon, passive))
+      recipeList.appendChild(row)
+    }
+  }
   setScreen(SCREEN_STATES.CONTROLS)
 }
 

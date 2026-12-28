@@ -77,7 +77,7 @@ export function chainLightning() {
     y1: player.y,
     x2: current.x,
     y2: current.y,
-    life: 0.2,
+    life: evolved ? 0.38 : 0.2,
     type: evolved ? 'tempest' : 'chain',
   })
 
@@ -102,7 +102,7 @@ export function chainLightning() {
         y1: current.y,
         x2: next.enemy.x,
         y2: next.enemy.y,
-        life: 0.2,
+        life: evolved ? 0.38 : 0.2,
         type: evolved ? 'tempest' : 'chain',
       })
     }

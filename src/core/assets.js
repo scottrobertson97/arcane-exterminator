@@ -28,7 +28,7 @@ export const guardians = {
 }
 
 export const icons = spriteSet('icons/', [
-  'might', 'cooldown', 'vitality', 'area', 'mines', 'solar', 'blade_tempest',
+  'might', 'cooldown', 'vitality', 'area', 'mines', 'solar',
   'bronze', 'silver', 'gold', 'crown', 'fast', 'tank', 'volatile', 'leech',
 ])
 
@@ -37,6 +37,7 @@ export const scenery = spriteSet('scenes/', ['brazier', 'ivy', 'candles', 'arch'
 export const fx = spriteSet('fx/', [
   'fire', 'frost', 'inferno', 'hex', 'gem', 'overflow', 'star', 'blood',
   'pulse', 'nova', 'aegis', 'blast', 'vortex', 'singularity', 'lava', 'sigil',
+  'glacial', 'tempest_blade', 'tempest',
 ])
 
 export const music = new Audio('Glinting Gold.wav')

@@ -97,9 +97,10 @@ function grantUpgrade(id, levels = 1) {
 function readyEvolution(recipeId = 'inferno_salvo') {
   const recipe = evolutionDefs.find(entry => entry.id === recipeId)
   if (!recipe) throw new Error(`Unknown evolution: ${recipeId}`)
-  const weapon = upgradeDefs.find(entry => entry.id === recipe.weaponId)
-  while (getUpgradeLevel(recipe.weaponId) < weapon.max) grantUpgrade(recipe.weaponId)
-  if (getUpgradeLevel(recipe.passiveId) <= 0) grantUpgrade(recipe.passiveId)
+  for (const id of [recipe.weaponId, recipe.passiveId]) {
+    const option = upgradeDefs.find(entry => entry.id === id)
+    grantUpgrade(id, option.max - getUpgradeLevel(id))
+  }
   return recipe.id
 }
 

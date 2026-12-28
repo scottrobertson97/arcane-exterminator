@@ -120,13 +120,14 @@ export function updateBullets(dt) {
     bullet.y += bullet.vy * dt
     bullet.life -= dt
 
+    const evolved = bullet.type === 'glacial' || bullet.type === 'inferno'
     entities.particles.push({
       x: bullet.x,
       y: bullet.y,
       vx: (Math.random() - 0.5) * 40,
       vy: (Math.random() - 0.5) * 40,
-      r: 3 + Math.random() * 2,
-      life: 0.35,
+      r: (evolved ? 1 : 3) + Math.random() * 2,
+      life: evolved ? 0.18 : 0.35,
       color:
         bullet.type === 'frost' || bullet.type === 'glacial'
           ? 'ice'
@@ -150,6 +151,12 @@ export function updateBullets(dt) {
       const dy = enemy.y - bullet.y
       if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
         enemy.hp -= bullet.damage
+        if (evolved) {
+          entities.pulses.push({
+            type: bullet.type, x: bullet.x, y: bullet.y,
+            r: 0, max: 23, life: 0.24, maxLife: 0.24,
+          })
+        }
         if (bullet.type === 'frost' || bullet.type === 'glacial') {
           enemy.shockTimer = Math.max(
             enemy.shockTimer,

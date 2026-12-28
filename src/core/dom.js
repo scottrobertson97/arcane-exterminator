@@ -44,6 +44,7 @@ export const metaPanel = {
   reset: document.getElementById('meta-reset'),
 }
 export const controlsBack = document.getElementById('controls-back')
+export const recipeList = document.getElementById('recipe-list')
 
 export const runSummary = {
   overlay: document.getElementById('run-summary'),

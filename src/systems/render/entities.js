@@ -14,11 +14,29 @@ function shadow(x, y, r) {
 }
 
 export function drawBladeOrbits(cam) {
+  const evolved = player.evolutions.blade_tempest
   for (const blade of orbitCache.blades) {
     const angle = Math.atan2(blade.y - player.y, blade.x - player.x)
-    const sprite = player.evolutions.blade_tempest ? icons.blade_tempest : bladeSprite
+    const sprite = evolved ? fx.tempest_blade : bladeSprite
     const x = blade.x - cam.x
     const y = blade.y - cam.y
+    if (evolved) {
+      ctx.save()
+      ctx.translate(player.x - cam.x, player.y - cam.y)
+      ctx.rotate(angle)
+      const radius = player.bladeRadius
+      const sweep = Math.PI * 1.5 / player.bladeCount
+      ctx.beginPath()
+      ctx.arc(0, 0, radius + 5, -sweep, 0)
+      ctx.arc(0, 0, radius - 4, 0, -sweep, true)
+      const wake = ctx.createLinearGradient(0, -radius * Math.sin(sweep), 0, 0)
+      wake.addColorStop(0, '#9312ff00')
+      wake.addColorStop(0.8, '#bd51ff92')
+      wake.addColorStop(1, '#ffe7ff')
+      ctx.fillStyle = wake
+      ctx.fill()
+      ctx.restore()
+    }
     if (!drawSprite(sprite, x, y, player.bladeSize, angle + Math.PI / 2)) {
       disc(x, y, player.bladeSize / 2, '#dbe7ff')
     }
@@ -38,7 +56,23 @@ function missile(shot, cam, sprite, size, color) {
   const angle = Math.atan2(shot.vy, shot.vx)
   const x = shot.x - cam.x
   const y = shot.y - cam.y
-  const tail = size * 0.25
+  const evolved = shot.type === 'inferno' || shot.type === 'glacial'
+  const tail = size * (evolved ? 0.34 : 0.25)
+  if (evolved) {
+    const ice = shot.type === 'glacial'
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+    for (let i = 1; i <= 6; i++) {
+      const spread = Math.sin(i * 0.8 + shot.life * 18) * i
+      ctx.globalAlpha = 1 - i / 7
+      for (const side of [-1, 1]) {
+        if (ice) drawSprite(fx.gem, -i * 7, side * spread, 7 - i)
+        else disc(-i * 7, side * spread, 3 - i * 0.35, i < 3 ? '#fff19a' : '#ff6325')
+      }
+    }
+    ctx.restore()
+  }
   if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail, size, angle)) {
     disc(x, y, shot.r, color)
   }
@@ -51,8 +85,9 @@ export function drawBullets(cam) {
       const y = bullet.y - cam.y
       if (!drawSprite(fx.star, x, y, 16, state.elapsed * 3)) disc(x, y, bullet.r, '#ffeb89')
     } else if (bullet.type === 'glacial') {
-      missile(bullet, cam, fx.frost, 27, '#bbf1ff')
-      drawSprite(fx.star, bullet.x - cam.x, bullet.y - cam.y, 12)
+      missile(bullet, cam, fx.glacial, 32, '#bbf1ff')
+    } else if (bullet.type === 'inferno') {
+      missile(bullet, cam, fx.inferno, 32, '#ffb768')
     } else {
       missile(bullet, cam, fx[bullet.type], bullet.r * 5, '#ffb768')
     }
