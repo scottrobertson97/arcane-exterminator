@@ -1,9 +1,9 @@
 import { ctx } from '../../core/dom.js'
 import {
   bladeSprite, enemySpriteMap, fx, guardians, healthSprite, icons,
-  playerSprite, relicSprite,
+  playerSprite, relicSprite, sheets,
 } from '../../core/assets.js'
-import { entities, input, orbitCache, player, state } from '../../state/gameState.js'
+import { entities, orbitCache, player, state } from '../../state/gameState.js'
 import { disc, drawSprite, ring } from './sprite.js'
 
 function shadow(x, y, r) {
@@ -57,7 +57,8 @@ function missile(shot, cam, sprite, size, color) {
   const x = shot.x - cam.x
   const y = shot.y - cam.y
   const evolved = shot.type === 'inferno' || shot.type === 'glacial'
-  const tail = size * (evolved ? 0.34 : 0.25)
+  const fire = shot.type === 'fire'
+  const tail = size * (evolved ? 0.34 : fire ? 0.31 : 0.25)
   if (evolved) {
     const ice = shot.type === 'glacial'
     ctx.save()
@@ -73,7 +74,9 @@ function missile(shot, cam, sprite, size, color) {
     }
     ctx.restore()
   }
-  if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail, size, angle)) {
+  const frame = fire ? 7 - Math.floor(shot.life * 24) % 8 : 0
+  if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail,
+    size, angle, false, fire ? sheets.fire : null, frame)) {
     disc(x, y, shot.r, color)
   }
 }
@@ -245,6 +248,12 @@ function drawEnemyBehaviorTelegraph(enemy, cam) {
 
 const affixColors = { fast: '#ffd166', tank: '#72ed98', volatile: '#ff7049', leech: '#d090ff' }
 
+function batFrame(enemy) {
+  if (enemy.behaviorPhase === 'windup') return 0
+  if (enemy.behaviorPhase === 'swoop') return 2
+  return Math.floor(enemy.behaviorAge * 16 + enemy.elitePulse) % 8
+}
+
 export function drawEnemies(cam) {
   for (const enemy of entities.enemies) {
     const x = enemy.x - cam.x
@@ -267,10 +276,25 @@ export function drawEnemies(cam) {
       drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3)
     }
 
-    const flying = enemy.spriteKey === 'ash_bat' || enemy.spriteKey === 'hex_acolyte' || enemy.bossWave === 10
+    // Guardians share the rat sprite key but have their own artwork.
+    const rat = !enemy.isBoss && enemy.archetype === 'rat'
+    const bat = enemy.spriteKey === 'ash_bat'
+    const flying = (bat && enemy.behaviorPhase === 'seek') ||
+      enemy.spriteKey === 'hex_acolyte' || enemy.bossWave === 10
     const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0
-    const size = r * (enemy.isBoss || enemy.spriteKey === 'ash_bat' ? 2.65 : 2.28)
-    if (!drawSprite(sprite, x, y + lift, size, 0, player.x < enemy.x)) {
+    const size = r * (bat ? 3 : enemy.isBoss || rat ? 2.65 : 2.28)
+    let sheet = null
+    let frame = 0
+    if (rat) {
+      sheet = sheets.rats
+      const firstFrame = enemy.spriteKey === 'rat_big' ? 4 : 0
+      frame = firstFrame + Math.floor(enemy.stridePhase)
+    } else if (bat) {
+      sheet = sheets.bat
+      frame = batFrame(enemy)
+    }
+    const left = bat && !flying ? enemy.chargeX < 0 : player.x < enemy.x
+    if (!drawSprite(sprite, x, y + lift, size, 0, left, sheet, frame)) {
       disc(x, y, r, '#d68280')
     }
   }
@@ -280,9 +304,10 @@ export function drawPlayer(cam) {
   const x = player.x - cam.x
   const y = player.y - cam.y
   shadow(x, y, player.r)
-  const left = input.mouseActive ? input.mouseX < player.x : input.left
-  const lift = player.isMoving ? Math.abs(Math.sin(state.elapsed * 12)) * 1.5 : 0
-  if (!drawSprite(playerSprite, x, y - lift, player.r * 2.75, 0, left)) {
+  const frame = player.runDistance > 0
+    ? 4 + Math.floor(player.runDistance / 15) % 4
+    : Math.floor(state.elapsed * 3) % 4
+  if (!drawSprite(playerSprite, x, y, player.r * 3, 0, player.facingLeft, sheets.wizard, frame)) {
     disc(x, y, player.r, '#68ffe2')
   }
 }

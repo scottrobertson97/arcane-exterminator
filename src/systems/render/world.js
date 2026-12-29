@@ -1,5 +1,5 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
-import { courtyard, fx, scenery } from '../../core/assets.js'
+import { courtyard, fx, scenery, sheets } from '../../core/assets.js'
 import { ctx } from '../../core/dom.js'
 import { state, zoomState } from '../../state/gameState.js'
 import { drawSprite } from './sprite.js'
@@ -18,10 +18,12 @@ const landmarks = [
   ['ivy', 827, 768, 46],
 ]
 
-function drawLandmark(name, x, y, size, flip) {
+function drawLandmark(name, x, y, size, flip, phase) {
   const lit = name === 'brazier' || name === 'candles'
   ctx.globalAlpha = lit ? 0.85 : 0.7
-  drawSprite(scenery[name], x, y, size, 0, flip)
+  const sheet = name === 'brazier' ? sheets.brazier : null
+  const frame = Math.floor(phase) % 8
+  drawSprite(scenery[name], x, y, size, 0, flip, sheet, frame)
   if (!lit) return
 
   const radius = size * 1.3
@@ -30,7 +32,7 @@ function drawLandmark(name, x, y, size, flip) {
   glow.addColorStop(0, '#ffb739ac')
   glow.addColorStop(0.4, '#ff7b2633')
   glow.addColorStop(1, '#ff571000')
-  ctx.globalAlpha = 0.8 + 0.12 * Math.sin(11 * state.elapsed + x)
+  ctx.globalAlpha = 0.8 + 0.12 * Math.sin(phase)
   ctx.fillStyle = glow
   ctx.fillRect(x - radius, flameY - radius, radius * 2, radius * 2)
 }
@@ -53,7 +55,8 @@ export function drawWorldBackground(cam) {
       for (const signY of [-1, 1]) {
         const y = WORLD_HEIGHT / 2 + signY * dy - cam.y
         if (y < -size * 2 || y > viewHeight + size * 2) continue
-        drawLandmark(name, x, y, size, signX > 0)
+        const phase = state.elapsed * 11 + dx + dy + signX + 2 * signY
+        drawLandmark(name, x, y, size, signX > 0, phase)
       }
     }
   }

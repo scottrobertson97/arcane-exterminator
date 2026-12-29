@@ -199,6 +199,8 @@ function createEnemy(x, y, options = {}) {
     archetype: archetype.id,
     spriteKey:
       archetype.id === 'rat' && tier === 2 ? 'rat_big' : archetype.spriteKey,
+    // Stagger a pack's footfalls without consuming another gameplay RNG roll.
+    stridePhase: Math.abs(x + y) % 4,
     behavior: archetype.behavior,
     xpValue: (tier === 2 ? 12 : 8) + archetype.xpBonus,
     isElite,

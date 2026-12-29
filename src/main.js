@@ -296,7 +296,10 @@ function updatePlayerMovement(dt) {
 
   player.x = clamp(player.x, player.r, WORLD_WIDTH - player.r)
   player.y = clamp(player.y, player.r, WORLD_HEIGHT - player.r)
-  player.isMoving = Math.hypot(player.x - startX, player.y - startY) > 0.5
+  const distanceMoved = Math.hypot(player.x - startX, player.y - startY)
+  player.isMoving = distanceMoved > 0.5
+  if (Math.abs(moveX) > 0.01) player.facingLeft = moveX < 0
+  player.runDistance = distanceMoved > 0 ? player.runDistance + distanceMoved : 0
 }
 
 function updatePlayerRecovery(dt) {

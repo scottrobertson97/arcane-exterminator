@@ -62,6 +62,8 @@ export const player = {
   r: 12,
   speed: 180,
   isMoving: false,
+  facingLeft: false,
+  runDistance: 0,
   maxHp: 100,
   hp: 100,
   damage: 18,

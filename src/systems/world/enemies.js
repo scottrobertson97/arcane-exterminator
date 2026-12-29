@@ -357,6 +357,11 @@ export function updateEnemies(dt) {
     enemy.knockY *= 0.85
     enemy.x += (enemy.vx + kx) * step
     enemy.y += (enemy.vy + ky) * step
+    if (enemy.archetype === 'rat' && !enemy.isBoss) {
+      // Track the rat's own steps, excluding knockback.
+      const distance = Math.hypot(enemy.vx, enemy.vy) * step
+      enemy.stridePhase = (enemy.stridePhase + distance / (enemy.r * 0.72)) % 4
+    }
 
     if (enemy.bladeHitTimer <= 0) {
       for (const blade of orbitCache.blades) {

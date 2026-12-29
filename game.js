@@ -179,6 +179,7 @@
     "leech"
   ]);
   var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
+  var sheets = spriteSet("animation/", ["wizard", "rats", "bat", "fire", "brazier"]);
   var fx = spriteSet("fx/", [
     "fire",
     "frost",
@@ -262,6 +263,8 @@
     r: 12,
     speed: 180,
     isMoving: false,
+    facingLeft: false,
+    runDistance: 0,
     maxHp: 100,
     hp: 100,
     damage: 18,
@@ -1344,6 +1347,8 @@
       tier,
       archetype: archetype.id,
       spriteKey: archetype.id === "rat" && tier === 2 ? "rat_big" : archetype.spriteKey,
+      // Stagger a pack's footfalls without consuming another gameplay RNG roll.
+      stridePhase: Math.abs(x + y) % 4,
       behavior: archetype.behavior,
       xpValue: (tier === 2 ? 12 : 8) + archetype.xpBonus,
       isElite,
@@ -1713,6 +1718,8 @@
     player.nextXp = 20;
     player.speed = 180;
     player.isMoving = false;
+    player.facingLeft = false;
+    player.runDistance = 0;
     player.damage = 18;
     player.fireRate = 1.2;
     player.bulletSpeed = 420;
@@ -3125,6 +3132,10 @@
       enemy.knockY *= 0.85;
       enemy.x += (enemy.vx + kx) * step;
       enemy.y += (enemy.vy + ky) * step;
+      if (enemy.archetype === "rat" && !enemy.isBoss) {
+        const distance2 = Math.hypot(enemy.vx, enemy.vy) * step;
+        enemy.stridePhase = (enemy.stridePhase + distance2 / (enemy.r * 0.72)) % 4;
+      }
       if (enemy.bladeHitTimer <= 0) {
         for (const blade of orbitCache.blades) {
           const bx = blade.x - enemy.x;
@@ -3596,18 +3607,29 @@
   }
 
   // src/systems/render/sprite.js
-  function drawSprite(image2, x, y, size, angle = 0, flip = false) {
-    if (!image2?.naturalWidth) return false;
-    if (angle || flip) {
+  function drawSprite(image2, x, y, size, angle = 0, flip = false, sheet = null, frame = 0) {
+    const animated = sheet?.naturalWidth > 0;
+    if (!animated && !image2?.naturalWidth) return false;
+    const transform = angle || flip;
+    if (transform) {
       ctx.save();
       ctx.translate(x, y);
       if (angle) ctx.rotate(angle);
       if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(image2, -size / 2, -size / 2, size, size);
-      ctx.restore();
-    } else {
-      ctx.drawImage(image2, x - size / 2, y - size / 2, size, size);
+      x = 0;
+      y = 0;
     }
+    const left = x - size / 2;
+    const top = y - size / 2;
+    if (animated) {
+      const side = sheet.naturalWidth / 4;
+      const sx = frame % 4 * side;
+      const sy = Math.floor(frame / 4) * side;
+      ctx.drawImage(sheet, sx, sy, side, side, left, top, size, size);
+    } else {
+      ctx.drawImage(image2, left, top, size, size);
+    }
+    if (transform) ctx.restore();
     return true;
   }
   function disc(x, y, radius, color) {
@@ -3637,10 +3659,12 @@
     ["brazier", 804, 752, 48],
     ["ivy", 827, 768, 46]
   ];
-  function drawLandmark(name, x, y, size, flip) {
+  function drawLandmark(name, x, y, size, flip, phase) {
     const lit = name === "brazier" || name === "candles";
     ctx.globalAlpha = lit ? 0.85 : 0.7;
-    drawSprite(scenery[name], x, y, size, 0, flip);
+    const sheet = name === "brazier" ? sheets.brazier : null;
+    const frame = Math.floor(phase) % 8;
+    drawSprite(scenery[name], x, y, size, 0, flip, sheet, frame);
     if (!lit) return;
     const radius = size * 1.3;
     const flameY = y - size * 0.24;
@@ -3648,7 +3672,7 @@
     glow.addColorStop(0, "#ffb739ac");
     glow.addColorStop(0.4, "#ff7b2633");
     glow.addColorStop(1, "#ff571000");
-    ctx.globalAlpha = 0.8 + 0.12 * Math.sin(11 * state.elapsed + x);
+    ctx.globalAlpha = 0.8 + 0.12 * Math.sin(phase);
     ctx.fillStyle = glow;
     ctx.fillRect(x - radius, flameY - radius, radius * 2, radius * 2);
   }
@@ -3669,7 +3693,8 @@
         for (const signY of [-1, 1]) {
           const y = WORLD_HEIGHT / 2 + signY * dy - cam.y;
           if (y < -size * 2 || y > viewHeight + size * 2) continue;
-          drawLandmark(name, x, y, size, signX > 0);
+          const phase = state.elapsed * 11 + dx + dy + signX + 2 * signY;
+          drawLandmark(name, x, y, size, signX > 0, phase);
         }
       }
     }
@@ -3919,7 +3944,8 @@
     const x = shot.x - cam.x;
     const y = shot.y - cam.y;
     const evolved = shot.type === "inferno" || shot.type === "glacial";
-    const tail = size * (evolved ? 0.34 : 0.25);
+    const fire = shot.type === "fire";
+    const tail = size * (evolved ? 0.34 : fire ? 0.31 : 0.25);
     if (evolved) {
       const ice = shot.type === "glacial";
       ctx.save();
@@ -3935,7 +3961,17 @@
       }
       ctx.restore();
     }
-    if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail, size, angle)) {
+    const frame = fire ? 7 - Math.floor(shot.life * 24) % 8 : 0;
+    if (!drawSprite(
+      sprite,
+      x - Math.cos(angle) * tail,
+      y - Math.sin(angle) * tail,
+      size,
+      angle,
+      false,
+      fire ? sheets.fire : null,
+      frame
+    )) {
       disc(x, y, shot.r, color);
     }
   }
@@ -4071,6 +4107,11 @@
     ctx.restore();
   }
   var affixColors = { fast: "#ffd166", tank: "#72ed98", volatile: "#ff7049", leech: "#d090ff" };
+  function batFrame(enemy) {
+    if (enemy.behaviorPhase === "windup") return 0;
+    if (enemy.behaviorPhase === "swoop") return 2;
+    return Math.floor(enemy.behaviorAge * 16 + enemy.elitePulse) % 8;
+  }
   function drawEnemies(cam) {
     for (const enemy of entities.enemies) {
       const x = enemy.x - cam.x;
@@ -4090,10 +4131,23 @@
       if (enemy.shockTimer > 0) {
         drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3);
       }
-      const flying = enemy.spriteKey === "ash_bat" || enemy.spriteKey === "hex_acolyte" || enemy.bossWave === 10;
+      const rat = !enemy.isBoss && enemy.archetype === "rat";
+      const bat = enemy.spriteKey === "ash_bat";
+      const flying = bat && enemy.behaviorPhase === "seek" || enemy.spriteKey === "hex_acolyte" || enemy.bossWave === 10;
       const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0;
-      const size = r * (enemy.isBoss || enemy.spriteKey === "ash_bat" ? 2.65 : 2.28);
-      if (!drawSprite(sprite, x, y + lift, size, 0, player.x < enemy.x)) {
+      const size = r * (bat ? 3 : enemy.isBoss || rat ? 2.65 : 2.28);
+      let sheet = null;
+      let frame = 0;
+      if (rat) {
+        sheet = sheets.rats;
+        const firstFrame = enemy.spriteKey === "rat_big" ? 4 : 0;
+        frame = firstFrame + Math.floor(enemy.stridePhase);
+      } else if (bat) {
+        sheet = sheets.bat;
+        frame = batFrame(enemy);
+      }
+      const left = bat && !flying ? enemy.chargeX < 0 : player.x < enemy.x;
+      if (!drawSprite(sprite, x, y + lift, size, 0, left, sheet, frame)) {
         disc(x, y, r, "#d68280");
       }
     }
@@ -4102,9 +4156,8 @@
     const x = player.x - cam.x;
     const y = player.y - cam.y;
     shadow(x, y, player.r);
-    const left = input.mouseActive ? input.mouseX < player.x : input.left;
-    const lift = player.isMoving ? Math.abs(Math.sin(state.elapsed * 12)) * 1.5 : 0;
-    if (!drawSprite(playerSprite, x, y - lift, player.r * 2.75, 0, left)) {
+    const frame = player.runDistance > 0 ? 4 + Math.floor(player.runDistance / 15) % 4 : Math.floor(state.elapsed * 3) % 4;
+    if (!drawSprite(playerSprite, x, y, player.r * 3, 0, player.facingLeft, sheets.wizard, frame)) {
       disc(x, y, player.r, "#68ffe2");
     }
   }
@@ -4286,7 +4339,10 @@
     }
     player.x = clamp(player.x, player.r, WORLD_WIDTH - player.r);
     player.y = clamp(player.y, player.r, WORLD_HEIGHT - player.r);
-    player.isMoving = Math.hypot(player.x - startX, player.y - startY) > 0.5;
+    const distanceMoved = Math.hypot(player.x - startX, player.y - startY);
+    player.isMoving = distanceMoved > 0.5;
+    if (Math.abs(moveX) > 0.01) player.facingLeft = moveX < 0;
+    player.runDistance = distanceMoved > 0 ? player.runDistance + distanceMoved : 0;
   }
   function updatePlayerRecovery(dt) {
     if (player.recovery <= 0 || player.hp <= 0 || player.hp >= player.maxHp) return;

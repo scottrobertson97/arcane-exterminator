@@ -34,6 +34,8 @@ export const icons = spriteSet('icons/', [
 
 export const scenery = spriteSet('scenes/', ['brazier', 'ivy', 'candles', 'arch'])
 
+export const sheets = spriteSet('animation/', ['wizard', 'rats', 'bat', 'fire', 'brazier'])
+
 export const fx = spriteSet('fx/', [
   'fire', 'frost', 'inferno', 'hex', 'gem', 'overflow', 'star', 'blood',
   'pulse', 'nova', 'aegis', 'blast', 'vortex', 'singularity', 'lava', 'sigil',

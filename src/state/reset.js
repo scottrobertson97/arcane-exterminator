@@ -20,6 +20,8 @@ export function resetGame() {
   player.nextXp = 20
   player.speed = 180
   player.isMoving = false
+  player.facingLeft = false
+  player.runDistance = 0
   player.damage = 18
   player.fireRate = 1.2
   player.bulletSpeed = 420
