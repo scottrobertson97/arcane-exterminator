@@ -257,6 +257,7 @@ export function spawnMiniBoss(wave) {
     tier: 2,
     archetype: 'rat',
     spriteKey: 'rat_big',
+    stridePhase: 0,
     behavior: 'seek',
     isElite: false,
     affix: null,

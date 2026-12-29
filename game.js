@@ -47,6 +47,8 @@
   var RELIC_SPAWN_INTERVAL = 75;
   var ENEMY_SEP_RADIUS = 42;
   var ENEMY_SEP_FORCE = 120;
+  var BEETLE_WINDUP_TIME = 0.65;
+  var HEX_CAST_RANGE = 480;
   var ELITE_BASE_CHANCE = 0.05;
   var ELITE_WAVE_BONUS = 4e-3;
   var ELITE_MAX_CHANCE = 0.2;
@@ -151,16 +153,17 @@
   var healthSprite = image("health.png");
   var relicSprite = image("chest.png");
   var bladeSprite = image("knife.png");
+  var guardianKeys = {
+    5: "rat_king",
+    10: "bat_queen",
+    15: "molten_beetle",
+    20: "lich_king"
+  };
+  var enemySheets = ["ironback_beetle", "hex_acolyte", ...Object.values(guardianKeys)];
   var enemySpriteMap = {
     rat_small: image("rat_gray.png"),
     rat_big: image("rat_brown.png"),
-    ...spriteSet("", ["ash_bat", "ironback_beetle", "hex_acolyte"])
-  };
-  var guardians = {
-    5: image("rat_king.png"),
-    10: image("bat_queen.png"),
-    15: image("molten_beetle.png"),
-    20: image("lich_king.png")
+    ...spriteSet("", ["ash_bat", ...enemySheets])
   };
   var icons = spriteSet("icons/", [
     "might",
@@ -179,7 +182,14 @@
     "leech"
   ]);
   var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
-  var sheets = spriteSet("animation/", ["wizard", "rats", "bat", "fire", "brazier"]);
+  var sheets = spriteSet("animation/", [
+    "wizard",
+    "rats",
+    "bat",
+    "fire",
+    "brazier",
+    ...enemySheets
+  ]);
   var fx = spriteSet("fx/", [
     "fire",
     "frost",
@@ -1399,6 +1409,7 @@
       tier: 2,
       archetype: "rat",
       spriteKey: "rat_big",
+      stridePhase: 0,
       behavior: "seek",
       isElite: false,
       affix: null,
@@ -2839,7 +2850,6 @@
   var nearbyEnemies = [];
   var BAT_WINDUP_TIME = 0.25;
   var BAT_SWOOP_TIME = 0.45;
-  var BEETLE_WINDUP_TIME = 0.65;
   var BEETLE_CHARGE_TIME = 0.65;
   var HEX_MIN_RANGE = 170;
   var HEX_MAX_RANGE = 250;
@@ -3009,6 +3019,7 @@
       color: "#b86cff"
     });
     enemy.abilityCooldown = spawned ? 1.85 + Math.random() * 0.3 : 0.25;
+    if (spawned) enemy.phaseTimer = 0.16;
   }
   function hexAcolyteMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) {
     enemy.behaviorAge += dt;
@@ -3019,7 +3030,8 @@
       enemy.strafeTimer = 1.35 + Math.random() * 1.1;
     }
     enemy.abilityCooldown -= dt;
-    if (enemy.abilityCooldown <= 0 && dist <= 480) {
+    enemy.phaseTimer = Math.max(0, enemy.phaseTimer - dt);
+    if (enemy.abilityCooldown <= 0 && dist <= HEX_CAST_RANGE) {
       fireHexBolt(enemy, dx, dy, dist);
     }
     const towardX = dx / dist;
@@ -3132,9 +3144,10 @@
       enemy.knockY *= 0.85;
       enemy.x += (enemy.vx + kx) * step;
       enemy.y += (enemy.vy + ky) * step;
-      if (enemy.archetype === "rat" && !enemy.isBoss) {
+      if (enemy.archetype === "rat" || enemy.archetype === "ironback_beetle") {
         const distance2 = Math.hypot(enemy.vx, enemy.vy) * step;
-        enemy.stridePhase = (enemy.stridePhase + distance2 / (enemy.r * 0.72)) % 4;
+        const stride = enemy.r * (enemy.isBoss || enemy.archetype === "ironback_beetle" ? 0.38 : 0.72);
+        enemy.stridePhase = (enemy.stridePhase + distance2 / stride) % (enemy.isBoss ? 8 : 4);
       }
       if (enemy.bladeHitTimer <= 0) {
         for (const blade of orbitCache.blades) {
@@ -4107,17 +4120,41 @@
     ctx.restore();
   }
   var affixColors = { fast: "#ffd166", tank: "#72ed98", volatile: "#ff7049", leech: "#d090ff" };
-  function batFrame(enemy) {
-    if (enemy.behaviorPhase === "windup") return 0;
-    if (enemy.behaviorPhase === "swoop") return 2;
-    return Math.floor(enemy.behaviorAge * 16 + enemy.elitePulse) % 8;
+  function enemyFrame(enemy, key) {
+    switch (key) {
+      case "ash_bat":
+        if (enemy.behaviorPhase === "windup") return 0;
+        if (enemy.behaviorPhase === "swoop") return 2;
+        return Math.floor(enemy.behaviorAge * 16 + enemy.elitePulse) % 8;
+      case "ironback_beetle":
+        if (enemy.behaviorPhase === "windup") {
+          return enemy.phaseTimer > BEETLE_WINDUP_TIME / 2 ? 4 : 5;
+        }
+        if (enemy.behaviorPhase === "charge") return 6 + Math.floor(enemy.phaseTimer * 16) % 2;
+        return Math.floor(enemy.stridePhase);
+      case "hex_acolyte":
+        if (enemy.phaseTimer > 0) return 7;
+        if (enemy.abilityCooldown <= 0.45 && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= HEX_CAST_RANGE) {
+          return enemy.abilityCooldown > 0.3 ? 4 : enemy.abilityCooldown > 0.15 ? 5 : 6;
+        }
+        return Math.floor(enemy.behaviorAge * 5 + enemy.stridePhase) % 4;
+      case "bat_queen":
+        return Math.floor(enemy.bossPulse * 3) % 8;
+      case "lich_king":
+        return Math.floor(enemy.bossPulse * 1.5) % 8;
+      case "rat_big":
+        return 4 + Math.floor(enemy.stridePhase);
+      default:
+        return Math.floor(enemy.stridePhase);
+    }
   }
   function drawEnemies(cam) {
     for (const enemy of entities.enemies) {
       const x = enemy.x - cam.x;
       const y = enemy.y - cam.y;
       const r = enemy.r;
-      const sprite = enemy.isBoss ? guardians[enemy.bossWave] || guardians[5] : enemySpriteMap[enemy.spriteKey];
+      const key = enemy.isBoss ? guardianKeys[enemy.bossWave] || guardianKeys[5] : enemy.spriteKey;
+      const sprite = enemySpriteMap[key];
       drawEnemyBehaviorTelegraph(enemy, cam);
       shadow(x, y, r);
       if (enemy.isBoss) {
@@ -4131,22 +4168,15 @@
       if (enemy.shockTimer > 0) {
         drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3);
       }
-      const rat = !enemy.isBoss && enemy.archetype === "rat";
-      const bat = enemy.spriteKey === "ash_bat";
-      const flying = bat && enemy.behaviorPhase === "seek" || enemy.spriteKey === "hex_acolyte" || enemy.bossWave === 10;
+      const rat = key === "rat_small" || key === "rat_big";
+      const bat = key === "ash_bat";
+      const locked = (bat || key === "ironback_beetle") && enemy.behaviorPhase !== "seek";
+      const flying = bat && !locked || key === "hex_acolyte" || key === "bat_queen";
       const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0;
-      const size = r * (bat ? 3 : enemy.isBoss || rat ? 2.65 : 2.28);
-      let sheet = null;
-      let frame = 0;
-      if (rat) {
-        sheet = sheets.rats;
-        const firstFrame = enemy.spriteKey === "rat_big" ? 4 : 0;
-        frame = firstFrame + Math.floor(enemy.stridePhase);
-      } else if (bat) {
-        sheet = sheets.bat;
-        frame = batFrame(enemy);
-      }
-      const left = bat && !flying ? enemy.chargeX < 0 : player.x < enemy.x;
+      const size = r * (bat || key === "bat_queen" ? 3 : enemy.isBoss || rat ? 2.65 : 2.5);
+      const sheet = rat ? sheets.rats : bat ? sheets.bat : sheets[key];
+      const frame = enemyFrame(enemy, key);
+      const left = locked ? enemy.chargeX < 0 : player.x < enemy.x;
       if (!drawSprite(sprite, x, y + lift, size, 0, left, sheet, frame)) {
         disc(x, y, r, "#d68280");
       }

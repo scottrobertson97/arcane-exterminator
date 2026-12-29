@@ -14,17 +14,19 @@ export const healthSprite = image('health.png')
 export const relicSprite = image('chest.png')
 export const bladeSprite = image('knife.png')
 
+export const guardianKeys = {
+  5: 'rat_king',
+  10: 'bat_queen',
+  15: 'molten_beetle',
+  20: 'lich_king',
+}
+
+const enemySheets = ['ironback_beetle', 'hex_acolyte', ...Object.values(guardianKeys)]
+
 export const enemySpriteMap = {
   rat_small: image('rat_gray.png'),
   rat_big: image('rat_brown.png'),
-  ...spriteSet('', ['ash_bat', 'ironback_beetle', 'hex_acolyte']),
-}
-
-export const guardians = {
-  5: image('rat_king.png'),
-  10: image('bat_queen.png'),
-  15: image('molten_beetle.png'),
-  20: image('lich_king.png'),
+  ...spriteSet('', ['ash_bat', ...enemySheets]),
 }
 
 export const icons = spriteSet('icons/', [
@@ -34,7 +36,9 @@ export const icons = spriteSet('icons/', [
 
 export const scenery = spriteSet('scenes/', ['brazier', 'ivy', 'candles', 'arch'])
 
-export const sheets = spriteSet('animation/', ['wizard', 'rats', 'bat', 'fire', 'brazier'])
+export const sheets = spriteSet('animation/', [
+  'wizard', 'rats', 'bat', 'fire', 'brazier', ...enemySheets,
+])
 
 export const fx = spriteSet('fx/', [
   'fire', 'frost', 'inferno', 'hex', 'gem', 'overflow', 'star', 'blood',

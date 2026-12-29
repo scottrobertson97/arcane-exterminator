@@ -1,6 +1,7 @@
+import { BEETLE_WINDUP_TIME, HEX_CAST_RANGE } from '../../config/constants.js'
 import { ctx } from '../../core/dom.js'
 import {
-  bladeSprite, enemySpriteMap, fx, guardians, healthSprite, icons,
+  bladeSprite, enemySpriteMap, fx, guardianKeys, healthSprite, icons,
   playerSprite, relicSprite, sheets,
 } from '../../core/assets.js'
 import { entities, orbitCache, player, state } from '../../state/gameState.js'
@@ -248,10 +249,34 @@ function drawEnemyBehaviorTelegraph(enemy, cam) {
 
 const affixColors = { fast: '#ffd166', tank: '#72ed98', volatile: '#ff7049', leech: '#d090ff' }
 
-function batFrame(enemy) {
-  if (enemy.behaviorPhase === 'windup') return 0
-  if (enemy.behaviorPhase === 'swoop') return 2
-  return Math.floor(enemy.behaviorAge * 16 + enemy.elitePulse) % 8
+function enemyFrame(enemy, key) {
+  switch (key) {
+    case 'ash_bat':
+      if (enemy.behaviorPhase === 'windup') return 0
+      if (enemy.behaviorPhase === 'swoop') return 2
+      return Math.floor(enemy.behaviorAge * 16 + enemy.elitePulse) % 8
+    case 'ironback_beetle':
+      if (enemy.behaviorPhase === 'windup') {
+        return enemy.phaseTimer > BEETLE_WINDUP_TIME / 2 ? 4 : 5
+      }
+      if (enemy.behaviorPhase === 'charge') return 6 + Math.floor(enemy.phaseTimer * 16) % 2
+      return Math.floor(enemy.stridePhase)
+    case 'hex_acolyte':
+      if (enemy.phaseTimer > 0) return 7
+      if (enemy.abilityCooldown <= 0.45 &&
+          Math.hypot(player.x - enemy.x, player.y - enemy.y) <= HEX_CAST_RANGE) {
+        return enemy.abilityCooldown > 0.3 ? 4 : enemy.abilityCooldown > 0.15 ? 5 : 6
+      }
+      return Math.floor(enemy.behaviorAge * 5 + enemy.stridePhase) % 4
+    case 'bat_queen':
+      return Math.floor(enemy.bossPulse * 3) % 8
+    case 'lich_king':
+      return Math.floor(enemy.bossPulse * 1.5) % 8
+    case 'rat_big':
+      return 4 + Math.floor(enemy.stridePhase)
+    default:
+      return Math.floor(enemy.stridePhase)
+  }
 }
 
 export function drawEnemies(cam) {
@@ -259,9 +284,8 @@ export function drawEnemies(cam) {
     const x = enemy.x - cam.x
     const y = enemy.y - cam.y
     const r = enemy.r
-    const sprite = enemy.isBoss
-      ? guardians[enemy.bossWave] || guardians[5]
-      : enemySpriteMap[enemy.spriteKey]
+    const key = enemy.isBoss ? guardianKeys[enemy.bossWave] || guardianKeys[5] : enemy.spriteKey
+    const sprite = enemySpriteMap[key]
     drawEnemyBehaviorTelegraph(enemy, cam)
     shadow(x, y, r)
     if (enemy.isBoss) {
@@ -276,24 +300,15 @@ export function drawEnemies(cam) {
       drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3)
     }
 
-    // Guardians share the rat sprite key but have their own artwork.
-    const rat = !enemy.isBoss && enemy.archetype === 'rat'
-    const bat = enemy.spriteKey === 'ash_bat'
-    const flying = (bat && enemy.behaviorPhase === 'seek') ||
-      enemy.spriteKey === 'hex_acolyte' || enemy.bossWave === 10
+    const rat = key === 'rat_small' || key === 'rat_big'
+    const bat = key === 'ash_bat'
+    const locked = (bat || key === 'ironback_beetle') && enemy.behaviorPhase !== 'seek'
+    const flying = (bat && !locked) || key === 'hex_acolyte' || key === 'bat_queen'
     const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0
-    const size = r * (bat ? 3 : enemy.isBoss || rat ? 2.65 : 2.28)
-    let sheet = null
-    let frame = 0
-    if (rat) {
-      sheet = sheets.rats
-      const firstFrame = enemy.spriteKey === 'rat_big' ? 4 : 0
-      frame = firstFrame + Math.floor(enemy.stridePhase)
-    } else if (bat) {
-      sheet = sheets.bat
-      frame = batFrame(enemy)
-    }
-    const left = bat && !flying ? enemy.chargeX < 0 : player.x < enemy.x
+    const size = r * (bat || key === 'bat_queen' ? 3 : enemy.isBoss || rat ? 2.65 : 2.5)
+    const sheet = rat ? sheets.rats : bat ? sheets.bat : sheets[key]
+    const frame = enemyFrame(enemy, key)
+    const left = locked ? enemy.chargeX < 0 : player.x < enemy.x
     if (!drawSprite(sprite, x, y + lift, size, 0, left, sheet, frame)) {
       disc(x, y, r, '#d68280')
     }

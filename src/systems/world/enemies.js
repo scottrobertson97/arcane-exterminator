@@ -1,4 +1,5 @@
 import {
+  BEETLE_WINDUP_TIME,
   BOSS_XP_REWARD,
   ELITE_LEECH_HEAL_FACTOR,
   ELITE_VOLATILE_DAMAGE,
@@ -6,6 +7,7 @@ import {
   ELITE_XP_BONUS,
   ENEMY_SEP_FORCE,
   ENEMY_SEP_RADIUS,
+  HEX_CAST_RANGE,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../../config/constants.js'
@@ -26,7 +28,6 @@ const nearbyEnemies = []
 
 const BAT_WINDUP_TIME = 0.25
 const BAT_SWOOP_TIME = 0.45
-const BEETLE_WINDUP_TIME = 0.65
 const BEETLE_CHARGE_TIME = 0.65
 const HEX_MIN_RANGE = 170
 const HEX_MAX_RANGE = 250
@@ -217,6 +218,8 @@ function fireHexBolt(enemy, dx, dy, dist) {
   })
 
   enemy.abilityCooldown = spawned ? 1.85 + Math.random() * 0.3 : 0.25
+  // Only show the release pose if a bolt actually left the caster.
+  if (spawned) enemy.phaseTimer = 0.16
 }
 
 function hexAcolyteMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) {
@@ -229,7 +232,8 @@ function hexAcolyteMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) 
   }
 
   enemy.abilityCooldown -= dt
-  if (enemy.abilityCooldown <= 0 && dist <= 480) {
+  enemy.phaseTimer = Math.max(0, enemy.phaseTimer - dt)
+  if (enemy.abilityCooldown <= 0 && dist <= HEX_CAST_RANGE) {
     fireHexBolt(enemy, dx, dy, dist)
   }
 
@@ -357,10 +361,11 @@ export function updateEnemies(dt) {
     enemy.knockY *= 0.85
     enemy.x += (enemy.vx + kx) * step
     enemy.y += (enemy.vy + ky) * step
-    if (enemy.archetype === 'rat' && !enemy.isBoss) {
-      // Track the rat's own steps, excluding knockback.
+    if (enemy.archetype === 'rat' || enemy.archetype === 'ironback_beetle') {
+      // Count footfalls from movement, excluding knockback. Guardians use a full sheet.
       const distance = Math.hypot(enemy.vx, enemy.vy) * step
-      enemy.stridePhase = (enemy.stridePhase + distance / (enemy.r * 0.72)) % 4
+      const stride = enemy.r * (enemy.isBoss || enemy.archetype === 'ironback_beetle' ? 0.38 : 0.72)
+      enemy.stridePhase = (enemy.stridePhase + distance / stride) % (enemy.isBoss ? 8 : 4)
     }
 
     if (enemy.bladeHitTimer <= 0) {

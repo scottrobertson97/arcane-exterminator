@@ -15,6 +15,8 @@ export const RELIC_SPAWN_INTERVAL = 75
 
 export const ENEMY_SEP_RADIUS = 42
 export const ENEMY_SEP_FORCE = 120
+export const BEETLE_WINDUP_TIME = 0.65
+export const HEX_CAST_RANGE = 480
 
 export const ELITE_BASE_CHANCE = 0.05
 export const ELITE_WAVE_BONUS = 0.004
