@@ -1,16 +1,12 @@
-import { player } from '../state/gameState.js'
-
 export const evolutionDefs = [
   {
     id: 'inferno_salvo',
     weaponId: 'bullets',
     passiveId: 'might',
     name: 'Inferno Salvo',
-    desc: 'Fire three piercing phoenixes per shot with +50% damage and +25% fire rate.',
-    apply: () => {
-      player.damage *= 1.5
-      player.fireRate *= 1.25
-    },
+    desc: 'Fire two extra shots as piercing phoenixes with +50% damage and +25% fire rate.',
+    multiply: { damage: 1.5, cooldown: 1 / 1.25 },
+    add: { amount: 2, pierce: 1, duration: 0.2, size: 1 },
   },
   {
     id: 'glacial_crown',
@@ -18,11 +14,8 @@ export const evolutionDefs = [
     passiveId: 'projectile_speed',
     name: 'Glacial Crown',
     desc: 'Launch two extra shards with +60% damage, +3 pierce and a longer slow.',
-    apply: () => {
-      player.frostDamage *= 1.6
-      player.frostShots += 2
-      player.frostPierce += 3
-    },
+    multiply: { damage: 1.6 },
+    add: { amount: 2, pierce: 3, slow: 1.1 },
   },
   {
     id: 'blade_tempest',
@@ -30,13 +23,8 @@ export const evolutionDefs = [
     passiveId: 'area',
     name: 'Blade Tempest',
     desc: 'Add two blades, widen and accelerate their orbit, and deal 60% more damage.',
-    apply: () => {
-      player.bladeDamage *= 1.6
-      player.bladeCount += 2
-      player.bladeSpeed += 0.6
-      player.bladeSize += 6
-      player.bladeRadius += 18
-    },
+    multiply: { damage: 1.6 },
+    add: { amount: 2, speed: 0.6, size: 3, radius: 18 },
   },
   {
     id: 'star_aegis',
@@ -44,11 +32,8 @@ export const evolutionDefs = [
     passiveId: 'vitality',
     name: 'Star Aegis',
     desc: 'Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.',
-    apply: () => {
-      player.novaDamage *= 1.6
-      player.novaRadius += 25
-      player.novaCooldown *= 0.8
-    },
+    multiply: { damage: 1.6, cooldown: 0.8 },
+    add: { size: 25 },
   },
   {
     id: 'tempest_lattice',
@@ -56,12 +41,8 @@ export const evolutionDefs = [
     passiveId: 'cooldown',
     name: 'Tempest Lattice',
     desc: 'Strike three extra targets with +60% damage, +60 range and 20% less cooldown.',
-    apply: () => {
-      player.chainDamage *= 1.6
-      player.chainCount += 3
-      player.chainRange += 60
-      player.chainCooldown *= 0.8
-    },
+    multiply: { damage: 1.6, cooldown: 0.8 },
+    add: { amount: 3, range: 60 },
   },
   {
     id: 'singularity',
@@ -69,12 +50,7 @@ export const evolutionDefs = [
     passiveId: 'magnet',
     name: 'Singularity',
     desc: 'Pull enemies into a wider, longer black hole with +80% damage and +35% pull.',
-    apply: () => {
-      player.vortexDps *= 1.8
-      player.vortexRadius += 40
-      player.vortexDuration += 1.2
-      player.vortexPull *= 1.35
-      player.vortexCooldown *= 0.8
-    },
+    multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
+    add: { size: 40, duration: 1.2 },
   },
 ]

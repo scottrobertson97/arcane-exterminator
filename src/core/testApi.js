@@ -61,6 +61,8 @@ function snapshot() {
     evolutions: { ...player.evolutions },
     evolutionCount: state.evolutionCount,
     player: {
+      character: player.character.id,
+      speed: player.speed,
       x: +player.x.toFixed(1),
       y: +player.y.toFixed(1),
       hp: +player.hp.toFixed(1),
@@ -112,6 +114,7 @@ export function installTestApi({ startRun }) {
     start: startRun,
     snapshot,
     grantUpgrade,
+    stats: () => structuredClone({ weapons: player.weapons, modifiers: player.modifiers }),
     readyEvolution,
     dropBossChest({ rarity = 'silver', canEvolve = true } = {}) {
       addRelicAt(player.x, player.y, rarity, 'boss', canEvolve)
@@ -180,7 +183,7 @@ export function installTestApi({ startRun }) {
         entities.bullets.length = 0
         player.maxHp = Math.max(player.maxHp, 10000)
         player.hp = player.maxHp
-        player.damage = 0
+        for (const weapon of Object.values(player.weapons)) weapon.damage = 0
         state.elapsed = 0
         state.waveDuration = STAGE_DURATION
         state.activeWave = getWaveNumber(state.elapsed, state.waveDuration)

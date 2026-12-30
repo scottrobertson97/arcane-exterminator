@@ -59,8 +59,7 @@ export function showLevelUp() {
     option =>
       canApplyUpgrade(option) &&
       canOfferUpgradeBySlots(option) &&
-      !(option.kind === 'weapon' && isWeaponEvolved(option.id)) &&
-      option.canShow(),
+      !(option.kind === 'weapon' && isWeaponEvolved(option.id)),
   )
 
   // Reserve the first choices for ready pairs, even when all normal ranks are full.

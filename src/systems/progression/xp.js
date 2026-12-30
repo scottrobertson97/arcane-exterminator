@@ -1,3 +1,4 @@
+import { refreshStats } from '../combat/scaling.js'
 import {
   COMBO_KILLS_PER_STEP,
   COMBO_TIMEOUT,
@@ -87,6 +88,6 @@ export function applyUpgrade(option) {
   const current = getUpgradeLevel(option.id)
   if (!canApplyUpgrade(option)) return
   const next = current + 1
-  option.apply(next)
   player.upgrades[option.id] = next
+  refreshStats(player)
 }

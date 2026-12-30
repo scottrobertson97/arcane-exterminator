@@ -1,5 +1,5 @@
 import { entities, player, timers } from '../../state/gameState.js'
-import { scaledCooldown, scaledDamage } from '../combat/scaling.js'
+import { attackDamage } from '../combat/damage.js'
 
 export function updateParticles(dt) {
   for (let i = entities.particles.length - 1; i >= 0; i -= 1) {
@@ -46,9 +46,9 @@ function detonateMine(mine) {
     const dy = enemy.y - mine.y
     const dist = Math.hypot(dx, dy) || 1
     if (dist > mine.radius + enemy.r) continue
-    enemy.hp -= mine.damage
+    enemy.hp -= attackDamage(mine.weapon, enemy)
     const falloff = 1 - Math.min(1, dist / mine.radius)
-    const knock = 180 * (0.3 + falloff * 0.7)
+    const knock = mine.weapon.knockback * (0.3 + falloff * 0.7)
     enemy.knockX += (dx / dist) * knock
     enemy.knockY += (dy / dist) * knock
     enemy.shockTimer = Math.max(enemy.shockTimer, 0.35)
@@ -96,24 +96,23 @@ export function updateMines(dt) {
 }
 
 export function updateTrails(dt) {
-  if (player.trailUnlocked && player.isMoving) {
+  const trail = player.weapons.trail
+  if (trail && player.isMoving) {
     timers.trail -= dt
-    const interval = Math.max(0.06, scaledCooldown(player.trailSpawnInterval))
     while (timers.trail <= 0) {
-      const maxPatches = Math.max(1, Math.round(player.trailMaxPatches))
-      while (entities.trails.length >= maxPatches) {
+      while (entities.trails.length >= trail.maxActive) {
         entities.trails.splice(0, 1)
       }
 
       entities.trails.push({
         x: player.x,
         y: player.y,
-        r: player.trailRadius,
-        dps: scaledDamage(player.trailDps),
-        life: player.trailPatchLife,
-        maxLife: player.trailPatchLife,
+        r: trail.size,
+        dps: attackDamage(trail, player),
+        life: trail.duration,
+        maxLife: trail.duration,
       })
-      timers.trail += interval
+      timers.trail += trail.cooldown
     }
   }
 

@@ -1,3 +1,5 @@
+import { bindHeroSelect, showHeroSelect } from './systems/ui/heroSelect.js'
+import { bindStatsPanel, closeStats } from './systems/ui/stats.js'
 import { itemIcon, pairIcons } from './systems/ui/icons.js'
 import {
   BOSS_WAVE_INTERVAL,
@@ -9,6 +11,7 @@ import {
 } from './config/constants.js'
 import {
   controlsBack,
+  heroSelect,
   ctx,
   levelup,
   menuButtons,
@@ -63,9 +66,7 @@ import {
   saveProgress,
 } from './systems/progression/metaProgression.js'
 import {
-  fireFrostShards,
-  fireStarfall,
-  shoot,
+  fireProjectiles,
   updateBullets,
 } from './systems/combat/projectiles.js'
 import {
@@ -76,7 +77,6 @@ import {
   pulseShockwave,
 } from './systems/combat/abilities.js'
 import { updateOrbitCaches } from './systems/combat/orbitals.js'
-import { scaledCooldown } from './systems/combat/scaling.js'
 import {
   spawnEnemy,
   spawnEnemyPack,
@@ -140,6 +140,7 @@ function refreshMetaBonusText() {
 function setMenuPanel(panel) {
   if (!menuPanels.title || !menuPanels.meta || !menuPanels.controls) return
 
+  heroSelect.form.classList.toggle('hidden', panel !== SCREEN_STATES.CHARACTERS)
   menuPanels.title.classList.toggle('hidden', panel !== SCREEN_STATES.TITLE)
   menuPanels.meta.classList.toggle('hidden', panel !== SCREEN_STATES.META)
   menuPanels.controls.classList.toggle('hidden', panel !== SCREEN_STATES.CONTROLS)
@@ -163,6 +164,7 @@ function setScreen(screen) {
 
   const showMenuOverlay =
     screen === SCREEN_STATES.TITLE ||
+    screen === SCREEN_STATES.CHARACTERS ||
     screen === SCREEN_STATES.META ||
     screen === SCREEN_STATES.CONTROLS
 
@@ -308,34 +310,23 @@ function updatePlayerRecovery(dt) {
 }
 
 function updateWeaponFiring(dt) {
-  shoot(dt)
-  if (player.frostUnlocked) fireFrostShards(dt)
-  if (player.starfallUnlocked) fireStarfall(dt)
-  if (player.mineUnlocked) deployArcMines(dt)
-  if (player.vortexUnlocked) castGravityWell(dt)
-
-  if (player.pulseUnlocked) {
-    timers.pulse -= dt
-    if (timers.pulse <= 0) {
-      pulseShockwave()
-      timers.pulse = scaledCooldown(player.pulseCooldown)
-    }
+  const { bullets, frost, starfall, mines, vortex, pulse, nova, chain } = player.weapons
+  if (bullets) fireProjectiles(dt, bullets, 'shoot', bullets.evolution ? 'inferno' : 'fire')
+  if (frost) fireProjectiles(dt, frost, 'frost', frost.evolution ? 'glacial' : 'frost')
+  if (starfall) fireProjectiles(dt, starfall, 'starfall', 'starfall', true)
+  if (mines) deployArcMines(dt, mines)
+  if (vortex) castGravityWell(dt, vortex)
+  if (pulse && (timers.pulse -= dt) <= 0) {
+    pulseShockwave(pulse)
+    timers.pulse = pulse.cooldown
   }
-
-  if (player.novaUnlocked) {
-    timers.nova -= dt
-    if (timers.nova <= 0) {
-      novaShockwave()
-      timers.nova = scaledCooldown(player.novaCooldown)
-    }
+  if (nova && (timers.nova -= dt) <= 0) {
+    novaShockwave(nova)
+    timers.nova = nova.cooldown
   }
-
-  if (player.chainUnlocked) {
-    timers.chain -= dt
-    if (timers.chain <= 0) {
-      chainLightning()
-      timers.chain = scaledCooldown(player.chainCooldown)
-    }
+  if (chain && (timers.chain -= dt) <= 0) {
+    chainLightning(chain)
+    timers.chain = chain.cooldown
   }
 }
 
@@ -383,7 +374,7 @@ function updateEnemySpawner(dt) {
         speedMultiplier: waveConfig.speedMultiplier || 1,
       })
     }
-    timers.spawn = waveConfig.spawnInterval
+    timers.spawn = waveConfig.spawnInterval / player.modifiers.curse
   }
 }
 
@@ -401,6 +392,7 @@ function showRunSummary(result = 'defeat') {
   saveData = saveProgress(saveData)
 
   state.runResult = result
+  runSummaryUi.hero.textContent = player.character.name
   if (runSummaryUi.result) {
     runSummaryUi.result.textContent = victory ? 'Stage Cleared' : 'Defeated'
     runSummaryUi.result.classList.toggle('summary-victory', victory)
@@ -524,8 +516,14 @@ function draw() {
   }
 }
 
-function startRun() {
-  resetGame()
+function openHeroSelect() {
+  setScreen(SCREEN_STATES.CHARACTERS)
+  showHeroSelect(player.character)
+}
+
+function startRun(characterId) {
+  closeStats()
+  resetGame(characterId)
   applyMetaBonuses(saveData.metaRanks)
   spawnStageItems()
   state.paused = false
@@ -536,6 +534,7 @@ function startRun() {
 
 function onEscapePressed() {
   if (
+    state.screen === SCREEN_STATES.CHARACTERS ||
     state.screen === SCREEN_STATES.META ||
     state.screen === SCREEN_STATES.CONTROLS ||
     state.screen === SCREEN_STATES.RUN_SUMMARY
@@ -556,15 +555,18 @@ function resetMetaSave() {
 }
 
 bindInputHandlers()
+bindStatsPanel()
+bindHeroSelect(startRun, openTitleScreen)
 
-if (menuButtons.play) menuButtons.play.addEventListener('click', startRun)
+if (menuButtons.play) menuButtons.play.addEventListener('click', openHeroSelect)
 if (menuButtons.meta) menuButtons.meta.addEventListener('click', openMetaScreen)
 if (menuButtons.controls)
   menuButtons.controls.addEventListener('click', openControlsScreen)
 if (metaPanel.back) metaPanel.back.addEventListener('click', openTitleScreen)
 if (metaPanel.reset) metaPanel.reset.addEventListener('click', resetMetaSave)
 if (controlsBack) controlsBack.addEventListener('click', openTitleScreen)
-if (runSummaryUi.play) runSummaryUi.play.addEventListener('click', startRun)
+runSummaryUi.play.addEventListener('click', () => startRun(player.character.id))
+runSummaryUi.change.addEventListener('click', openHeroSelect)
 if (runSummaryUi.meta) runSummaryUi.meta.addEventListener('click', openMetaScreen)
 if (zoomControls.out) {
   zoomControls.out.addEventListener('click', () => setZoomIndex(zoomState.index - 1))

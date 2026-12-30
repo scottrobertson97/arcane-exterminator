@@ -20,12 +20,33 @@ export const loadout = {
   passiveCount: document.getElementById('passive-slot-count'),
 }
 
+export const statsPanel = {
+  portrait: document.getElementById('stats-portrait'),
+  title: document.getElementById('stats-title'),
+  dialog: document.getElementById('stats'),
+  open: document.getElementById('open-stats'),
+  close: document.getElementById('close-stats'),
+  context: document.getElementById('stats-context'),
+  character: document.getElementById('character-stats'),
+  weapons: document.getElementById('weapon-stats'),
+}
+
 export const runNotice = document.getElementById('run-notice')
 
 export const levelup = document.getElementById('levelup')
 export const choicesEl = document.getElementById('choices')
 
 export const menuOverlay = document.getElementById('menu-overlay')
+export const heroSelect = {
+  form: document.getElementById('hero-select'),
+  roster: document.getElementById('hero-roster'),
+  role: document.getElementById('hero-role'),
+  description: document.getElementById('hero-description'),
+  sprite: document.getElementById('hero-sprite'),
+  stats: document.getElementById('hero-stats'),
+  back: document.getElementById('hero-back'),
+}
+
 export const menuPanels = {
   title: document.getElementById('menu-title-panel'),
   meta: document.getElementById('menu-meta-panel'),
@@ -47,6 +68,8 @@ export const controlsBack = document.getElementById('controls-back')
 export const recipeList = document.getElementById('recipe-list')
 
 export const runSummary = {
+  hero: document.getElementById('summary-hero'),
+  change: document.getElementById('summary-change'),
   overlay: document.getElementById('run-summary'),
   result: document.getElementById('summary-result'),
   wave: document.getElementById('summary-wave'),

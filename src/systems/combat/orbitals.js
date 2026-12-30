@@ -1,29 +1,20 @@
 import { player, orbitCache } from '../../state/gameState.js'
 
-export function updateOrbitCaches(dt) {
-  player.bladeAngle += player.bladeSpeed * dt
-  orbitCache.blades.length = 0
-  if (player.bladesUnlocked && player.bladeCount > 0) {
-    const step = (Math.PI * 2) / player.bladeCount
-    for (let i = 0; i < player.bladeCount; i += 1) {
-      const angle = player.bladeAngle + step * i
-      orbitCache.blades.push({
-        x: player.x + Math.cos(angle) * player.bladeRadius,
-        y: player.y + Math.sin(angle) * player.bladeRadius,
-      })
-    }
+function updateOrbit(weapon, angle, cache, dt) {
+  cache.length = 0
+  if (!weapon) return angle
+  angle += weapon.speed * dt
+  const step = (Math.PI * 2) / weapon.amount
+  for (let i = 0; i < weapon.amount; i++) {
+    cache.push({
+      x: player.x + Math.cos(angle + step * i) * weapon.radius,
+      y: player.y + Math.sin(angle + step * i) * weapon.radius,
+    })
   }
+  return angle
+}
 
-  player.orbAngle += player.orbSpeed * dt
-  orbitCache.solars.length = 0
-  if (player.orbUnlocked && player.orbCount > 0) {
-    const step = (Math.PI * 2) / player.orbCount
-    for (let i = 0; i < player.orbCount; i += 1) {
-      const angle = player.orbAngle + step * i
-      orbitCache.solars.push({
-        x: player.x + Math.cos(angle) * player.orbRadius,
-        y: player.y + Math.sin(angle) * player.orbRadius,
-      })
-    }
-  }
+export function updateOrbitCaches(dt) {
+  player.bladeAngle = updateOrbit(player.weapons.blades, player.bladeAngle, orbitCache.blades, dt)
+  player.orbAngle = updateOrbit(player.weapons.solar, player.orbAngle, orbitCache.solars, dt)
 }

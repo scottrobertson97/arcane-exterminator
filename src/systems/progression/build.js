@@ -1,3 +1,4 @@
+import { refreshStats } from '../combat/scaling.js'
 import {
   MAX_PASSIVE_SLOTS,
   MAX_WEAPON_SLOTS,
@@ -68,7 +69,7 @@ function resetEvolvedWeaponTimer(weaponId) {
 export function activateEvolution(recipe) {
   if (!canEvolve(recipe)) return false
   player.evolutions[recipe.id] = true
-  recipe.apply()
+  refreshStats(player)
   resetEvolvedWeaponTimer(recipe.weaponId)
   state.evolutionCount += 1
   entities.pulses.push({

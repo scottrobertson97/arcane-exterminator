@@ -1,4 +1,288 @@
 (() => {
+  // src/core/dom.js
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var hud = {
+    wave: document.getElementById("wave"),
+    time: document.getElementById("time"),
+    hp: document.getElementById("hp"),
+    level: document.getElementById("level"),
+    xp: document.getElementById("xp"),
+    combo: document.getElementById("combo"),
+    kills: document.getElementById("kills"),
+    metaBonus: document.getElementById("meta-bonus")
+  };
+  var loadout = {
+    panel: document.getElementById("loadout"),
+    weapons: document.getElementById("weapon-loadout"),
+    passives: document.getElementById("passive-loadout"),
+    weaponCount: document.getElementById("weapon-slot-count"),
+    passiveCount: document.getElementById("passive-slot-count")
+  };
+  var statsPanel = {
+    portrait: document.getElementById("stats-portrait"),
+    title: document.getElementById("stats-title"),
+    dialog: document.getElementById("stats"),
+    open: document.getElementById("open-stats"),
+    close: document.getElementById("close-stats"),
+    context: document.getElementById("stats-context"),
+    character: document.getElementById("character-stats"),
+    weapons: document.getElementById("weapon-stats")
+  };
+  var runNotice = document.getElementById("run-notice");
+  var levelup = document.getElementById("levelup");
+  var choicesEl = document.getElementById("choices");
+  var menuOverlay = document.getElementById("menu-overlay");
+  var heroSelect = {
+    form: document.getElementById("hero-select"),
+    roster: document.getElementById("hero-roster"),
+    role: document.getElementById("hero-role"),
+    description: document.getElementById("hero-description"),
+    sprite: document.getElementById("hero-sprite"),
+    stats: document.getElementById("hero-stats"),
+    back: document.getElementById("hero-back")
+  };
+  var menuPanels = {
+    title: document.getElementById("menu-title-panel"),
+    meta: document.getElementById("menu-meta-panel"),
+    controls: document.getElementById("menu-controls-panel")
+  };
+  var menuButtons = {
+    play: document.getElementById("menu-play"),
+    meta: document.getElementById("menu-meta"),
+    controls: document.getElementById("menu-controls")
+  };
+  var metaPanel = {
+    shards: document.getElementById("meta-shards"),
+    lifetime: document.getElementById("meta-lifetime"),
+    list: document.getElementById("meta-list"),
+    back: document.getElementById("meta-back"),
+    reset: document.getElementById("meta-reset")
+  };
+  var controlsBack = document.getElementById("controls-back");
+  var recipeList = document.getElementById("recipe-list");
+  var runSummary = {
+    hero: document.getElementById("summary-hero"),
+    change: document.getElementById("summary-change"),
+    overlay: document.getElementById("run-summary"),
+    result: document.getElementById("summary-result"),
+    wave: document.getElementById("summary-wave"),
+    time: document.getElementById("summary-time"),
+    level: document.getElementById("summary-level"),
+    kills: document.getElementById("summary-kills"),
+    evolutions: document.getElementById("summary-evolutions"),
+    shards: document.getElementById("summary-shards"),
+    total: document.getElementById("summary-total"),
+    play: document.getElementById("summary-play"),
+    meta: document.getElementById("summary-meta")
+  };
+  var zoomControls = {
+    out: document.getElementById("zoom-out"),
+    in: document.getElementById("zoom-in"),
+    label: document.getElementById("zoom-label")
+  };
+
+  // src/data/characters.js
+  var characters = [
+    {
+      id: "pip",
+      sprite: "wizard",
+      name: "Pip",
+      role: "Ember Mage",
+      weapon: "bullets",
+      health: 100,
+      speed: 180,
+      description: "Pip learned fire magic lighting streetlamps. Now he fires at the nearest threat."
+    },
+    {
+      id: "eira",
+      sprite: "eira",
+      name: "Eira",
+      role: "Frost Ranger",
+      weapon: "frost",
+      health: 90,
+      speed: 195,
+      multiply: { speed: 1.2 },
+      description: "Eira scouts the frozen passes. Her ice shards pierce enemies and slow the chase."
+    },
+    {
+      id: "brann",
+      sprite: "brann",
+      name: "Brann",
+      role: "Iron Vanguard",
+      weapon: "blades",
+      health: 145,
+      speed: 155,
+      multiply: { damage: 1.15 },
+      description: "Brann holds the gate. His blades cut down anything that comes within tusk\u2019s reach."
+    },
+    {
+      id: "zeph",
+      sprite: "zeph",
+      name: "Zeph",
+      role: "Storm Monk",
+      weapon: "chain",
+      health: 80,
+      speed: 215,
+      multiply: { cooldown: 0.85 },
+      description: "Zeph stole a spark from the temple bell. His lightning leaps from foe to foe."
+    }
+  ];
+  function getCharacter(id) {
+    return characters.find((hero) => hero.id === id) || characters[0];
+  }
+
+  // src/data/weapons.js
+  var weaponDefs = [
+    {
+      id: "pulse",
+      name: "Lightning Pulse",
+      stats: { cooldown: 4.5, size: 120, damage: 28, knockback: 320 },
+      ranks: [
+        { desc: "-15% cooldown", multiply: { cooldown: 0.85 } },
+        { desc: "+30 radius, +8 damage", add: { size: 30, damage: 8 } }
+      ]
+    },
+    {
+      id: "blades",
+      name: "Orbiting Blades",
+      orbital: true,
+      stats: { amount: 2, radius: 34, speed: 2.4, damage: 14, cooldown: 0.35, size: 11 },
+      ranks: [
+        { desc: "+1 blade", add: { amount: 1 } },
+        { desc: "+1 blade, +6 damage", add: { amount: 1, damage: 6 } },
+        { desc: "+0.4 orbit speed", add: { speed: 0.4 } }
+      ]
+    },
+    {
+      id: "frost",
+      name: "Frost Shards",
+      stats: {
+        cooldown: 1 / 0.9,
+        damage: 10,
+        speed: 360,
+        pierce: 2,
+        amount: 2,
+        size: 4,
+        duration: 1.4,
+        spread: 0.18,
+        slow: 1.1
+      },
+      ranks: [
+        { desc: "+1 shard per burst", add: { amount: 1 } },
+        { desc: "+2 damage", add: { damage: 2 } },
+        { desc: "+1 pierce", add: { pierce: 1 } },
+        { desc: "+0.3 fire rate", multiply: { cooldown: 0.9 / 1.2 } }
+      ]
+    },
+    {
+      id: "nova",
+      name: "Arcane Nova",
+      stats: { cooldown: 2.6, size: 70, damage: 14, knockback: 220 },
+      ranks: [
+        { desc: "-15% cooldown", multiply: { cooldown: 0.85 } },
+        { desc: "+15 radius", add: { size: 15 } },
+        { desc: "+6 damage", add: { damage: 6 } }
+      ]
+    },
+    {
+      id: "chain",
+      name: "Chain Lightning",
+      stats: { cooldown: 1.6, damage: 12, range: 120, amount: 3 },
+      ranks: [
+        { desc: "+1 target", add: { amount: 1 } },
+        { desc: "+4 damage", add: { damage: 4 } },
+        { desc: "+25 jump range", add: { range: 25 } }
+      ]
+    },
+    {
+      id: "starfall",
+      name: "Starfall Barrage",
+      stats: { cooldown: 3.4, amount: 8, damage: 10, speed: 280, duration: 0.9, size: 4, pierce: 1 },
+      ranks: [
+        { desc: "+2 projectiles per burst", add: { amount: 2 } },
+        { desc: "+4 damage", add: { damage: 4 } },
+        { desc: "-20% cooldown", multiply: { cooldown: 0.8 } }
+      ]
+    },
+    {
+      id: "mines",
+      name: "Arc Mines",
+      stats: {
+        cooldown: 5.5,
+        damage: 22,
+        size: 54,
+        armTime: 0.35,
+        amount: 1,
+        maxActive: 2,
+        duration: 8,
+        knockback: 180
+      },
+      ranks: [
+        { desc: "-20% cooldown", multiply: { cooldown: 0.8 } },
+        { desc: "+14 explosion damage", add: { damage: 14 } },
+        { desc: "+18 blast radius", add: { size: 18 } },
+        { desc: "+1 max active mine", add: { maxActive: 1 } }
+      ]
+    },
+    {
+      id: "trail",
+      name: "Molten Trail",
+      continuous: true,
+      minCooldown: 0.06,
+      stats: { cooldown: 0.3, duration: 1.2, size: 20, damage: 14, maxActive: 24 },
+      ranks: [
+        { desc: "-25% patch spawn interval", multiply: { cooldown: 0.75 } },
+        { desc: "+6 DPS", add: { damage: 6 } },
+        { desc: "+0.6s patch life", add: { duration: 0.6 } },
+        { desc: "+8 patch radius", add: { size: 8 } }
+      ]
+    },
+    {
+      id: "vortex",
+      name: "Gravity Well",
+      continuous: true,
+      stats: { cooldown: 7, duration: 2.2, size: 120, pull: 260, damage: 9, amount: 1 },
+      ranks: [
+        { desc: "+0.8s duration", add: { duration: 0.8 } },
+        { desc: "-18% cooldown", multiply: { cooldown: 0.82 } },
+        { desc: "+35 radius", add: { size: 35 } },
+        { desc: "+6 DPS", add: { damage: 6 } }
+      ]
+    },
+    {
+      id: "solar",
+      name: "Solar Orbs",
+      orbital: true,
+      stats: { amount: 1, radius: 60, speed: 1.2, damage: 8, cooldown: 0.6, size: 8 },
+      ranks: [
+        { desc: "+1 orb", add: { amount: 1 } },
+        { desc: "+2 damage", add: { damage: 2 } },
+        { desc: "+0.4 orbit speed", add: { speed: 0.4 } }
+      ]
+    },
+    {
+      id: "bullets",
+      name: "Firebolts",
+      stats: {
+        damage: 18,
+        cooldown: 1 / 1.2,
+        speed: 420,
+        size: 4,
+        amount: 1,
+        spread: 0.13,
+        duration: 1.5,
+        pierce: 1
+      },
+      ranks: [
+        { desc: "+6 damage", add: { damage: 6 } },
+        { desc: "+0.4 fire rate", multiply: { cooldown: 1.2 / 1.6 } },
+        { desc: "+8 damage", add: { damage: 8 } },
+        { desc: "+80 projectile speed", add: { speed: 80 } }
+      ]
+    }
+  ];
+
   // src/systems/ui/icons.js
   var aliases = {
     blades: "knife",
@@ -31,6 +315,131 @@
     }
     return ingredients;
   }
+
+  // src/systems/ui/heroSelect.js
+  function heroCard(hero) {
+    const card = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "hero";
+    radio.value = hero.id;
+    const portrait = document.createElement("img");
+    portrait.className = "hero-portrait";
+    portrait.src = `sprites/portraits/${hero.id}.webp`;
+    portrait.alt = "";
+    const name = document.createElement("strong");
+    name.textContent = hero.name;
+    const starter = document.createElement("span");
+    starter.className = "hero-weapon";
+    const weapon = weaponDefs.find((def) => def.id === hero.weapon);
+    starter.append(itemIcon(weapon.id), weapon.name);
+    card.append(radio, portrait, name, starter);
+    return card;
+  }
+  function stat(icon, name, value) {
+    const row = document.createElement("div");
+    const label = document.createElement("dt");
+    label.append(itemIcon(icon), name);
+    const number2 = document.createElement("dd");
+    number2.textContent = value;
+    row.append(label, number2);
+    return row;
+  }
+  function showDetails(hero) {
+    heroSelect.role.textContent = hero.name + " \xB7 " + hero.role;
+    heroSelect.description.textContent = hero.description;
+    heroSelect.sprite.style.backgroundImage = `url("sprites/animation/${hero.sprite}.png")`;
+    heroSelect.stats.replaceChildren(
+      stat("hp", "Base HP", hero.health),
+      stat("move_speed", "Move speed", hero.speed)
+    );
+    const traits = {
+      speed: ["projectile_speed", "Shot & orbit speed"],
+      damage: ["might", "Weapon damage"],
+      cooldown: ["cooldown", "Cooldown"]
+    };
+    if (hero.multiply) {
+      for (const [key, value] of Object.entries(hero.multiply)) {
+        const percent2 = Math.round((value - 1) * 100);
+        heroSelect.stats.append(stat(...traits[key], (percent2 > 0 ? "+" : "") + percent2 + "%"));
+      }
+    } else {
+      heroSelect.stats.append(stat("might", "Weapon damage", "Base"));
+    }
+  }
+  function showHeroSelect(hero) {
+    if (!heroSelect.roster.childElementCount) heroSelect.roster.append(...characters.map(heroCard));
+    heroSelect.form.elements.hero.value = hero.id;
+    showDetails(hero);
+    heroSelect.form.scrollTop = 0;
+    heroSelect.roster.querySelector(":checked").focus({ preventScroll: true });
+  }
+  function bindHeroSelect(startRun2, goBack) {
+    heroSelect.roster.addEventListener("change", () => showDetails(getCharacter(heroSelect.form.elements.hero.value)));
+    heroSelect.back.addEventListener("click", goBack);
+    heroSelect.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      startRun2(heroSelect.form.elements.hero.value);
+    });
+  }
+
+  // src/data/evolutions.js
+  var evolutionDefs = [
+    {
+      id: "inferno_salvo",
+      weaponId: "bullets",
+      passiveId: "might",
+      name: "Inferno Salvo",
+      desc: "Fire two extra shots as piercing phoenixes with +50% damage and +25% fire rate.",
+      multiply: { damage: 1.5, cooldown: 1 / 1.25 },
+      add: { amount: 2, pierce: 1, duration: 0.2, size: 1 }
+    },
+    {
+      id: "glacial_crown",
+      weaponId: "frost",
+      passiveId: "projectile_speed",
+      name: "Glacial Crown",
+      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
+      multiply: { damage: 1.6 },
+      add: { amount: 2, pierce: 3, slow: 1.1 }
+    },
+    {
+      id: "blade_tempest",
+      weaponId: "blades",
+      passiveId: "area",
+      name: "Blade Tempest",
+      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
+      multiply: { damage: 1.6 },
+      add: { amount: 2, speed: 0.6, size: 3, radius: 18 }
+    },
+    {
+      id: "star_aegis",
+      weaponId: "nova",
+      passiveId: "vitality",
+      name: "Star Aegis",
+      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
+      multiply: { damage: 1.6, cooldown: 0.8 },
+      add: { size: 25 }
+    },
+    {
+      id: "tempest_lattice",
+      weaponId: "chain",
+      passiveId: "cooldown",
+      name: "Tempest Lattice",
+      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
+      multiply: { damage: 1.6, cooldown: 0.8 },
+      add: { amount: 3, range: 60 }
+    },
+    {
+      id: "singularity",
+      weaponId: "vortex",
+      passiveId: "magnet",
+      name: "Singularity",
+      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
+      multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
+      add: { size: 40, duration: 1.2 }
+    }
+  ];
 
   // src/config/constants.js
   var zoomLevels = [1, 2, 4];
@@ -77,147 +486,265 @@
   var RELIC_SILVER_STAT_MULT = 1.25;
   var RELIC_GOLD_STAT_MULT = 1.5;
 
-  // src/core/dom.js
-  var canvas = document.getElementById("game");
-  var ctx = canvas.getContext("2d");
-  var hud = {
-    wave: document.getElementById("wave"),
-    time: document.getElementById("time"),
-    hp: document.getElementById("hp"),
-    level: document.getElementById("level"),
-    xp: document.getElementById("xp"),
-    combo: document.getElementById("combo"),
-    kills: document.getElementById("kills"),
-    metaBonus: document.getElementById("meta-bonus")
+  // src/data/upgrades.js
+  var passiveDefs = [
+    {
+      id: "magnet",
+      name: "Magnet Field",
+      max: 3,
+      desc: "Attract XP and increase pickup radius by 25%",
+      multiply: { pickup: 1.25 }
+    },
+    {
+      id: "might",
+      name: "Ember Sigil",
+      max: 5,
+      desc: "+10% weapon damage",
+      multiply: { damage: 1.1 }
+    },
+    {
+      id: "cooldown",
+      name: "Chronicle",
+      max: 5,
+      desc: "-8% weapon cooldowns",
+      multiply: { cooldown: 0.92 }
+    },
+    {
+      id: "vitality",
+      name: "Iron Ward",
+      max: 5,
+      desc: "+20% max HP and heal the increase",
+      multiply: { maxHp: 1.2 }
+    },
+    {
+      id: "projectile_speed",
+      name: "Kinetic Rune",
+      max: 5,
+      desc: "+12% projectile and orbit speed",
+      multiply: { speed: 1.12 }
+    },
+    {
+      id: "area",
+      name: "Astral Lens",
+      max: 5,
+      desc: "+10% size, orbit radius and chain range",
+      multiply: { area: 1.1 }
+    },
+    {
+      id: "move_speed",
+      name: "Windstep Boots",
+      max: 5,
+      desc: "+8% move speed",
+      multiply: { moveSpeed: 1.08 }
+    },
+    {
+      id: "recovery",
+      name: "Mending Charm",
+      max: 5,
+      desc: "+0.35 HP per second",
+      add: { recovery: 0.35 }
+    },
+    {
+      id: "amount",
+      name: "Echo Prism",
+      max: 2,
+      desc: "+1 projectile, orb, blade, chain target, mine or well per cast",
+      add: { amount: 1 }
+    },
+    {
+      id: "duration",
+      name: "Dusk Hourglass",
+      max: 4,
+      desc: "+15% projectile, mine, trail and well lifetime",
+      multiply: { duration: 1.15 }
+    },
+    {
+      id: "pierce",
+      name: "Phantom Lance",
+      max: 3,
+      desc: "Projectiles hit 1 more enemy",
+      add: { pierce: 1 }
+    },
+    {
+      id: "crit_chance",
+      name: "Hawkeye",
+      max: 5,
+      desc: "+6% critical hit chance",
+      add: { critChance: 0.06 }
+    },
+    {
+      id: "crit_damage",
+      name: "Blood Fang",
+      max: 4,
+      desc: "+2% critical chance and +0.4\xD7 critical damage",
+      add: { critChance: 0.02, critDamage: 0.4 }
+    },
+    {
+      id: "knockback",
+      name: "Siege Hammer",
+      max: 3,
+      desc: "+25% knockback from pulses, novas and mines",
+      multiply: { knockback: 1.25 }
+    },
+    {
+      id: "luck",
+      name: "Gilded Clover",
+      max: 4,
+      desc: "+20% health drop chance and silver or gold relic odds",
+      add: { luck: 0.2 }
+    },
+    {
+      id: "curse",
+      name: "Hollow Crown",
+      max: 4,
+      desc: "+10% enemy HP and spawn rate for +15% XP",
+      add: { curse: 0.1, xp: 0.15 }
+    }
+  ];
+  var upgradeDefs = [
+    ...weaponDefs.map(({ id, name, ranks }) => ({
+      id,
+      name,
+      kind: "weapon",
+      max: ranks.length + 1,
+      desc: (level) => level ? ranks[level - 1]?.desc : "Unlocks " + name
+    })),
+    ...passiveDefs.map(({ id, name, max, desc }) => ({
+      id,
+      name,
+      kind: "passive",
+      max,
+      desc: () => desc
+    }))
+  ];
+  var relicStatMultipliers = {
+    bronze: RELIC_BRONZE_STAT_MULT,
+    silver: RELIC_SILVER_STAT_MULT,
+    gold: RELIC_GOLD_STAT_MULT
   };
-  var loadout = {
-    panel: document.getElementById("loadout"),
-    weapons: document.getElementById("weapon-loadout"),
-    passives: document.getElementById("passive-loadout"),
-    weaponCount: document.getElementById("weapon-slot-count"),
-    passiveCount: document.getElementById("passive-slot-count")
-  };
-  var runNotice = document.getElementById("run-notice");
-  var levelup = document.getElementById("levelup");
-  var choicesEl = document.getElementById("choices");
-  var menuOverlay = document.getElementById("menu-overlay");
-  var menuPanels = {
-    title: document.getElementById("menu-title-panel"),
-    meta: document.getElementById("menu-meta-panel"),
-    controls: document.getElementById("menu-controls-panel")
-  };
-  var menuButtons = {
-    play: document.getElementById("menu-play"),
-    meta: document.getElementById("menu-meta"),
-    controls: document.getElementById("menu-controls")
-  };
-  var metaPanel = {
-    shards: document.getElementById("meta-shards"),
-    lifetime: document.getElementById("meta-lifetime"),
-    list: document.getElementById("meta-list"),
-    back: document.getElementById("meta-back"),
-    reset: document.getElementById("meta-reset")
-  };
-  var controlsBack = document.getElementById("controls-back");
-  var recipeList = document.getElementById("recipe-list");
-  var runSummary = {
-    overlay: document.getElementById("run-summary"),
-    result: document.getElementById("summary-result"),
-    wave: document.getElementById("summary-wave"),
-    time: document.getElementById("summary-time"),
-    level: document.getElementById("summary-level"),
-    kills: document.getElementById("summary-kills"),
-    evolutions: document.getElementById("summary-evolutions"),
-    shards: document.getElementById("summary-shards"),
-    total: document.getElementById("summary-total"),
-    play: document.getElementById("summary-play"),
-    meta: document.getElementById("summary-meta")
-  };
-  var zoomControls = {
-    out: document.getElementById("zoom-out"),
-    in: document.getElementById("zoom-in"),
-    label: document.getElementById("zoom-label")
-  };
+  function relic(name, value, label, bonus, flat = false) {
+    const amount = (rarity) => {
+      const scaled = value * (relicStatMultipliers[rarity] ?? 1);
+      return flat ? Math.round(scaled) : scaled;
+    };
+    return {
+      name,
+      desc: (rarity) => `+${+amount(rarity).toFixed(1)}${flat ? "" : "%"} ${label}`,
+      bonus: (rarity) => bonus(flat ? amount(rarity) : 1 + amount(rarity) / 100)
+    };
+  }
+  var statUpgrades = [
+    relic("Heavy Rounds", 25, "all weapon damage", (damage) => ({ multiply: { damage } })),
+    relic("Overclock", 20, "attack speed", (rate) => ({ multiply: { cooldown: 1 / rate } })),
+    relic("Sprint Boots", 15, "move speed", (moveSpeed) => ({ multiply: { moveSpeed } })),
+    relic("Iron Heart", 30, "max HP", (extraHp) => ({ add: { extraHp } }), true),
+    relic("Railcast", 20, "projectile and orbit speed", (speed) => ({ multiply: { speed } }))
+  ];
 
-  // src/core/assets.js
-  function image(path) {
-    const sprite = new Image();
-    sprite.src = "sprites/" + path;
-    return sprite;
+  // src/systems/combat/scaling.js
+  function applyBonus(stats, bonus, count = 1) {
+    for (const [key, value] of Object.entries(bonus.add || {})) stats[key] += value * count;
+    for (const [key, value] of Object.entries(bonus.multiply || {})) stats[key] *= value ** count;
   }
-  function spriteSet(folder, names) {
-    return Object.fromEntries(names.map((name) => [name, image(folder + name + ".png")]));
+  function globalModifiers(player2) {
+    const meta = player2.meta;
+    const mods = {
+      damage: meta.damage,
+      cooldown: 1 / meta.fireRate,
+      moveSpeed: meta.moveSpeed,
+      maxHp: meta.maxHp,
+      extraHp: 0,
+      pickup: 1,
+      recovery: 0,
+      xp: 1,
+      speed: 1,
+      area: 1,
+      duration: 1,
+      amount: 0,
+      pierce: 0,
+      knockback: 1,
+      critChance: 0,
+      critDamage: 2,
+      luck: 1,
+      curse: 1
+    };
+    applyBonus(mods, player2.character);
+    for (const passive of passiveDefs) {
+      const level = player2.upgrades[passive.id];
+      if (level) applyBonus(mods, passive, level);
+    }
+    for (const relic2 of statUpgrades) {
+      for (const rarity of Object.keys(relicStatMultipliers)) {
+        const count = player2.relics[relic2.name]?.[rarity];
+        if (count) applyBonus(mods, relic2.bonus(rarity), count);
+      }
+    }
+    mods.xp *= meta.xpGain;
+    return mods;
   }
-  var courtyard = image("scenes/world.webp");
-  var playerSprite = image("wizard.png");
-  var healthSprite = image("health.png");
-  var relicSprite = image("chest.png");
-  var bladeSprite = image("knife.png");
-  var guardianKeys = {
-    5: "rat_king",
-    10: "bat_queen",
-    15: "molten_beetle",
-    20: "lich_king"
-  };
-  var enemySheets = ["ironback_beetle", "hex_acolyte", ...Object.values(guardianKeys)];
-  var enemySpriteMap = {
-    rat_small: image("rat_gray.png"),
-    rat_big: image("rat_brown.png"),
-    ...spriteSet("", ["ash_bat", ...enemySheets])
-  };
-  var icons = spriteSet("icons/", [
-    "might",
-    "cooldown",
-    "vitality",
-    "area",
-    "mines",
-    "solar",
-    "bronze",
-    "silver",
-    "gold",
-    "crown",
-    "fast",
-    "tank",
-    "volatile",
-    "leech"
-  ]);
-  var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
-  var sheets = spriteSet("animation/", [
-    "wizard",
-    "rats",
-    "bat",
-    "fire",
-    "brazier",
-    ...enemySheets
-  ]);
-  var fx = spriteSet("fx/", [
-    "fire",
-    "frost",
-    "inferno",
-    "hex",
-    "gem",
-    "overflow",
-    "star",
-    "blood",
-    "pulse",
-    "nova",
-    "aegis",
-    "blast",
-    "vortex",
-    "singularity",
-    "lava",
-    "sigil",
-    "glacial",
-    "tempest_blade",
-    "tempest"
-  ]);
-  var music = new Audio("Glinting Gold.wav");
-  music.loop = true;
-  music.volume = 0.5;
+  function weaponStats(def, level, evolution, mods) {
+    const stats = { ...def.stats };
+    for (const rank of def.ranks.slice(0, level - 1)) applyBonus(stats, rank);
+    if (evolution) applyBonus(stats, evolution);
+    for (const key of ["damage", "speed", "duration", "knockback"]) {
+      if (key in stats) stats[key] *= mods[key];
+    }
+    for (const key of ["size", "radius", "range"]) {
+      if (key in stats) stats[key] *= mods.area;
+    }
+    if ("amount" in stats) stats.amount += mods.amount;
+    if ("pierce" in stats) stats.pierce += mods.pierce;
+    if ("maxActive" in stats && "amount" in stats) stats.maxActive += mods.amount;
+    stats.cooldown = Math.max(
+      def.minCooldown ?? 0.04,
+      stats.cooldown * Math.max(0.05, mods.cooldown)
+    );
+    stats.critChance = mods.critChance;
+    stats.critDamage = mods.critDamage;
+    return { ...stats, level, evolution: evolution?.id, name: evolution?.name || def.name };
+  }
+  function refreshStats(player2) {
+    const mods = globalModifiers(player2);
+    const weapons = {};
+    for (const def of weaponDefs) {
+      const level = player2.upgrades[def.id];
+      if (!level) continue;
+      const evolution = evolutionDefs.find((e) => e.weaponId === def.id && player2.evolutions[e.id]);
+      weapons[def.id] = weaponStats(def, level, evolution, mods);
+    }
+    player2.weapons = weapons;
+    player2.modifiers = mods;
+    const maxHp = Math.round(player2.character.health * mods.maxHp + mods.extraHp);
+    player2.hp = Math.min(maxHp, player2.hp + Math.max(0, maxHp - player2.maxHp));
+    player2.maxHp = maxHp;
+    player2.speed = Math.round(player2.character.speed * mods.moveSpeed);
+    player2.pickupRadius = Math.round(30 * mods.pickup);
+    player2.recovery = mods.recovery;
+    player2.xpGainMultiplier = mods.xp;
+  }
+  function initialBuild(characterId) {
+    const character = getCharacter(characterId);
+    return {
+      character,
+      upgrades: { [character.weapon]: 1 },
+      evolutions: {},
+      relics: {},
+      meta: { damage: 1, fireRate: 1, moveSpeed: 1, maxHp: 1, xpGain: 1 },
+      weapons: {},
+      modifiers: {},
+      bladeAngle: 0,
+      orbAngle: 0
+    };
+  }
+  function rollDamage(stats) {
+    const critical = stats.critChance > 0 && Math.random() < stats.critChance;
+    return stats.damage * (critical ? stats.critDamage : 1);
+  }
 
   // src/state/gameState.js
   var SCREEN_STATES = Object.freeze({
     TITLE: "title",
+    CHARACTERS: "characters",
     META: "meta",
     CONTROLS: "controls",
     RUNNING: "running",
@@ -277,81 +804,9 @@
     runDistance: 0,
     maxHp: 100,
     hp: 100,
-    damage: 18,
-    fireRate: 1.2,
-    bulletSpeed: 420,
-    xpGainMultiplier: 1,
-    mightMultiplier: 1,
-    cooldownMultiplier: 1,
-    recovery: 0,
-    xp: 0,
-    level: 1,
-    nextXp: 20,
-    pickupRadius: 30,
-    pulseCooldown: 4.5,
-    pulseRadius: 120,
-    pulseDamage: 28,
-    pulseKnockback: 320,
-    pulseUnlocked: false,
-    novaCooldown: 2.6,
-    novaRadius: 70,
-    novaDamage: 14,
-    novaKnockback: 220,
-    novaUnlocked: false,
-    bladeCount: 2,
-    bladeRadius: 34,
-    bladeSpeed: 2.4,
-    bladeDamage: 14,
-    bladeHitCooldown: 0.35,
-    bladeSize: 22,
-    bladeAngle: 0,
-    bladesUnlocked: false,
-    frostFireRate: 0.9,
-    frostDamage: 10,
-    frostSpeed: 360,
-    frostPierce: 2,
-    frostShots: 2,
-    frostUnlocked: false,
-    chainCooldown: 1.6,
-    chainDamage: 12,
-    chainRange: 120,
-    chainCount: 2,
-    chainUnlocked: false,
-    starfallCooldown: 3.4,
-    starfallCount: 8,
-    starfallDamage: 10,
-    starfallSpeed: 280,
-    starfallLife: 0.9,
-    starfallUnlocked: false,
-    mineCooldown: 5.5,
-    mineDamage: 22,
-    mineRadius: 54,
-    mineArmTime: 0.35,
-    mineMaxActive: 2,
-    mineLifetime: 8,
-    mineUnlocked: false,
-    trailSpawnInterval: 0.3,
-    trailPatchLife: 1.2,
-    trailRadius: 20,
-    trailDps: 14,
-    trailMaxPatches: 24,
-    trailUnlocked: false,
-    vortexCooldown: 7,
-    vortexDuration: 2.2,
-    vortexRadius: 120,
-    vortexPull: 260,
-    vortexDps: 9,
-    vortexUnlocked: false,
-    orbCount: 1,
-    orbRadius: 60,
-    orbSpeed: 1.2,
-    orbDamage: 8,
-    orbHitCooldown: 0.6,
-    orbAngle: 0,
-    orbUnlocked: false,
-    upgrades: {},
-    evolutions: {}
+    ...initialBuild()
   };
+  refreshStats(player);
   var entities = {
     bullets: [],
     enemies: [],
@@ -384,6 +839,273 @@
     chain: 0,
     relic: 0
   };
+
+  // src/systems/progression/build.js
+  var upgradesById = new Map(upgradeDefs.map((option) => [option.id, option]));
+  function getEvolutionParts(recipe) {
+    return {
+      weapon: upgradesById.get(recipe.weaponId),
+      passive: upgradesById.get(recipe.passiveId)
+    };
+  }
+  function isFusedPassive(id) {
+    return evolutionDefs.some((recipe) => recipe.passiveId === id && player.evolutions[recipe.id]);
+  }
+  function getOwnedUpgradeCount(kind) {
+    return upgradeDefs.filter(
+      (option) => option.kind === kind && player.upgrades[option.id] > 0 && !(kind === "passive" && isFusedPassive(option.id))
+    ).length;
+  }
+  function canOfferUpgradeBySlots(option) {
+    if ((player.upgrades[option.id] || 0) > 0) return true;
+    if (option.kind === "passive") {
+      return getOwnedUpgradeCount("passive") < MAX_PASSIVE_SLOTS;
+    }
+    return getOwnedUpgradeCount("weapon") < MAX_WEAPON_SLOTS;
+  }
+  function isWeaponEvolved(weaponId) {
+    return evolutionDefs.some(
+      (recipe) => recipe.weaponId === weaponId && player.evolutions[recipe.id]
+    );
+  }
+  function canEvolve(recipe) {
+    if (!recipe || player.evolutions[recipe.id]) return false;
+    const { weapon, passive } = getEvolutionParts(recipe);
+    if (!weapon || !passive) return false;
+    return player.upgrades[weapon.id] >= weapon.max && player.upgrades[passive.id] >= passive.max;
+  }
+  function getEligibleEvolutions() {
+    return evolutionDefs.filter(canEvolve);
+  }
+  function resetEvolvedWeaponTimer(weaponId) {
+    const timerKey = {
+      bullets: "shoot",
+      frost: "frost",
+      nova: "nova",
+      chain: "chain",
+      vortex: "vortex"
+    }[weaponId];
+    if (timerKey) timers[timerKey] = 0;
+  }
+  function activateEvolution(recipe) {
+    if (!canEvolve(recipe)) return false;
+    player.evolutions[recipe.id] = true;
+    refreshStats(player);
+    resetEvolvedWeaponTimer(recipe.weaponId);
+    state.evolutionCount += 1;
+    entities.pulses.push({
+      type: "evolution",
+      x: player.x,
+      y: player.y,
+      r: 0,
+      max: 96,
+      life: 0.8,
+      maxLife: 0.8
+    });
+    state.noticeText = `\u2605 ${recipe.name} evolved \u2022 Passive slot freed`;
+    state.noticeExpiresAt = state.elapsed + 3;
+    return true;
+  }
+
+  // src/systems/ui/stats.js
+  var number = (value) => +value.toFixed(2);
+  var percent = (value) => number(value * 100) + "%";
+  var change = (multiplier) => (multiplier > 1 ? "+" : "") + percent(multiplier - 1);
+  function statList(list, rows) {
+    list.replaceChildren();
+    for (const [label, value, icon] of rows) {
+      if (value === void 0) continue;
+      const row = document.createElement("div");
+      const term = document.createElement("dt");
+      const data = document.createElement("dd");
+      term.textContent = label;
+      if (icon) term.prepend(itemIcon(icon));
+      data.textContent = value;
+      row.append(term, data);
+      list.append(row);
+    }
+  }
+  function weaponCard(def, weapon) {
+    const card = document.createElement("article");
+    const title = document.createElement("h4");
+    const rank = document.createElement("span");
+    rank.textContent = weapon.evolution ? "\u2605 Evolved" : "Lv " + weapon.level + "/" + (def.ranks.length + 1);
+    title.append(itemIcon(weapon.evolution || def.id), weapon.name, rank);
+    const list = document.createElement("dl");
+    const stat2 = (value, suffix = "") => value === void 0 ? void 0 : number(value) + suffix;
+    statList(list, [
+      [def.continuous ? "DPS" : "Damage", number(weapon.damage)],
+      [def.orbital ? "Hit delay" : "Cooldown", stat2(weapon.cooldown, " s")],
+      [def.orbital ? "Max hits/s" : "Casts/s", number(1 / weapon.cooldown)],
+      [def.id === "chain" ? "Targets" : "Amount", weapon.amount],
+      ["Hit radius", stat2(weapon.size, " px")],
+      ["Orbit radius", stat2(weapon.radius, " px")],
+      ["Jump range", stat2(weapon.range, " px")],
+      ["Speed", stat2(weapon.speed, def.orbital ? " rad/s" : " px/s")],
+      ["Duration", stat2(weapon.duration, " s")],
+      ["Hits per shot", weapon.pierce],
+      ["Max active", weapon.maxActive],
+      ["Arm time", stat2(weapon.armTime, " s")],
+      ["Slow", stat2(weapon.slow, " s")],
+      ["Knockback", stat2(weapon.knockback)],
+      ["Pull", stat2(weapon.pull)]
+    ]);
+    card.append(title, list);
+    const recipe = evolutionDefs.find((entry) => entry.weaponId === def.id);
+    if (recipe) {
+      const { passive } = getEvolutionParts(recipe);
+      const progress = document.createElement("footer");
+      if (weapon.evolution) {
+        progress.append(itemIcon(passive.id), passive.name + " bonus retained");
+      } else {
+        progress.append(
+          itemIcon(passive.id),
+          `${passive.name} ${player.upgrades[passive.id] || 0}/${passive.max}`,
+          document.createElement("br"),
+          itemIcon(recipe.id),
+          "Evolves into " + recipe.name
+        );
+      }
+      card.append(progress);
+    }
+    return card;
+  }
+  function renderStats() {
+    const m = player.modifiers;
+    statsPanel.portrait.src = `sprites/portraits/${player.character.id}.webp`;
+    statsPanel.title.textContent = player.character.name + " \xB7 " + player.character.role;
+    statsPanel.context.textContent = `Paused  \xB7  Level ${player.level}  \xB7  Wave ${state.activeWave || 1}`;
+    statList(statsPanel.character, [
+      ["Health", Math.ceil(player.hp) + " / " + player.maxHp, "hp"],
+      ["Recovery", number(player.recovery) + " HP/s", "recovery"],
+      ["Move speed", player.speed + " px/s", "move_speed"],
+      ["Pickup radius", player.pickupRadius + " px", "magnet"],
+      ["Damage", change(m.damage), "might"],
+      ["Cooldown", change(m.cooldown), "cooldown"],
+      ["Amount", "+" + m.amount, "amount"],
+      ["Area", change(m.area), "area"],
+      ["Shot & orbit speed", change(m.speed), "projectile_speed"],
+      ["Duration", change(m.duration), "duration"],
+      ["Pierce", "+" + m.pierce, "pierce"],
+      ["Crit chance", percent(m.critChance), "crit_chance"],
+      ["Crit damage", number(m.critDamage) + "\xD7", "crit_damage"],
+      ["Knockback", change(m.knockback), "knockback"],
+      ["Luck", change(m.luck), "luck"],
+      ["Curse", change(m.curse), "curse"],
+      ["Base XP gain", change(m.xp), "xp"]
+    ]);
+    statsPanel.weapons.replaceChildren();
+    for (const def of weaponDefs) {
+      const weapon = player.weapons[def.id];
+      if (weapon) statsPanel.weapons.append(weaponCard(def, weapon));
+    }
+  }
+  function closeStats() {
+    if (!statsPanel.dialog.open) return;
+    statsPanel.dialog.close();
+    state.paused = false;
+  }
+  function openStats() {
+    if (!state.running || state.paused) return;
+    renderStats();
+    input.mouseActive = false;
+    input.up = input.down = input.left = input.right = false;
+    state.paused = true;
+    statsPanel.dialog.showModal();
+    statsPanel.dialog.scrollTop = 0;
+  }
+  function bindStatsPanel() {
+    statsPanel.open.addEventListener("click", openStats);
+    statsPanel.close.addEventListener("click", closeStats);
+    statsPanel.dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeStats();
+    });
+    window.addEventListener("keydown", (event) => {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key.toLowerCase() === "c") {
+        if (statsPanel.dialog.open) closeStats();
+        else openStats();
+      }
+    });
+  }
+
+  // src/core/assets.js
+  function image(path) {
+    const sprite = new Image();
+    sprite.src = "sprites/" + path;
+    return sprite;
+  }
+  function spriteSet(folder, names) {
+    return Object.fromEntries(names.map((name) => [name, image(folder + name + ".png")]));
+  }
+  var courtyard = image("scenes/world.webp");
+  var playerKeys = characters.map((hero) => hero.sprite);
+  var playerSprites = spriteSet("", playerKeys);
+  var healthSprite = image("health.png");
+  var relicSprite = image("chest.png");
+  var bladeSprite = image("knife.png");
+  var guardianKeys = {
+    5: "rat_king",
+    10: "bat_queen",
+    15: "molten_beetle",
+    20: "lich_king"
+  };
+  var enemySheets = ["ironback_beetle", "hex_acolyte", ...Object.values(guardianKeys)];
+  var enemySpriteMap = {
+    rat_small: image("rat_gray.png"),
+    rat_big: image("rat_brown.png"),
+    ...spriteSet("", ["ash_bat", ...enemySheets])
+  };
+  var icons = spriteSet("icons/", [
+    "might",
+    "cooldown",
+    "vitality",
+    "area",
+    "mines",
+    "solar",
+    "bronze",
+    "silver",
+    "gold",
+    "crown",
+    "fast",
+    "tank",
+    "volatile",
+    "leech"
+  ]);
+  var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
+  var sheets = spriteSet("animation/", [
+    ...playerKeys,
+    "rats",
+    "bat",
+    "fire",
+    "brazier",
+    ...enemySheets
+  ]);
+  var fx = spriteSet("fx/", [
+    "fire",
+    "frost",
+    "inferno",
+    "hex",
+    "gem",
+    "overflow",
+    "star",
+    "blood",
+    "pulse",
+    "nova",
+    "aegis",
+    "blast",
+    "vortex",
+    "singularity",
+    "lava",
+    "sigil",
+    "glacial",
+    "tempest_blade",
+    "tempest"
+  ]);
+  var music = new Audio("Glinting Gold.wav");
+  music.loop = true;
+  music.volume = 0.5;
 
   // src/core/utils.js
   function clamp(value, min, max) {
@@ -451,435 +1173,6 @@
     updateHudFn();
     requestAnimationFrame(loop);
   }
-
-  // src/data/evolutions.js
-  var evolutionDefs = [
-    {
-      id: "inferno_salvo",
-      weaponId: "bullets",
-      passiveId: "might",
-      name: "Inferno Salvo",
-      desc: "Fire three piercing phoenixes per shot with +50% damage and +25% fire rate.",
-      apply: () => {
-        player.damage *= 1.5;
-        player.fireRate *= 1.25;
-      }
-    },
-    {
-      id: "glacial_crown",
-      weaponId: "frost",
-      passiveId: "projectile_speed",
-      name: "Glacial Crown",
-      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
-      apply: () => {
-        player.frostDamage *= 1.6;
-        player.frostShots += 2;
-        player.frostPierce += 3;
-      }
-    },
-    {
-      id: "blade_tempest",
-      weaponId: "blades",
-      passiveId: "area",
-      name: "Blade Tempest",
-      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
-      apply: () => {
-        player.bladeDamage *= 1.6;
-        player.bladeCount += 2;
-        player.bladeSpeed += 0.6;
-        player.bladeSize += 6;
-        player.bladeRadius += 18;
-      }
-    },
-    {
-      id: "star_aegis",
-      weaponId: "nova",
-      passiveId: "vitality",
-      name: "Star Aegis",
-      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
-      apply: () => {
-        player.novaDamage *= 1.6;
-        player.novaRadius += 25;
-        player.novaCooldown *= 0.8;
-      }
-    },
-    {
-      id: "tempest_lattice",
-      weaponId: "chain",
-      passiveId: "cooldown",
-      name: "Tempest Lattice",
-      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
-      apply: () => {
-        player.chainDamage *= 1.6;
-        player.chainCount += 3;
-        player.chainRange += 60;
-        player.chainCooldown *= 0.8;
-      }
-    },
-    {
-      id: "singularity",
-      weaponId: "vortex",
-      passiveId: "magnet",
-      name: "Singularity",
-      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
-      apply: () => {
-        player.vortexDps *= 1.8;
-        player.vortexRadius += 40;
-        player.vortexDuration += 1.2;
-        player.vortexPull *= 1.35;
-        player.vortexCooldown *= 0.8;
-      }
-    }
-  ];
-
-  // src/data/upgrades.js
-  var relicStatMultipliers = {
-    bronze: RELIC_BRONZE_STAT_MULT,
-    silver: RELIC_SILVER_STAT_MULT,
-    gold: RELIC_GOLD_STAT_MULT
-  };
-  function getRelicStatMultiplier(rarity = "bronze") {
-    return relicStatMultipliers[rarity] || relicStatMultipliers.bronze;
-  }
-  function formatPercent(value) {
-    return Number.isInteger(value) ? value : +value.toFixed(1);
-  }
-  var upgradeDefs = [
-    {
-      id: "pulse",
-      kind: "weapon",
-      max: 3,
-      name: "Lightning Pulse",
-      desc: (lvl) => lvl === 0 ? "Unlocks lightning pulse" : lvl === 1 ? "-15% cooldown" : "+30 radius, +8 damage",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.pulseUnlocked = true;
-        if (lvl === 2)
-          player.pulseCooldown = +(player.pulseCooldown * 0.85).toFixed(2);
-        if (lvl === 3) {
-          player.pulseRadius += 30;
-          player.pulseDamage += 8;
-        }
-      }
-    },
-    {
-      id: "blades",
-      kind: "weapon",
-      max: 4,
-      name: "Orbiting Blades",
-      desc: (lvl) => lvl === 0 ? "Unlocks orbiting blades" : lvl === 1 ? "+1 blade" : lvl === 2 ? "+1 blade, +6 damage" : "+0.4 orbit speed",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) {
-          player.bladesUnlocked = true;
-          player.bladeCount = 2;
-        } else if (lvl === 2) {
-          player.bladeCount += 1;
-        } else if (lvl === 3) {
-          player.bladeCount += 1;
-          player.bladeDamage += 6;
-        } else if (lvl === 4) {
-          player.bladeSpeed += 0.4;
-        }
-      }
-    },
-    {
-      id: "frost",
-      kind: "weapon",
-      max: 5,
-      name: "Frost Shards",
-      desc: (lvl) => lvl === 0 ? "Unlocks frost shards" : lvl === 1 ? "+1 shard per burst" : lvl === 2 ? "+2 damage" : lvl === 3 ? "+1 pierce" : "+0.3 fire rate",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.frostUnlocked = true;
-        if (lvl === 2) player.frostShots += 1;
-        if (lvl === 3) player.frostDamage += 2;
-        if (lvl === 4) player.frostPierce += 1;
-        if (lvl === 5) player.frostFireRate = +(player.frostFireRate + 0.3).toFixed(2);
-      }
-    },
-    {
-      id: "nova",
-      kind: "weapon",
-      max: 4,
-      name: "Arcane Nova",
-      desc: (lvl) => lvl === 0 ? "Unlocks arcane nova" : lvl === 1 ? "-15% cooldown" : lvl === 2 ? "+15 radius" : "+6 damage",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.novaUnlocked = true;
-        if (lvl === 2)
-          player.novaCooldown = +(player.novaCooldown * 0.85).toFixed(2);
-        if (lvl === 3) player.novaRadius += 15;
-        if (lvl === 4) player.novaDamage += 6;
-      }
-    },
-    {
-      id: "chain",
-      kind: "weapon",
-      max: 4,
-      name: "Chain Lightning",
-      desc: (lvl) => lvl === 0 ? "Unlocks chain lightning" : lvl === 1 ? "+1 chain" : lvl === 2 ? "+4 damage" : "+25 range",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.chainUnlocked = true;
-        if (lvl === 2) player.chainCount += 1;
-        if (lvl === 3) player.chainDamage += 4;
-        if (lvl === 4) player.chainRange += 25;
-      }
-    },
-    {
-      id: "starfall",
-      kind: "weapon",
-      max: 4,
-      name: "Starfall Barrage",
-      desc: (lvl) => lvl === 0 ? "Unlocks starfall barrage" : lvl === 1 ? "+2 projectiles per burst" : lvl === 2 ? "+4 damage" : "-20% cooldown",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.starfallUnlocked = true;
-        if (lvl === 2) player.starfallCount += 2;
-        if (lvl === 3) player.starfallDamage += 4;
-        if (lvl === 4) {
-          player.starfallCooldown = +(player.starfallCooldown * 0.8).toFixed(2);
-        }
-      }
-    },
-    {
-      id: "mines",
-      kind: "weapon",
-      max: 5,
-      name: "Arc Mines",
-      desc: (lvl) => lvl === 0 ? "Unlocks arc mines" : lvl === 1 ? "-20% cooldown" : lvl === 2 ? "+14 explosion damage" : lvl === 3 ? "+18 blast radius" : "+1 max active mine",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.mineUnlocked = true;
-        if (lvl === 2) player.mineCooldown = +(player.mineCooldown * 0.8).toFixed(2);
-        if (lvl === 3) player.mineDamage += 14;
-        if (lvl === 4) player.mineRadius += 18;
-        if (lvl === 5) player.mineMaxActive += 1;
-      }
-    },
-    {
-      id: "trail",
-      kind: "weapon",
-      max: 5,
-      name: "Molten Trail",
-      desc: (lvl) => lvl === 0 ? "Unlocks molten trail" : lvl === 1 ? "-25% patch spawn interval" : lvl === 2 ? "+6 DPS" : lvl === 3 ? "+0.6s patch life" : "+8 patch radius",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.trailUnlocked = true;
-        if (lvl === 2) {
-          player.trailSpawnInterval = +(player.trailSpawnInterval * 0.75).toFixed(3);
-        }
-        if (lvl === 3) player.trailDps += 6;
-        if (lvl === 4) player.trailPatchLife = +(player.trailPatchLife + 0.6).toFixed(2);
-        if (lvl === 5) player.trailRadius += 8;
-      }
-    },
-    {
-      id: "vortex",
-      kind: "weapon",
-      max: 5,
-      name: "Gravity Well",
-      desc: (lvl) => lvl === 0 ? "Unlocks gravity well" : lvl === 1 ? "+0.8s duration" : lvl === 2 ? "-18% cooldown" : lvl === 3 ? "+35 radius" : "+6 DPS",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.vortexUnlocked = true;
-        if (lvl === 2) player.vortexDuration = +(player.vortexDuration + 0.8).toFixed(2);
-        if (lvl === 3) player.vortexCooldown = +(player.vortexCooldown * 0.82).toFixed(2);
-        if (lvl === 4) player.vortexRadius += 35;
-        if (lvl === 5) player.vortexDps += 6;
-      }
-    },
-    {
-      id: "solar",
-      kind: "weapon",
-      max: 4,
-      name: "Solar Orbs",
-      desc: (lvl) => lvl === 0 ? "Unlocks solar orbs" : lvl === 1 ? "+1 orb" : lvl === 2 ? "+2 damage" : "+0.4 orbit speed",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) player.orbUnlocked = true;
-        if (lvl === 2) player.orbCount += 1;
-        if (lvl === 3) player.orbDamage += 2;
-        if (lvl === 4) player.orbSpeed += 0.4;
-      }
-    },
-    {
-      id: "bullets",
-      kind: "weapon",
-      max: 5,
-      name: "Firebolts",
-      desc: (lvl) => lvl === 0 ? "Unlocks firebolts (starter)" : lvl === 1 ? "+6 damage" : lvl === 2 ? "+0.4 fire rate" : lvl === 3 ? "+8 damage" : "+80 bullet speed",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl === 1) return;
-        if (lvl === 2) player.damage += 6;
-        if (lvl === 3) player.fireRate = +(player.fireRate + 0.4).toFixed(2);
-        if (lvl === 4) player.damage += 8;
-        if (lvl === 5) player.bulletSpeed += 80;
-      }
-    },
-    {
-      id: "magnet",
-      kind: "passive",
-      max: 3,
-      name: "Magnet Field",
-      desc: (lvl) => lvl === 0 ? "Unlocks orb magnetism" : "+25% pickup radius",
-      canShow: () => true,
-      apply: (lvl) => {
-        if (lvl >= 1) player.pickupRadius = Math.round(player.pickupRadius * 1.25);
-      }
-    },
-    {
-      id: "might",
-      kind: "passive",
-      max: 5,
-      name: "Ember Sigil",
-      desc: () => "Next rank: +10% weapon damage",
-      canShow: () => true,
-      apply: () => {
-        player.mightMultiplier = +(player.mightMultiplier * 1.1).toFixed(4);
-      }
-    },
-    {
-      id: "cooldown",
-      kind: "passive",
-      max: 5,
-      name: "Chronicle",
-      desc: () => "Next rank: -8% weapon cooldowns",
-      canShow: () => true,
-      apply: () => {
-        player.cooldownMultiplier = +(player.cooldownMultiplier * 0.92).toFixed(4);
-      }
-    },
-    {
-      id: "vitality",
-      kind: "passive",
-      max: 5,
-      name: "Iron Ward",
-      desc: () => "Next rank: +20% max HP and heal the increase",
-      canShow: () => true,
-      apply: () => {
-        const previousMaxHp = player.maxHp;
-        player.maxHp = Math.round(player.maxHp * 1.2);
-        player.hp = Math.min(player.maxHp, player.hp + player.maxHp - previousMaxHp);
-      }
-    },
-    {
-      id: "projectile_speed",
-      kind: "passive",
-      max: 5,
-      name: "Kinetic Rune",
-      desc: () => "Next rank: +12% projectile speed",
-      canShow: () => true,
-      apply: () => {
-        player.bulletSpeed = Math.round(player.bulletSpeed * 1.12);
-        player.frostSpeed = Math.round(player.frostSpeed * 1.12);
-        player.starfallSpeed = Math.round(player.starfallSpeed * 1.12);
-      }
-    },
-    {
-      id: "area",
-      kind: "passive",
-      max: 5,
-      name: "Astral Lens",
-      desc: () => "Next rank: +10% effect area",
-      canShow: () => true,
-      apply: () => {
-        player.pulseRadius *= 1.1;
-        player.novaRadius *= 1.1;
-        player.bladeRadius *= 1.1;
-        player.bladeSize *= 1.1;
-        player.mineRadius *= 1.1;
-        player.trailRadius *= 1.1;
-        player.vortexRadius *= 1.1;
-        player.orbRadius *= 1.1;
-      }
-    },
-    {
-      id: "move_speed",
-      kind: "passive",
-      max: 5,
-      name: "Windstep Boots",
-      desc: () => "Next rank: +8% move speed",
-      canShow: () => true,
-      apply: () => {
-        player.speed = Math.round(player.speed * 1.08);
-      }
-    },
-    {
-      id: "recovery",
-      kind: "passive",
-      max: 5,
-      name: "Mending Charm",
-      desc: () => "Next rank: +0.35 HP recovery per second",
-      canShow: () => true,
-      apply: () => {
-        player.recovery += 0.35;
-      }
-    }
-  ];
-  var statUpgrades = [
-    {
-      name: "Heavy Rounds",
-      desc: (rarity = "bronze") => {
-        const percent = formatPercent(25 * getRelicStatMultiplier(rarity));
-        return `+${percent}% all weapon damage`;
-      },
-      apply: (rarity = "bronze") => {
-        const mult = getRelicStatMultiplier(rarity);
-        player.mightMultiplier = +(player.mightMultiplier * (1 + 0.25 * mult)).toFixed(4);
-      }
-    },
-    {
-      name: "Overclock",
-      desc: (rarity = "bronze") => {
-        const percent = formatPercent(20 * getRelicStatMultiplier(rarity));
-        return `+${percent}% attack speed`;
-      },
-      apply: (rarity = "bronze") => {
-        const mult = getRelicStatMultiplier(rarity);
-        player.cooldownMultiplier = +(player.cooldownMultiplier / (1 + 0.2 * mult)).toFixed(4);
-      }
-    },
-    {
-      name: "Sprint Boots",
-      desc: (rarity = "bronze") => {
-        const percent = formatPercent(15 * getRelicStatMultiplier(rarity));
-        return `+${percent}% move speed`;
-      },
-      apply: (rarity = "bronze") => {
-        const mult = getRelicStatMultiplier(rarity);
-        player.speed = Math.round(player.speed * (1 + 0.15 * mult));
-      }
-    },
-    {
-      name: "Iron Heart",
-      desc: (rarity = "bronze") => {
-        const bonus = Math.round(30 * getRelicStatMultiplier(rarity));
-        return `+${bonus} max HP`;
-      },
-      apply: (rarity = "bronze") => {
-        const bonus = Math.round(30 * getRelicStatMultiplier(rarity));
-        player.maxHp += bonus;
-        player.hp = Math.min(player.hp + bonus, player.maxHp);
-      }
-    },
-    {
-      name: "Railcast",
-      desc: (rarity = "bronze") => {
-        const percent = formatPercent(20 * getRelicStatMultiplier(rarity));
-        return `+${percent}% projectile speed`;
-      },
-      apply: (rarity = "bronze") => {
-        const mult = getRelicStatMultiplier(rarity);
-        const speedMultiplier = 1 + 0.2 * mult;
-        player.bulletSpeed = Math.round(player.bulletSpeed * speedMultiplier);
-        player.frostSpeed = Math.round(player.frostSpeed * speedMultiplier);
-        player.starfallSpeed = Math.round(player.starfallSpeed * speedMultiplier);
-      }
-    }
-  ];
 
   // src/data/waves.js
   function enemyMix(entries) {
@@ -1113,8 +1406,8 @@
     const current = getUpgradeLevel(option.id);
     if (!canApplyUpgrade(option)) return;
     const next = current + 1;
-    option.apply(next);
     player.upgrades[option.id] = next;
+    refreshStats(player);
   }
 
   // src/data/enemyArchetypes.js
@@ -1253,7 +1546,7 @@
   }
   function rollRelicRarity() {
     const total = RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE + RELIC_BRONZE_CHANCE;
-    const roll = Math.random() * total;
+    const roll = Math.random() * total / player.modifiers.luck;
     if (roll < RELIC_GOLD_CHANCE) return "gold";
     if (roll < RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE) return "silver";
     return "bronze";
@@ -1330,7 +1623,7 @@
     const baseHp = tier === 2 ? 70 : 40;
     const baseSpeed = tier === 2 ? 70 : 90;
     let hp = Math.round(
-      (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1)
+      (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1) * player.modifiers.curse
     );
     let speed = (baseSpeed + wave * 4) * archetype.speedMultiplier * (options.speedMultiplier ?? 1);
     let r = (tier === 2 ? 16 : 12) + archetype.radiusDelta;
@@ -1396,7 +1689,7 @@
   }
   function spawnMiniBoss(wave) {
     const { x, y } = getEdgeSpawnPoint(140);
-    const hp = Math.round(BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE);
+    const hp = Math.round((BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE) * player.modifiers.curse);
     const speed = BOSS_SPEED_BASE + wave * BOSS_SPEED_WAVE_SCALE;
     entities.enemies.push({
       x,
@@ -1481,6 +1774,8 @@
       evolutions: { ...player.evolutions },
       evolutionCount: state.evolutionCount,
       player: {
+        character: player.character.id,
+        speed: player.speed,
         x: +player.x.toFixed(1),
         y: +player.y.toFixed(1),
         hp: +player.hp.toFixed(1),
@@ -1496,9 +1791,9 @@
         bosses: entities.enemies.filter((enemy) => enemy.isBoss).length,
         orbs: entities.orbs.length,
         relics: entities.relics.length,
-        bossCaches: entities.relics.filter((relic) => relic.source === "boss").length,
+        bossCaches: entities.relics.filter((relic2) => relic2.source === "boss").length,
         evolutionCaches: entities.relics.filter(
-          (relic) => relic.source === "boss" && relic.canEvolve
+          (relic2) => relic2.source === "boss" && relic2.canEvolve
         ).length,
         stageItems: entities.stageItems.length,
         bullets: entities.bullets.length
@@ -1528,6 +1823,7 @@
       start: startRun2,
       snapshot,
       grantUpgrade,
+      stats: () => structuredClone({ weapons: player.weapons, modifiers: player.modifiers }),
       readyEvolution,
       dropBossChest({ rarity = "silver", canEvolve: canEvolve2 = true } = {}) {
         addRelicAt(player.x, player.y, rarity, "boss", canEvolve2);
@@ -1591,7 +1887,7 @@
           entities.bullets.length = 0;
           player.maxHp = Math.max(player.maxHp, 1e4);
           player.hp = player.maxHp;
-          player.damage = 0;
+          for (const weapon of Object.values(player.weapons)) weapon.damage = 0;
           state.elapsed = 0;
           state.waveDuration = STAGE_DURATION;
           state.activeWave = getWaveNumber(state.elapsed, state.waveDuration);
@@ -1649,159 +1945,22 @@
     document.body.appendChild(panel);
   }
 
-  // src/systems/progression/build.js
-  var upgradesById = new Map(upgradeDefs.map((option) => [option.id, option]));
-  function getEvolutionParts(recipe) {
-    return {
-      weapon: upgradesById.get(recipe.weaponId),
-      passive: upgradesById.get(recipe.passiveId)
-    };
-  }
-  function isFusedPassive(id) {
-    return evolutionDefs.some((recipe) => recipe.passiveId === id && player.evolutions[recipe.id]);
-  }
-  function getOwnedUpgradeCount(kind) {
-    return upgradeDefs.filter(
-      (option) => option.kind === kind && player.upgrades[option.id] > 0 && !(kind === "passive" && isFusedPassive(option.id))
-    ).length;
-  }
-  function canOfferUpgradeBySlots(option) {
-    if ((player.upgrades[option.id] || 0) > 0) return true;
-    if (option.kind === "passive") {
-      return getOwnedUpgradeCount("passive") < MAX_PASSIVE_SLOTS;
-    }
-    return getOwnedUpgradeCount("weapon") < MAX_WEAPON_SLOTS;
-  }
-  function isWeaponEvolved(weaponId) {
-    return evolutionDefs.some(
-      (recipe) => recipe.weaponId === weaponId && player.evolutions[recipe.id]
-    );
-  }
-  function canEvolve(recipe) {
-    if (!recipe || player.evolutions[recipe.id]) return false;
-    const { weapon, passive } = getEvolutionParts(recipe);
-    if (!weapon || !passive) return false;
-    return player.upgrades[weapon.id] >= weapon.max && player.upgrades[passive.id] >= passive.max;
-  }
-  function getEligibleEvolutions() {
-    return evolutionDefs.filter(canEvolve);
-  }
-  function resetEvolvedWeaponTimer(weaponId) {
-    const timerKey = {
-      bullets: "shoot",
-      frost: "frost",
-      nova: "nova",
-      chain: "chain",
-      vortex: "vortex"
-    }[weaponId];
-    if (timerKey) timers[timerKey] = 0;
-  }
-  function activateEvolution(recipe) {
-    if (!canEvolve(recipe)) return false;
-    player.evolutions[recipe.id] = true;
-    recipe.apply();
-    resetEvolvedWeaponTimer(recipe.weaponId);
-    state.evolutionCount += 1;
-    entities.pulses.push({
-      type: "evolution",
-      x: player.x,
-      y: player.y,
-      r: 0,
-      max: 96,
-      life: 0.8,
-      maxLife: 0.8
-    });
-    state.noticeText = `\u2605 ${recipe.name} evolved \u2022 Passive slot freed`;
-    state.noticeExpiresAt = state.elapsed + 3;
-    return true;
-  }
-
   // src/state/reset.js
-  function resetGame() {
+  function resetGame(characterId) {
+    input.up = input.down = input.left = input.right = input.mouseActive = false;
     zoomState.index = 1;
     applyZoom();
     player.x = WORLD_WIDTH / 2;
     player.y = WORLD_HEIGHT / 2;
-    player.maxHp = 100;
-    player.hp = player.maxHp;
     player.xp = 0;
     player.level = 1;
     player.nextXp = 20;
-    player.speed = 180;
     player.isMoving = false;
     player.facingLeft = false;
     player.runDistance = 0;
-    player.damage = 18;
-    player.fireRate = 1.2;
-    player.bulletSpeed = 420;
-    player.xpGainMultiplier = 1;
-    player.mightMultiplier = 1;
-    player.cooldownMultiplier = 1;
-    player.recovery = 0;
-    player.pickupRadius = 30;
-    player.pulseCooldown = 4.5;
-    player.pulseRadius = 120;
-    player.pulseDamage = 28;
-    player.pulseKnockback = 320;
-    player.pulseUnlocked = false;
-    player.novaCooldown = 2.6;
-    player.novaRadius = 70;
-    player.novaDamage = 14;
-    player.novaKnockback = 220;
-    player.novaUnlocked = false;
-    player.bladesUnlocked = false;
-    player.bladeCount = 2;
-    player.bladeRadius = 34;
-    player.bladeSpeed = 2.4;
-    player.bladeDamage = 14;
-    player.bladeHitCooldown = 0.35;
-    player.bladeSize = 22;
-    player.bladeAngle = 0;
-    player.frostFireRate = 0.9;
-    player.frostDamage = 10;
-    player.frostSpeed = 360;
-    player.frostPierce = 2;
-    player.frostShots = 2;
-    player.frostUnlocked = false;
-    player.chainCooldown = 1.6;
-    player.chainDamage = 12;
-    player.chainRange = 120;
-    player.chainCount = 2;
-    player.chainUnlocked = false;
-    player.starfallCooldown = 3.4;
-    player.starfallCount = 8;
-    player.starfallDamage = 10;
-    player.starfallSpeed = 280;
-    player.starfallLife = 0.9;
-    player.starfallUnlocked = false;
-    player.mineCooldown = 5.5;
-    player.mineDamage = 22;
-    player.mineRadius = 54;
-    player.mineArmTime = 0.35;
-    player.mineMaxActive = 2;
-    player.mineLifetime = 8;
-    player.mineUnlocked = false;
-    player.trailSpawnInterval = 0.3;
-    player.trailPatchLife = 1.2;
-    player.trailRadius = 20;
-    player.trailDps = 14;
-    player.trailMaxPatches = 24;
-    player.trailUnlocked = false;
-    player.vortexCooldown = 7;
-    player.vortexDuration = 2.2;
-    player.vortexRadius = 120;
-    player.vortexPull = 260;
-    player.vortexDps = 9;
-    player.vortexUnlocked = false;
-    player.orbCount = 1;
-    player.orbRadius = 60;
-    player.orbSpeed = 1.2;
-    player.orbDamage = 8;
-    player.orbHitCooldown = 0.6;
-    player.orbAngle = 0;
-    player.orbUnlocked = false;
-    player.upgrades = { bullets: 1 };
-    player.evolutions = {};
+    Object.assign(player, initialBuild(characterId));
+    refreshStats(player);
+    player.hp = player.maxHp;
     entities.bullets.length = 0;
     entities.enemies.length = 0;
     entities.enemyProjectiles.length = 0;
@@ -1994,7 +2153,10 @@
       btn.innerHTML = `<strong>${option.name}</strong><span>${description}</span>`;
       btn.prepend(itemIcon(option.name));
       btn.addEventListener("click", () => {
-        option.apply(rarity);
+        const ranks = player.relics[option.name] || {};
+        ranks[rarity] = (ranks[rarity] || 0) + 1;
+        player.relics[option.name] = ranks;
+        refreshStats(player);
         if (state.pendingStatUps > 0) {
           openStatUpgradeFromQueue();
         } else if (state.pendingLevels > 0) {
@@ -2048,7 +2210,7 @@
     levelup.querySelector(".title").textContent = "Level Up";
     choicesEl.innerHTML = "";
     const available = upgradeDefs.filter(
-      (option) => canApplyUpgrade(option) && canOfferUpgradeBySlots(option) && !(option.kind === "weapon" && isWeaponEvolved(option.id)) && option.canShow()
+      (option) => canApplyUpgrade(option) && canOfferUpgradeBySlots(option) && !(option.kind === "weapon" && isWeaponEvolved(option.id))
     );
     const evolutions = getEligibleEvolutions().slice(0, 3);
     if (available.length === 0 && evolutions.length === 0) {
@@ -2286,14 +2448,14 @@
       xpGain: calcNodeMultiplier(metaNodes[4], ranks.xp_gain)
     };
   }
-  function formatPercent2(multiplier) {
+  function formatPercent(multiplier) {
     const pct = (multiplier - 1) * 100;
     const rounded = Math.round(pct * 10) / 10;
     return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
   }
   function buildMetaBonusText(metaRanks) {
     const mult = getMetaMultipliers(metaRanks);
-    return `Perm: HP +${formatPercent2(mult.maxHp)}% SPD +${formatPercent2(mult.moveSpeed)}% DMG +${formatPercent2(mult.damage)}% ROF +${formatPercent2(mult.fireRate)}% XP +${formatPercent2(mult.xpGain)}%`;
+    return `Perm: HP +${formatPercent(mult.maxHp)}% SPD +${formatPercent(mult.moveSpeed)}% DMG +${formatPercent(mult.damage)}% ROF +${formatPercent(mult.fireRate)}% XP +${formatPercent(mult.xpGain)}%`;
   }
   function describeMetaNode(node, rank) {
     const nextRank = Math.min(META_RANK_CAP, rank + 1);
@@ -2304,12 +2466,9 @@
   }
   function applyMetaBonuses(metaRanks) {
     const mult = getMetaMultipliers(metaRanks);
-    player.maxHp = Math.max(1, Math.round(player.maxHp * mult.maxHp));
+    player.meta = mult;
+    refreshStats(player);
     player.hp = player.maxHp;
-    player.speed = Math.max(1, Math.round(player.speed * mult.moveSpeed));
-    player.mightMultiplier *= mult.damage;
-    player.cooldownMultiplier /= mult.fireRate;
-    player.xpGainMultiplier = mult.xpGain;
     return mult;
   }
   function computeShardReward(elapsedSeconds, wave, victory = false, bonusShards = 0) {
@@ -2452,12 +2611,21 @@
     };
   }
 
-  // src/systems/combat/scaling.js
-  function scaledDamage(baseDamage) {
-    return baseDamage * Math.max(0, player.mightMultiplier || 1);
-  }
-  function scaledCooldown(baseCooldown) {
-    return Math.max(0.04, baseCooldown * Math.max(0.05, player.cooldownMultiplier || 1));
+  // src/systems/combat/damage.js
+  function attackDamage(weapon, target) {
+    const damage = rollDamage(weapon);
+    if (damage > weapon.damage && entities.particles.length < 600) {
+      entities.particles.push({
+        x: target.x,
+        y: target.y - (target.r || 0),
+        vx: 0,
+        vy: -54,
+        r: 13,
+        life: 0.36,
+        color: "spark"
+      });
+    }
+    return damage;
   }
 
   // src/systems/combat/projectiles.js
@@ -2468,86 +2636,30 @@
     height: WORLD_HEIGHT
   });
   var bulletHitCandidates = [];
-  function shoot(dt) {
-    timers.shoot -= dt;
-    if (timers.shoot > 0) return;
-    const target = nearestEnemy();
-    if (!target) return;
-    const dx = target.x - player.x;
-    const dy = target.y - player.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const baseAngle = Math.atan2(dy, dx);
-    const evolved = Boolean(player.evolutions.inferno_salvo);
-    const shotCount = evolved ? 3 : 1;
-    const spread = evolved ? 0.13 : 0;
-    for (let i = 0; i < shotCount; i += 1) {
-      const angle = baseAngle + (i - (shotCount - 1) / 2) * spread;
+  function fireProjectiles(dt, weapon, timer, type, radial = false) {
+    timers[timer] -= dt;
+    if (timers[timer] > 0) return;
+    const target = radial ? null : nearestEnemy();
+    if (!radial && !target) return;
+    const angle = radial ? Math.random() * Math.PI * 2 : Math.atan2(target.y - player.y, target.x - player.x);
+    const spread = radial ? Math.PI * 2 / weapon.amount : weapon.spread;
+    const start = radial ? angle : angle - (weapon.amount - 1) * spread / 2;
+    for (let i = 0; i < weapon.amount; i += 1) {
+      const direction = start + i * spread;
       entities.bullets.push({
         x: player.x,
         y: player.y,
-        vx: Math.cos(angle) * player.bulletSpeed,
-        vy: Math.sin(angle) * player.bulletSpeed,
-        r: evolved ? 5 : 4,
-        damage: scaledDamage(player.damage),
-        life: evolved ? 1.7 : 1.5,
-        type: evolved ? "inferno" : "fire",
-        pierce: evolved ? 2 : 1,
+        vx: Math.cos(direction) * weapon.speed,
+        vy: Math.sin(direction) * weapon.speed,
+        r: weapon.size,
+        life: weapon.duration,
+        type,
+        weapon,
+        pierce: weapon.pierce,
         hitTargets: []
       });
     }
-    timers.shoot = scaledCooldown(1 / player.fireRate);
-  }
-  function fireFrostShards(dt) {
-    timers.frost -= dt;
-    if (timers.frost > 0) return;
-    const target = nearestEnemy();
-    if (!target) return;
-    const dx = target.x - player.x;
-    const dy = target.y - player.y;
-    const baseAngle = Math.atan2(dy, dx);
-    const spread = 0.18;
-    const evolved = Boolean(player.evolutions.glacial_crown);
-    const count = Math.max(1, player.frostShots);
-    const start = -((count - 1) * spread) / 2;
-    for (let i = 0; i < count; i += 1) {
-      const angle = baseAngle + start + i * spread;
-      entities.bullets.push({
-        x: player.x,
-        y: player.y,
-        vx: Math.cos(angle) * player.frostSpeed,
-        vy: Math.sin(angle) * player.frostSpeed,
-        r: 4,
-        damage: scaledDamage(player.frostDamage),
-        life: 1.4,
-        type: evolved ? "glacial" : "frost",
-        pierce: player.frostPierce,
-        hitTargets: []
-      });
-    }
-    timers.frost = scaledCooldown(1 / player.frostFireRate);
-  }
-  function fireStarfall(dt) {
-    timers.starfall -= dt;
-    if (timers.starfall > 0) return;
-    const count = Math.max(1, Math.round(player.starfallCount));
-    const step = Math.PI * 2 / count;
-    const baseAngle = Math.random() * Math.PI * 2;
-    for (let i = 0; i < count; i += 1) {
-      const angle = baseAngle + step * i;
-      entities.bullets.push({
-        x: player.x,
-        y: player.y,
-        vx: Math.cos(angle) * player.starfallSpeed,
-        vy: Math.sin(angle) * player.starfallSpeed,
-        r: 4,
-        damage: scaledDamage(player.starfallDamage),
-        life: player.starfallLife,
-        type: "starfall",
-        pierce: 1,
-        hitTargets: []
-      });
-    }
-    timers.starfall = scaledCooldown(player.starfallCooldown);
+    timers[timer] = weapon.cooldown;
   }
   function updateBullets(dt) {
     enemyHitQuadtree.clear();
@@ -2586,7 +2698,7 @@
         const dx = enemy.x - bullet.x;
         const dy = enemy.y - bullet.y;
         if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
-          enemy.hp -= bullet.damage;
+          enemy.hp -= attackDamage(bullet.weapon, enemy);
           if (evolved) {
             entities.pulses.push({
               type: bullet.type,
@@ -2598,11 +2710,8 @@
               maxLife: 0.24
             });
           }
-          if (bullet.type === "frost" || bullet.type === "glacial") {
-            enemy.shockTimer = Math.max(
-              enemy.shockTimer,
-              bullet.type === "glacial" ? 2.2 : 1.1
-            );
+          if (bullet.weapon.slow) {
+            enemy.shockTimer = Math.max(enemy.shockTimer, bullet.weapon.slow);
           }
           if (bullet.hitTargets) bullet.hitTargets.push(enemy);
           bullet.pierce = Math.max(0, (bullet.pierce || 1) - 1);
@@ -2617,12 +2726,12 @@
   }
 
   // src/systems/combat/abilities.js
-  function pulseShockwave() {
+  function pulseShockwave(weapon) {
     entities.pulses.push({
       x: player.x,
       y: player.y,
       r: 0,
-      max: player.pulseRadius,
+      max: weapon.size,
       life: 0.45,
       maxLife: 0.45,
       type: "pulse"
@@ -2631,23 +2740,23 @@
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
       const dist = Math.hypot(dx, dy) || 1;
-      if (dist <= player.pulseRadius) {
-        enemy.hp -= scaledDamage(player.pulseDamage);
+      if (dist <= weapon.size) {
+        enemy.hp -= attackDamage(weapon, enemy);
         enemy.shockTimer = 1.2;
-        const falloff = 1 - dist / player.pulseRadius;
-        const knock = player.pulseKnockback * Math.max(0.2, falloff);
+        const falloff = 1 - dist / weapon.size;
+        const knock = weapon.knockback * Math.max(0.2, falloff);
         enemy.knockX += dx / dist * knock;
         enemy.knockY += dy / dist * knock;
       }
     }
   }
-  function novaShockwave() {
-    const evolved = Boolean(player.evolutions.star_aegis);
+  function novaShockwave(weapon) {
+    const evolved = Boolean(weapon.evolution);
     entities.pulses.push({
       x: player.x,
       y: player.y,
       r: 0,
-      max: player.novaRadius,
+      max: weapon.size,
       life: 0.35,
       maxLife: 0.35,
       type: evolved ? "aegis" : "nova"
@@ -2657,12 +2766,12 @@
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
       const dist = Math.hypot(dx, dy) || 1;
-      if (dist <= player.novaRadius) {
-        enemy.hp -= scaledDamage(player.novaDamage);
+      if (dist <= weapon.size) {
+        enemy.hp -= attackDamage(weapon, enemy);
         hitCount += 1;
         enemy.shockTimer = 0.6;
-        const falloff = 1 - dist / player.novaRadius;
-        const knock = player.novaKnockback * Math.max(0.2, falloff);
+        const falloff = 1 - dist / weapon.size;
+        const knock = weapon.knockback * Math.max(0.2, falloff);
         enemy.knockX += dx / dist * knock;
         enemy.knockY += dy / dist * knock;
       }
@@ -2672,9 +2781,9 @@
       player.hp = Math.min(player.maxHp, player.hp + healing);
     }
   }
-  function chainLightning() {
+  function chainLightning(weapon) {
     if (entities.enemies.length === 0) return;
-    const evolved = Boolean(player.evolutions.tempest_lattice);
+    const evolved = Boolean(weapon.evolution);
     const hit = [];
     let current = nearestEnemy();
     if (!current) return;
@@ -2686,15 +2795,16 @@
       life: evolved ? 0.38 : 0.2,
       type: evolved ? "tempest" : "chain"
     });
-    for (let i = 0; i < player.chainCount + 1; i += 1) {
+    for (let i = 0; i < weapon.amount; i += 1) {
       if (!current) break;
-      current.hp -= scaledDamage(player.chainDamage);
+      current.hp -= attackDamage(weapon, current);
       current.shockTimer = Math.max(current.shockTimer, 0.8);
       hit.push(current);
+      if (i + 1 === weapon.amount) break;
       const next = entities.enemies.filter((enemy) => !hit.includes(enemy)).map((enemy) => ({
         enemy,
         dist: Math.hypot(enemy.x - current.x, enemy.y - current.y)
-      })).filter((entry) => entry.dist <= player.chainRange).sort((a, b) => a.dist - b.dist)[0];
+      })).filter((entry) => entry.dist <= weapon.range).sort((a, b) => a.dist - b.dist)[0];
       if (next) {
         entities.chainArcs.push({
           x1: current.x,
@@ -2708,86 +2818,93 @@
       current = next ? next.enemy : null;
     }
   }
-  function deployArcMines(dt) {
+  function deployArcMines(dt, weapon) {
     timers.mines -= dt;
     if (timers.mines > 0) return;
     const target = nearestEnemy();
     if (!target) return;
-    const angle = Math.atan2(target.y - player.y, target.x - player.x);
-    const dropDistance = 72 + Math.random() * 24;
-    const x = clamp(player.x + Math.cos(angle) * dropDistance, 20, WORLD_WIDTH - 20);
-    const y = clamp(player.y + Math.sin(angle) * dropDistance, 20, WORLD_HEIGHT - 20);
-    const maxActive = Math.max(1, Math.round(player.mineMaxActive));
-    while (entities.mines.length >= maxActive) {
-      entities.mines.splice(0, 1);
+    const aim = Math.atan2(target.y - player.y, target.x - player.x);
+    for (let i = 0; i < weapon.amount; i++) {
+      const angle = aim + (i - (weapon.amount - 1) / 2) * 0.65;
+      const distance2 = 72 + Math.random() * 24;
+      if (entities.mines.length >= weapon.maxActive) entities.mines.shift();
+      entities.mines.push({
+        x: clamp(player.x + Math.cos(angle) * distance2, 20, WORLD_WIDTH - 20),
+        y: clamp(player.y + Math.sin(angle) * distance2, 20, WORLD_HEIGHT - 20),
+        r: 11,
+        radius: weapon.size,
+        triggerRadius: Math.max(20, weapon.size * 0.45),
+        weapon,
+        armTimer: weapon.armTime,
+        life: weapon.duration,
+        maxLife: weapon.duration
+      });
     }
-    entities.mines.push({
-      x,
-      y,
-      r: 11,
-      radius: player.mineRadius,
-      triggerRadius: Math.max(20, player.mineRadius * 0.45),
-      damage: scaledDamage(player.mineDamage),
-      armTimer: player.mineArmTime,
-      life: player.mineLifetime,
-      maxLife: player.mineLifetime
-    });
-    timers.mines = scaledCooldown(player.mineCooldown);
+    timers.mines = weapon.cooldown;
   }
-  function castGravityWell(dt) {
+  function castGravityWell(dt, weapon) {
     timers.vortex -= dt;
     if (timers.vortex > 0) return;
     const target = nearestEnemy();
     if (!target) return;
-    const evolved = Boolean(player.evolutions.singularity);
-    entities.vortexes.push({
-      x: target.x,
-      y: target.y,
-      r: player.vortexRadius,
-      life: player.vortexDuration,
-      maxLife: player.vortexDuration,
-      dps: scaledDamage(player.vortexDps),
-      pull: player.vortexPull,
-      type: evolved ? "singularity" : "vortex"
-    });
-    entities.pulses.push({
-      x: target.x,
-      y: target.y,
-      r: 0,
-      max: Math.max(26, player.vortexRadius * 0.35),
-      life: 0.24,
-      maxLife: 0.24,
-      type: evolved ? "singularity" : "vortex"
-    });
-    timers.vortex = scaledCooldown(player.vortexCooldown);
+    const targets = [target];
+    while (targets.length < weapon.amount) {
+      let best = null;
+      let separation = 0;
+      for (const enemy of entities.enemies) {
+        const distance2 = Math.min(...targets.map((t) => Math.hypot(t.x - enemy.x, t.y - enemy.y)));
+        if (distance2 > separation) {
+          best = enemy;
+          separation = distance2;
+        }
+      }
+      if (best) targets.push(best);
+      else {
+        const offset = targets.length === 1 ? 0.6 : -0.6;
+        targets.push({ x: clamp(target.x + offset * weapon.size, 0, WORLD_WIDTH), y: target.y });
+      }
+    }
+    for (const { x, y } of targets) {
+      entities.vortexes.push({
+        x,
+        y,
+        r: weapon.size,
+        life: weapon.duration,
+        maxLife: weapon.duration,
+        dps: attackDamage(weapon, { x, y }),
+        pull: weapon.pull,
+        type: weapon.evolution ? "singularity" : "vortex"
+      });
+      entities.pulses.push({
+        x,
+        y,
+        r: 0,
+        max: Math.max(26, weapon.size * 0.35),
+        life: 0.24,
+        maxLife: 0.24,
+        type: weapon.evolution ? "singularity" : "vortex"
+      });
+    }
+    timers.vortex = weapon.cooldown;
   }
 
   // src/systems/combat/orbitals.js
+  function updateOrbit(weapon, angle, cache, dt) {
+    cache.length = 0;
+    if (!weapon) return angle;
+    angle += weapon.speed * dt;
+    const step = Math.PI * 2 / weapon.amount;
+    for (let i = 0; i < weapon.amount; i++) {
+      cache.push({
+        x: player.x + Math.cos(angle + step * i) * weapon.radius,
+        y: player.y + Math.sin(angle + step * i) * weapon.radius
+      });
+    }
+    return angle;
+  }
   function updateOrbitCaches(dt) {
-    player.bladeAngle += player.bladeSpeed * dt;
-    orbitCache.blades.length = 0;
-    if (player.bladesUnlocked && player.bladeCount > 0) {
-      const step = Math.PI * 2 / player.bladeCount;
-      for (let i = 0; i < player.bladeCount; i += 1) {
-        const angle = player.bladeAngle + step * i;
-        orbitCache.blades.push({
-          x: player.x + Math.cos(angle) * player.bladeRadius,
-          y: player.y + Math.sin(angle) * player.bladeRadius
-        });
-      }
-    }
-    player.orbAngle += player.orbSpeed * dt;
-    orbitCache.solars.length = 0;
-    if (player.orbUnlocked && player.orbCount > 0) {
-      const step = Math.PI * 2 / player.orbCount;
-      for (let i = 0; i < player.orbCount; i += 1) {
-        const angle = player.orbAngle + step * i;
-        orbitCache.solars.push({
-          x: player.x + Math.cos(angle) * player.orbRadius,
-          y: player.y + Math.sin(angle) * player.orbRadius
-        });
-      }
-    }
+    player.bladeAngle = updateOrbit(player.weapons.blades, player.bladeAngle, orbitCache.blades, dt);
+    player.orbAngle = updateOrbit(player.weapons.solar, player.orbAngle, orbitCache.solars, dt);
   }
 
   // src/systems/world/enemyProjectiles.js
@@ -3096,6 +3213,7 @@
     }
   }
   function updateEnemies(dt) {
+    const { blades, solar } = player.weapons;
     const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     enemyQuadtree.clear();
     for (const enemy of entities.enemies) {
@@ -3153,9 +3271,9 @@
         for (const blade of orbitCache.blades) {
           const bx = blade.x - enemy.x;
           const by = blade.y - enemy.y;
-          if (Math.hypot(bx, by) < enemy.r + player.bladeSize * 0.5) {
-            enemy.hp -= scaledDamage(player.bladeDamage);
-            enemy.bladeHitTimer = scaledCooldown(player.bladeHitCooldown);
+          if (Math.hypot(bx, by) < enemy.r + blades.size) {
+            enemy.hp -= attackDamage(blades, enemy);
+            enemy.bladeHitTimer = blades.cooldown;
             break;
           }
         }
@@ -3164,9 +3282,9 @@
         for (const orb of orbitCache.solars) {
           const ox = orb.x - enemy.x;
           const oy = orb.y - enemy.y;
-          if (Math.hypot(ox, oy) < enemy.r + 8) {
-            enemy.hp -= scaledDamage(player.orbDamage);
-            enemy.orbHitTimer = scaledCooldown(player.orbHitCooldown);
+          if (Math.hypot(ox, oy) < enemy.r + solar.size) {
+            enemy.hp -= attackDamage(solar, enemy);
+            enemy.orbHitTimer = solar.cooldown;
             break;
           }
         }
@@ -3217,7 +3335,7 @@
             });
           }
         }
-        if (Math.random() < 0.1) {
+        if (Math.random() < 0.1 * player.modifiers.luck) {
           entities.healthPacks.push({
             x: enemy.x,
             y: enemy.y,
@@ -3346,14 +3464,14 @@
   }
   function updateRelicCollisions(dt) {
     for (let i = entities.relics.length - 1; i >= 0; i -= 1) {
-      const relic = entities.relics[i];
-      relic.wobble += dt * 4;
-      const dist = distance(player.x, player.y, relic.x, relic.y);
-      if (dist < player.r + relic.r) {
+      const relic2 = entities.relics[i];
+      relic2.wobble += dt * 4;
+      const dist = distance(player.x, player.y, relic2.x, relic2.y);
+      if (dist < player.r + relic2.r) {
         entities.relics.splice(i, 1);
-        if (relic.source === "boss" && openBossChest(relic)) return;
+        if (relic2.source === "boss" && openBossChest(relic2)) return;
         state.pendingStatUps += 1;
-        state.pendingRelicRarities.push(relic.rarity || "bronze");
+        state.pendingRelicRarities.push(relic2.rarity || "bronze");
         if (!state.paused) {
           openStatUpgradeFromQueue();
           return;
@@ -3456,9 +3574,9 @@
       const dy = enemy.y - mine.y;
       const dist = Math.hypot(dx, dy) || 1;
       if (dist > mine.radius + enemy.r) continue;
-      enemy.hp -= mine.damage;
+      enemy.hp -= attackDamage(mine.weapon, enemy);
       const falloff = 1 - Math.min(1, dist / mine.radius);
-      const knock = 180 * (0.3 + falloff * 0.7);
+      const knock = mine.weapon.knockback * (0.3 + falloff * 0.7);
       enemy.knockX += dx / dist * knock;
       enemy.knockY += dy / dist * knock;
       enemy.shockTimer = Math.max(enemy.shockTimer, 0.35);
@@ -3500,23 +3618,22 @@
     }
   }
   function updateTrails(dt) {
-    if (player.trailUnlocked && player.isMoving) {
+    const trail = player.weapons.trail;
+    if (trail && player.isMoving) {
       timers.trail -= dt;
-      const interval = Math.max(0.06, scaledCooldown(player.trailSpawnInterval));
       while (timers.trail <= 0) {
-        const maxPatches = Math.max(1, Math.round(player.trailMaxPatches));
-        while (entities.trails.length >= maxPatches) {
+        while (entities.trails.length >= trail.maxActive) {
           entities.trails.splice(0, 1);
         }
         entities.trails.push({
           x: player.x,
           y: player.y,
-          r: player.trailRadius,
-          dps: scaledDamage(player.trailDps),
-          life: player.trailPatchLife,
-          maxLife: player.trailPatchLife
+          r: trail.size,
+          dps: attackDamage(trail, player),
+          life: trail.duration,
+          maxLife: trail.duration
         });
-        timers.trail += interval;
+        timers.trail += trail.cooldown;
       }
     }
     for (let i = entities.trails.length - 1; i >= 0; i -= 1) {
@@ -3570,13 +3687,13 @@
   }
   function bindInputHandlers() {
     window.addEventListener("keydown", (event) => {
-      setKeyState(event.key, true);
+      if (!state.paused) setKeyState(event.key, true);
     });
     window.addEventListener("keyup", (event) => {
       setKeyState(event.key, false);
     });
     canvas.addEventListener("mousedown", (event) => {
-      if (!state.running) return;
+      if (!state.running || state.paused) return;
       input.mouseActive = true;
       updateMouseTarget(event);
     });
@@ -3588,7 +3705,7 @@
       updateMouseTarget(event);
     });
     canvas.addEventListener("pointerdown", (event) => {
-      if (!state.running) return;
+      if (!state.running || state.paused) return;
       input.mouseActive = true;
       updateMouseTarget(event);
       canvas.setPointerCapture(event.pointerId);
@@ -3917,7 +4034,8 @@
     ctx.fill();
   }
   function drawBladeOrbits(cam) {
-    const evolved = player.evolutions.blade_tempest;
+    const blades = player.weapons.blades;
+    const evolved = blades?.evolution;
     for (const blade of orbitCache.blades) {
       const angle = Math.atan2(blade.y - player.y, blade.x - player.x);
       const sprite = evolved ? fx.tempest_blade : bladeSprite;
@@ -3927,8 +4045,8 @@
         ctx.save();
         ctx.translate(player.x - cam.x, player.y - cam.y);
         ctx.rotate(angle);
-        const radius = player.bladeRadius;
-        const sweep = Math.PI * 1.5 / player.bladeCount;
+        const radius = blades.radius;
+        const sweep = Math.PI * 1.5 / blades.amount;
         ctx.beginPath();
         ctx.arc(0, 0, radius + 5, -sweep, 0);
         ctx.arc(0, 0, radius - 4, 0, -sweep, true);
@@ -3940,8 +4058,8 @@
         ctx.fill();
         ctx.restore();
       }
-      if (!drawSprite(sprite, x, y, player.bladeSize, angle + Math.PI / 2)) {
-        disc(x, y, player.bladeSize / 2, "#dbe7ff");
+      if (!drawSprite(sprite, x, y, blades.size * 2, angle + Math.PI / 2)) {
+        disc(x, y, blades.size, "#dbe7ff");
       }
     }
   }
@@ -3949,7 +4067,8 @@
     for (const orb of orbitCache.solars) {
       const x = orb.x - cam.x;
       const y = orb.y - cam.y;
-      if (!drawSprite(icons.solar, x, y, 21, state.elapsed)) disc(x, y, 8, "#ffda75");
+      const size = player.weapons.solar.size;
+      if (!drawSprite(icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, "#ffda75");
     }
   }
   function missile(shot, cam, sprite, size, color) {
@@ -3993,11 +4112,11 @@
       if (bullet.type === "starfall") {
         const x = bullet.x - cam.x;
         const y = bullet.y - cam.y;
-        if (!drawSprite(fx.star, x, y, 16, state.elapsed * 3)) disc(x, y, bullet.r, "#ffeb89");
+        if (!drawSprite(fx.star, x, y, bullet.r * 4, state.elapsed * 3)) disc(x, y, bullet.r, "#ffeb89");
       } else if (bullet.type === "glacial") {
-        missile(bullet, cam, fx.glacial, 32, "#bbf1ff");
+        missile(bullet, cam, fx.glacial, bullet.r * 8, "#bbf1ff");
       } else if (bullet.type === "inferno") {
-        missile(bullet, cam, fx.inferno, 32, "#ffb768");
+        missile(bullet, cam, fx.inferno, bullet.r * 6.4, "#ffb768");
       } else {
         missile(bullet, cam, fx[bullet.type], bullet.r * 5, "#ffb768");
       }
@@ -4034,19 +4153,19 @@
     }
   }
   function drawRelics(cam) {
-    for (const relic of entities.relics) {
-      const x = relic.x - cam.x;
-      const y = relic.y - cam.y;
-      const boss = relic.source === "boss";
-      const color = relic.rarity === "gold" ? "#ffd258" : relic.rarity === "silver" ? "#acdbff" : "#db925f";
-      shadow(x, y, relic.r);
+    for (const relic2 of entities.relics) {
+      const x = relic2.x - cam.x;
+      const y = relic2.y - cam.y;
+      const boss = relic2.source === "boss";
+      const color = relic2.rarity === "gold" ? "#ffd258" : relic2.rarity === "silver" ? "#acdbff" : "#db925f";
+      shadow(x, y, relic2.r);
       if (boss) drawSprite(fx.sigil, x, y, 48, state.elapsed * 0.5);
       ring(x, y, boss ? 20 : 16, color, 1.5);
-      const sprite = icons[relic.rarity] || relicSprite;
-      if (!drawSprite(sprite, x, y + Math.sin(relic.wobble), boss ? 31 : 25)) {
-        disc(x, y, relic.r, color);
+      const sprite = icons[relic2.rarity] || relicSprite;
+      if (!drawSprite(sprite, x, y + Math.sin(relic2.wobble), boss ? 31 : 25)) {
+        disc(x, y, relic2.r, color);
       }
-      drawSprite(fx.star, x + 9, y - 8, 7 + 4 * Math.sin(relic.wobble));
+      drawSprite(fx.star, x + 9, y - 8, 7 + 4 * Math.sin(relic2.wobble));
     }
   }
   function drawHealthPacks(cam) {
@@ -4187,7 +4306,8 @@
     const y = player.y - cam.y;
     shadow(x, y, player.r);
     const frame = player.runDistance > 0 ? 4 + Math.floor(player.runDistance / 15) % 4 : Math.floor(state.elapsed * 3) % 4;
-    if (!drawSprite(playerSprite, x, y, player.r * 3, 0, player.facingLeft, sheets.wizard, frame)) {
+    const key = player.character.sprite;
+    if (!drawSprite(playerSprites[key], x, y, player.r * 3, 0, player.facingLeft, sheets[key], frame)) {
       disc(x, y, player.r, "#68ffe2");
     }
   }
@@ -4219,10 +4339,10 @@
     ctx.strokeStyle = "#b48b52";
     ctx.lineWidth = 1;
     ctx.strokeRect(-0.5, -0.5, width + 1, height + 1);
-    for (const relic of entities.relics) {
-      const sprite = relic.source === "boss" ? icons.crown : relicSprite;
-      const x = relic.x * scale;
-      const y = relic.y * scale;
+    for (const relic2 of entities.relics) {
+      const sprite = relic2.source === "boss" ? icons.crown : relicSprite;
+      const x = relic2.x * scale;
+      const y = relic2.y * scale;
       if (!drawSprite(sprite, x, y, size * 0.8)) disc(x, y, 3, "#ffd587");
     }
     for (const item of entities.stageItems) {
@@ -4246,6 +4366,7 @@
   }
   function setMenuPanel(panel) {
     if (!menuPanels.title || !menuPanels.meta || !menuPanels.controls) return;
+    heroSelect.form.classList.toggle("hidden", panel !== SCREEN_STATES.CHARACTERS);
     menuPanels.title.classList.toggle("hidden", panel !== SCREEN_STATES.TITLE);
     menuPanels.meta.classList.toggle("hidden", panel !== SCREEN_STATES.META);
     menuPanels.controls.classList.toggle("hidden", panel !== SCREEN_STATES.CONTROLS);
@@ -4263,7 +4384,7 @@
       input.mouseActive = false;
       levelup.classList.add("hidden");
     }
-    const showMenuOverlay = screen === SCREEN_STATES.TITLE || screen === SCREEN_STATES.META || screen === SCREEN_STATES.CONTROLS;
+    const showMenuOverlay = screen === SCREEN_STATES.TITLE || screen === SCREEN_STATES.CHARACTERS || screen === SCREEN_STATES.META || screen === SCREEN_STATES.CONTROLS;
     if (menuOverlay) {
       menuOverlay.classList.toggle("hidden", !showMenuOverlay);
     }
@@ -4379,31 +4500,23 @@
     player.hp = Math.min(player.maxHp, player.hp + player.recovery * dt);
   }
   function updateWeaponFiring(dt) {
-    shoot(dt);
-    if (player.frostUnlocked) fireFrostShards(dt);
-    if (player.starfallUnlocked) fireStarfall(dt);
-    if (player.mineUnlocked) deployArcMines(dt);
-    if (player.vortexUnlocked) castGravityWell(dt);
-    if (player.pulseUnlocked) {
-      timers.pulse -= dt;
-      if (timers.pulse <= 0) {
-        pulseShockwave();
-        timers.pulse = scaledCooldown(player.pulseCooldown);
-      }
+    const { bullets, frost, starfall, mines, vortex, pulse, nova, chain } = player.weapons;
+    if (bullets) fireProjectiles(dt, bullets, "shoot", bullets.evolution ? "inferno" : "fire");
+    if (frost) fireProjectiles(dt, frost, "frost", frost.evolution ? "glacial" : "frost");
+    if (starfall) fireProjectiles(dt, starfall, "starfall", "starfall", true);
+    if (mines) deployArcMines(dt, mines);
+    if (vortex) castGravityWell(dt, vortex);
+    if (pulse && (timers.pulse -= dt) <= 0) {
+      pulseShockwave(pulse);
+      timers.pulse = pulse.cooldown;
     }
-    if (player.novaUnlocked) {
-      timers.nova -= dt;
-      if (timers.nova <= 0) {
-        novaShockwave();
-        timers.nova = scaledCooldown(player.novaCooldown);
-      }
+    if (nova && (timers.nova -= dt) <= 0) {
+      novaShockwave(nova);
+      timers.nova = nova.cooldown;
     }
-    if (player.chainUnlocked) {
-      timers.chain -= dt;
-      if (timers.chain <= 0) {
-        chainLightning();
-        timers.chain = scaledCooldown(player.chainCooldown);
-      }
+    if (chain && (timers.chain -= dt) <= 0) {
+      chainLightning(chain);
+      timers.chain = chain.cooldown;
     }
   }
   function updateEnemySpawner(dt) {
@@ -4445,7 +4558,7 @@
           speedMultiplier: waveConfig.speedMultiplier || 1
         });
       }
-      timers.spawn = waveConfig.spawnInterval;
+      timers.spawn = waveConfig.spawnInterval / player.modifiers.curse;
     }
   }
   function showRunSummary(result = "defeat") {
@@ -4461,6 +4574,7 @@
     );
     saveData = saveProgress(saveData);
     state.runResult = result;
+    runSummary.hero.textContent = player.character.name;
     if (runSummary.result) {
       runSummary.result.textContent = victory ? "Stage Cleared" : "Defeated";
       runSummary.result.classList.toggle("summary-victory", victory);
@@ -4570,8 +4684,13 @@
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     }
   }
-  function startRun() {
-    resetGame();
+  function openHeroSelect() {
+    setScreen(SCREEN_STATES.CHARACTERS);
+    showHeroSelect(player.character);
+  }
+  function startRun(characterId) {
+    closeStats();
+    resetGame(characterId);
     applyMetaBonuses(saveData.metaRanks);
     spawnStageItems();
     state.paused = false;
@@ -4581,7 +4700,7 @@
     });
   }
   function onEscapePressed() {
-    if (state.screen === SCREEN_STATES.META || state.screen === SCREEN_STATES.CONTROLS || state.screen === SCREEN_STATES.RUN_SUMMARY) {
+    if (state.screen === SCREEN_STATES.CHARACTERS || state.screen === SCREEN_STATES.META || state.screen === SCREEN_STATES.CONTROLS || state.screen === SCREEN_STATES.RUN_SUMMARY) {
       openTitleScreen();
     }
   }
@@ -4595,14 +4714,17 @@
     renderMetaPanel();
   }
   bindInputHandlers();
-  if (menuButtons.play) menuButtons.play.addEventListener("click", startRun);
+  bindStatsPanel();
+  bindHeroSelect(startRun, openTitleScreen);
+  if (menuButtons.play) menuButtons.play.addEventListener("click", openHeroSelect);
   if (menuButtons.meta) menuButtons.meta.addEventListener("click", openMetaScreen);
   if (menuButtons.controls)
     menuButtons.controls.addEventListener("click", openControlsScreen);
   if (metaPanel.back) metaPanel.back.addEventListener("click", openTitleScreen);
   if (metaPanel.reset) metaPanel.reset.addEventListener("click", resetMetaSave);
   if (controlsBack) controlsBack.addEventListener("click", openTitleScreen);
-  if (runSummary.play) runSummary.play.addEventListener("click", startRun);
+  runSummary.play.addEventListener("click", () => startRun(player.character.id));
+  runSummary.change.addEventListener("click", openHeroSelect);
   if (runSummary.meta) runSummary.meta.addEventListener("click", openMetaScreen);
   if (zoomControls.out) {
     zoomControls.out.addEventListener("click", () => setZoomIndex(zoomState.index - 1));

@@ -15,7 +15,7 @@ import { entities, orbitCache, player, state } from '../../state/gameState.js'
 import { addOrb, addRelicAt } from './spawning.js'
 import { registerComboKill } from '../progression/xp.js'
 import { createQuadtree } from './quadtree.js'
-import { scaledCooldown, scaledDamage } from '../combat/scaling.js'
+import { attackDamage } from '../combat/damage.js'
 import { spawnEnemyProjectile } from './enemyProjectiles.js'
 
 const enemyQuadtree = createQuadtree({
@@ -308,6 +308,7 @@ function applyContactDamage(enemy, dist, dt) {
 }
 
 export function updateEnemies(dt) {
+  const { blades, solar } = player.weapons
   const step = Number.isFinite(dt) ? Math.max(0, dt) : 0
   enemyQuadtree.clear()
   for (const enemy of entities.enemies) {
@@ -372,9 +373,9 @@ export function updateEnemies(dt) {
       for (const blade of orbitCache.blades) {
         const bx = blade.x - enemy.x
         const by = blade.y - enemy.y
-        if (Math.hypot(bx, by) < enemy.r + player.bladeSize * 0.5) {
-          enemy.hp -= scaledDamage(player.bladeDamage)
-          enemy.bladeHitTimer = scaledCooldown(player.bladeHitCooldown)
+        if (Math.hypot(bx, by) < enemy.r + blades.size) {
+          enemy.hp -= attackDamage(blades, enemy)
+          enemy.bladeHitTimer = blades.cooldown
           break
         }
       }
@@ -384,9 +385,9 @@ export function updateEnemies(dt) {
       for (const orb of orbitCache.solars) {
         const ox = orb.x - enemy.x
         const oy = orb.y - enemy.y
-        if (Math.hypot(ox, oy) < enemy.r + 8) {
-          enemy.hp -= scaledDamage(player.orbDamage)
-          enemy.orbHitTimer = scaledCooldown(player.orbHitCooldown)
+        if (Math.hypot(ox, oy) < enemy.r + solar.size) {
+          enemy.hp -= attackDamage(solar, enemy)
+          enemy.orbHitTimer = solar.cooldown
           break
         }
       }
@@ -448,7 +449,7 @@ export function updateEnemies(dt) {
         }
       }
 
-      if (Math.random() < 0.1) {
+      if (Math.random() < 0.1 * player.modifiers.luck) {
         entities.healthPacks.push({
           x: enemy.x,
           y: enemy.y,

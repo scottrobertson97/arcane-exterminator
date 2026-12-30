@@ -2,7 +2,7 @@ import { entities, player, timers } from '../../state/gameState.js'
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
 import { nearestEnemy } from './targeting.js'
 import { createQuadtree } from '../world/quadtree.js'
-import { scaledCooldown, scaledDamage } from './scaling.js'
+import { attackDamage } from './damage.js'
 
 const enemyHitQuadtree = createQuadtree({
   x: 0,
@@ -12,97 +12,30 @@ const enemyHitQuadtree = createQuadtree({
 })
 const bulletHitCandidates = []
 
-export function shoot(dt) {
-  timers.shoot -= dt
-  if (timers.shoot > 0) return
-  const target = nearestEnemy()
-  if (!target) return
-
-  const dx = target.x - player.x
-  const dy = target.y - player.y
-  const dist = Math.hypot(dx, dy) || 1
-  const baseAngle = Math.atan2(dy, dx)
-  const evolved = Boolean(player.evolutions.inferno_salvo)
-  const shotCount = evolved ? 3 : 1
-  const spread = evolved ? 0.13 : 0
-
-  for (let i = 0; i < shotCount; i += 1) {
-    const angle = baseAngle + (i - (shotCount - 1) / 2) * spread
+export function fireProjectiles(dt, weapon, timer, type, radial = false) {
+  timers[timer] -= dt
+  if (timers[timer] > 0) return
+  const target = radial ? null : nearestEnemy()
+  if (!radial && !target) return
+  const angle = radial ? Math.random() * Math.PI * 2
+    : Math.atan2(target.y - player.y, target.x - player.x)
+  const spread = radial ? Math.PI * 2 / weapon.amount : weapon.spread
+  const start = radial ? angle : angle - (weapon.amount - 1) * spread / 2
+  for (let i = 0; i < weapon.amount; i += 1) {
+    const direction = start + i * spread
     entities.bullets.push({
-      x: player.x,
-      y: player.y,
-      vx: Math.cos(angle) * player.bulletSpeed,
-      vy: Math.sin(angle) * player.bulletSpeed,
-      r: evolved ? 5 : 4,
-      damage: scaledDamage(player.damage),
-      life: evolved ? 1.7 : 1.5,
-      type: evolved ? 'inferno' : 'fire',
-      pierce: evolved ? 2 : 1,
+      x: player.x, y: player.y,
+      vx: Math.cos(direction) * weapon.speed,
+      vy: Math.sin(direction) * weapon.speed,
+      r: weapon.size,
+      life: weapon.duration,
+      type,
+      weapon,
+      pierce: weapon.pierce,
       hitTargets: [],
     })
   }
-
-  timers.shoot = scaledCooldown(1 / player.fireRate)
-}
-
-export function fireFrostShards(dt) {
-  timers.frost -= dt
-  if (timers.frost > 0) return
-  const target = nearestEnemy()
-  if (!target) return
-
-  const dx = target.x - player.x
-  const dy = target.y - player.y
-  const baseAngle = Math.atan2(dy, dx)
-  const spread = 0.18
-  const evolved = Boolean(player.evolutions.glacial_crown)
-  const count = Math.max(1, player.frostShots)
-  const start = -((count - 1) * spread) / 2
-
-  for (let i = 0; i < count; i += 1) {
-    const angle = baseAngle + start + i * spread
-    entities.bullets.push({
-      x: player.x,
-      y: player.y,
-      vx: Math.cos(angle) * player.frostSpeed,
-      vy: Math.sin(angle) * player.frostSpeed,
-      r: 4,
-      damage: scaledDamage(player.frostDamage),
-      life: 1.4,
-      type: evolved ? 'glacial' : 'frost',
-      pierce: player.frostPierce,
-      hitTargets: [],
-    })
-  }
-
-  timers.frost = scaledCooldown(1 / player.frostFireRate)
-}
-
-export function fireStarfall(dt) {
-  timers.starfall -= dt
-  if (timers.starfall > 0) return
-
-  const count = Math.max(1, Math.round(player.starfallCount))
-  const step = (Math.PI * 2) / count
-  const baseAngle = Math.random() * Math.PI * 2
-
-  for (let i = 0; i < count; i += 1) {
-    const angle = baseAngle + step * i
-    entities.bullets.push({
-      x: player.x,
-      y: player.y,
-      vx: Math.cos(angle) * player.starfallSpeed,
-      vy: Math.sin(angle) * player.starfallSpeed,
-      r: 4,
-      damage: scaledDamage(player.starfallDamage),
-      life: player.starfallLife,
-      type: 'starfall',
-      pierce: 1,
-      hitTargets: [],
-    })
-  }
-
-  timers.starfall = scaledCooldown(player.starfallCooldown)
+  timers[timer] = weapon.cooldown
 }
 
 export function updateBullets(dt) {
@@ -150,18 +83,15 @@ export function updateBullets(dt) {
       const dx = enemy.x - bullet.x
       const dy = enemy.y - bullet.y
       if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
-        enemy.hp -= bullet.damage
+        enemy.hp -= attackDamage(bullet.weapon, enemy)
         if (evolved) {
           entities.pulses.push({
             type: bullet.type, x: bullet.x, y: bullet.y,
             r: 0, max: 23, life: 0.24, maxLife: 0.24,
           })
         }
-        if (bullet.type === 'frost' || bullet.type === 'glacial') {
-          enemy.shockTimer = Math.max(
-            enemy.shockTimer,
-            bullet.type === 'glacial' ? 2.2 : 1.1,
-          )
+        if (bullet.weapon.slow) {
+          enemy.shockTimer = Math.max(enemy.shockTimer, bullet.weapon.slow)
         }
         if (bullet.hitTargets) bullet.hitTargets.push(enemy)
         bullet.pierce = Math.max(0, (bullet.pierce || 1) - 1)

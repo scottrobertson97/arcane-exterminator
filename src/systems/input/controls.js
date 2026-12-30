@@ -20,7 +20,7 @@ export function updateMouseTarget(event) {
 
 export function bindInputHandlers() {
   window.addEventListener('keydown', event => {
-    setKeyState(event.key, true)
+    if (!state.paused) setKeyState(event.key, true)
   })
 
   window.addEventListener('keyup', event => {
@@ -28,7 +28,7 @@ export function bindInputHandlers() {
   })
 
   canvas.addEventListener('mousedown', event => {
-    if (!state.running) return
+    if (!state.running || state.paused) return
     input.mouseActive = true
     updateMouseTarget(event)
   })
@@ -43,7 +43,7 @@ export function bindInputHandlers() {
   })
 
   canvas.addEventListener('pointerdown', event => {
-    if (!state.running) return
+    if (!state.running || state.paused) return
     input.mouseActive = true
     updateMouseTarget(event)
     canvas.setPointerCapture(event.pointerId)

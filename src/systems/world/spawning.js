@@ -23,7 +23,7 @@ import {
   getEnemyArchetype,
 } from '../../data/enemyArchetypes.js'
 import { stageItemDefs } from '../../data/stageItems.js'
-import { entities, state } from '../../state/gameState.js'
+import { entities, player, state } from '../../state/gameState.js'
 import { camera } from '../../core/camera.js'
 
 const eliteAffixes = ['fast', 'tank', 'volatile', 'leech']
@@ -67,7 +67,7 @@ function getEdgeSpawnPoint(margin) {
 
 function rollRelicRarity() {
   const total = RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE + RELIC_BRONZE_CHANCE
-  const roll = Math.random() * total
+  const roll = Math.random() * total / player.modifiers.luck
   if (roll < RELIC_GOLD_CHANCE) return 'gold'
   if (roll < RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE) return 'silver'
   return 'bronze'
@@ -163,7 +163,7 @@ function createEnemy(x, y, options = {}) {
   const baseHp = tier === 2 ? 70 : 40
   const baseSpeed = tier === 2 ? 70 : 90
   let hp = Math.round(
-    (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1),
+    (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1) * player.modifiers.curse,
   )
   let speed =
     (baseSpeed + wave * 4) *
@@ -243,7 +243,7 @@ export function spawnEnemyPack(count, options = {}) {
 export function spawnMiniBoss(wave) {
   const { x, y } = getEdgeSpawnPoint(140)
 
-  const hp = Math.round(BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE)
+  const hp = Math.round((BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE) * player.modifiers.curse)
   const speed = BOSS_SPEED_BASE + wave * BOSS_SPEED_WAVE_SCALE
 
   entities.enemies.push({

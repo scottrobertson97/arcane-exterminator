@@ -61,7 +61,29 @@
           <div class="loadout-empty">Empty</div>
         </div>
       </section>
+      <button id="open-stats" type="button" aria-haspopup="dialog">Character stats <kbd>C</kbd></button>
     </aside>
+
+    <dialog id="stats" aria-labelledby="stats-title">
+      <header>
+        <img id="stats-portrait" src="sprites/portraits/pip.webp" alt="" />
+        <div>
+          <h2 id="stats-title">Character stats</h2>
+          <div id="stats-context"></div>
+        </div>
+        <button type="button" id="close-stats" autofocus>Resume</button>
+      </header>
+      <div class="stats-body">
+        <section>
+          <h3>Character</h3>
+          <dl id="character-stats"></dl>
+        </section>
+        <section>
+          <h3>Equipped weapons</h3>
+          <div id="weapon-stats"></div>
+        </section>
+      </div>
+    </dialog>
 
     <div id="run-notice" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -82,6 +104,23 @@
         </div>
       </div>
 
+      <form id="hero-select" class="hidden" aria-labelledby="hero-title">
+        <h2 id="hero-title">Choose your hero</h2>
+        <div id="hero-roster" role="radiogroup" aria-labelledby="hero-title"></div>
+        <div class="hero-details" aria-live="polite" aria-atomic="true">
+          <div class="hero-preview" aria-hidden="true"><div id="hero-sprite"></div></div>
+          <div class="hero-story">
+            <strong id="hero-role"></strong>
+            <p id="hero-description"></p>
+          </div>
+          <dl id="hero-stats"></dl>
+        </div>
+        <div class="hero-actions">
+          <button type="button" id="hero-back">Back</button>
+          <button type="submit" id="hero-start">Start run</button>
+        </div>
+      </form>
+
       <div id="menu-meta-panel" class="menu-panel hidden">
         <div class="title">Meta Progression</div>
         <div class="menu-copy">Spend shards for permanent bonuses (applies on next run).</div>
@@ -98,11 +137,12 @@
         <div class="title">Controls</div>
         <div class="menu-copy">Move: WASD / Arrow Keys</div>
         <div class="menu-copy">Aim Move: Hold Mouse / Touch</div>
-        <div class="menu-copy">Fire: Auto-target nearest enemy</div>
+        <div class="menu-copy">Your starting weapon attacks automatically. Use the arrow keys or tap a portrait to choose a hero before each run.</div>
         <div class="menu-copy">Explore: Colored relics at the map corners grant passives</div>
         <div class="menu-copy">Max a weapon and its paired passive. Choose their evolution on your next level-up or open a wave 10+ guardian cache.</div>
         <div class="menu-copy">Evolving keeps the passive bonus and frees its slot for another item.</div>
         <div class="menu-copy">Zoom: Use + / - buttons</div>
+        <div class="menu-copy">Press C to pause and inspect your stats. Press C or Escape to resume.</div>
         <div class="menu-copy">Back: Escape</div>
         <details id="evolution-guide">
           <summary>Evolution recipes</summary>
@@ -118,6 +158,8 @@
       <div class="panel">
         <div class="title">Run Summary</div>
         <div class="summary-grid">
+          <div class="summary-label">Hero</div>
+          <div id="summary-hero"></div>
           <div class="summary-label">Result</div>
           <div id="summary-result">Defeated</div>
           <div class="summary-label">Wave</div>
@@ -137,6 +179,7 @@
         </div>
         <div class="menu-actions">
           <button id="summary-play" type="button">Play Again</button>
+          <button id="summary-change" type="button">Change Hero</button>
           <button id="summary-meta" type="button">Meta Progression</button>
         </div>
       </div>

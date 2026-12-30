@@ -1,7 +1,8 @@
+import { refreshStats } from '../combat/scaling.js'
 import { itemIcon } from '../ui/icons.js'
 import { levelup, choicesEl } from '../../core/dom.js'
 import { shuffledCopy } from '../../core/utils.js'
-import { state } from '../../state/gameState.js'
+import { player, state } from '../../state/gameState.js'
 import { statUpgrades } from '../../data/upgrades.js'
 
 let showLevelUpHandler = () => {}
@@ -42,7 +43,10 @@ export function showStatUpgrades(rarity = 'bronze') {
     btn.innerHTML = `<strong>${option.name}</strong><span>${description}</span>`
     btn.prepend(itemIcon(option.name))
     btn.addEventListener('click', () => {
-      option.apply(rarity)
+      const ranks = player.relics[option.name] || {}
+      ranks[rarity] = (ranks[rarity] || 0) + 1
+      player.relics[option.name] = ranks
+      refreshStats(player)
       if (state.pendingStatUps > 0) {
         openStatUpgradeFromQueue()
       } else if (state.pendingLevels > 0) {

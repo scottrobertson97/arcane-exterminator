@@ -1,3 +1,4 @@
+import { refreshStats } from '../combat/scaling.js'
 import { player } from '../../state/gameState.js'
 
 const SAVE_VERSION = 2
@@ -245,12 +246,9 @@ export function describeMetaNode(node, rank) {
 export function applyMetaBonuses(metaRanks) {
   const mult = getMetaMultipliers(metaRanks)
 
-  player.maxHp = Math.max(1, Math.round(player.maxHp * mult.maxHp))
+  player.meta = mult
+  refreshStats(player)
   player.hp = player.maxHp
-  player.speed = Math.max(1, Math.round(player.speed * mult.moveSpeed))
-  player.mightMultiplier *= mult.damage
-  player.cooldownMultiplier /= mult.fireRate
-  player.xpGainMultiplier = mult.xpGain
 
   return mult
 }

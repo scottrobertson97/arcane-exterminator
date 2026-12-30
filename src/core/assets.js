@@ -1,3 +1,5 @@
+import { characters } from '../data/characters.js'
+
 function image(path) {
   const sprite = new Image()
   sprite.src = 'sprites/' + path
@@ -9,7 +11,8 @@ function spriteSet(folder, names) {
 }
 
 export const courtyard = image('scenes/world.webp')
-export const playerSprite = image('wizard.png')
+const playerKeys = characters.map(hero => hero.sprite)
+export const playerSprites = spriteSet('', playerKeys)
 export const healthSprite = image('health.png')
 export const relicSprite = image('chest.png')
 export const bladeSprite = image('knife.png')
@@ -37,7 +40,7 @@ export const icons = spriteSet('icons/', [
 export const scenery = spriteSet('scenes/', ['brazier', 'ivy', 'candles', 'arch'])
 
 export const sheets = spriteSet('animation/', [
-  'wizard', 'rats', 'bat', 'fire', 'brazier', ...enemySheets,
+  ...playerKeys, 'rats', 'bat', 'fire', 'brazier', ...enemySheets,
 ])
 
 export const fx = spriteSet('fx/', [

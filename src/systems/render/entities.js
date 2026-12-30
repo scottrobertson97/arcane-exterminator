@@ -2,7 +2,7 @@ import { BEETLE_WINDUP_TIME, HEX_CAST_RANGE } from '../../config/constants.js'
 import { ctx } from '../../core/dom.js'
 import {
   bladeSprite, enemySpriteMap, fx, guardianKeys, healthSprite, icons,
-  playerSprite, relicSprite, sheets,
+  playerSprites, relicSprite, sheets,
 } from '../../core/assets.js'
 import { entities, orbitCache, player, state } from '../../state/gameState.js'
 import { disc, drawSprite, ring } from './sprite.js'
@@ -15,7 +15,8 @@ function shadow(x, y, r) {
 }
 
 export function drawBladeOrbits(cam) {
-  const evolved = player.evolutions.blade_tempest
+  const blades = player.weapons.blades
+  const evolved = blades?.evolution
   for (const blade of orbitCache.blades) {
     const angle = Math.atan2(blade.y - player.y, blade.x - player.x)
     const sprite = evolved ? fx.tempest_blade : bladeSprite
@@ -25,8 +26,8 @@ export function drawBladeOrbits(cam) {
       ctx.save()
       ctx.translate(player.x - cam.x, player.y - cam.y)
       ctx.rotate(angle)
-      const radius = player.bladeRadius
-      const sweep = Math.PI * 1.5 / player.bladeCount
+      const radius = blades.radius
+      const sweep = Math.PI * 1.5 / blades.amount
       ctx.beginPath()
       ctx.arc(0, 0, radius + 5, -sweep, 0)
       ctx.arc(0, 0, radius - 4, 0, -sweep, true)
@@ -38,8 +39,8 @@ export function drawBladeOrbits(cam) {
       ctx.fill()
       ctx.restore()
     }
-    if (!drawSprite(sprite, x, y, player.bladeSize, angle + Math.PI / 2)) {
-      disc(x, y, player.bladeSize / 2, '#dbe7ff')
+    if (!drawSprite(sprite, x, y, blades.size * 2, angle + Math.PI / 2)) {
+      disc(x, y, blades.size, '#dbe7ff')
     }
   }
 }
@@ -48,7 +49,8 @@ export function drawSolarOrbits(cam) {
   for (const orb of orbitCache.solars) {
     const x = orb.x - cam.x
     const y = orb.y - cam.y
-    if (!drawSprite(icons.solar, x, y, 21, state.elapsed)) disc(x, y, 8, '#ffda75')
+    const size = player.weapons.solar.size
+    if (!drawSprite(icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, '#ffda75')
   }
 }
 
@@ -87,11 +89,11 @@ export function drawBullets(cam) {
     if (bullet.type === 'starfall') {
       const x = bullet.x - cam.x
       const y = bullet.y - cam.y
-      if (!drawSprite(fx.star, x, y, 16, state.elapsed * 3)) disc(x, y, bullet.r, '#ffeb89')
+      if (!drawSprite(fx.star, x, y, bullet.r * 4, state.elapsed * 3)) disc(x, y, bullet.r, '#ffeb89')
     } else if (bullet.type === 'glacial') {
-      missile(bullet, cam, fx.glacial, 32, '#bbf1ff')
+      missile(bullet, cam, fx.glacial, bullet.r * 8, '#bbf1ff')
     } else if (bullet.type === 'inferno') {
-      missile(bullet, cam, fx.inferno, 32, '#ffb768')
+      missile(bullet, cam, fx.inferno, bullet.r * 6.4, '#ffb768')
     } else {
       missile(bullet, cam, fx[bullet.type], bullet.r * 5, '#ffb768')
     }
@@ -322,7 +324,8 @@ export function drawPlayer(cam) {
   const frame = player.runDistance > 0
     ? 4 + Math.floor(player.runDistance / 15) % 4
     : Math.floor(state.elapsed * 3) % 4
-  if (!drawSprite(playerSprite, x, y, player.r * 3, 0, player.facingLeft, sheets.wizard, frame)) {
+  const key = player.character.sprite
+  if (!drawSprite(playerSprites[key], x, y, player.r * 3, 0, player.facingLeft, sheets[key], frame)) {
     disc(x, y, player.r, '#68ffe2')
   }
 }
