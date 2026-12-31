@@ -1,3 +1,4 @@
+import { newRun } from '../data/campaign.js'
 import { initialBuild, refreshStats } from '../systems/combat/scaling.js'
 import {
   BOSS_WAVE_INTERVAL,
@@ -8,7 +9,10 @@ import {
 import { applyZoom } from '../core/camera.js'
 import { zoomState, player, input, entities, orbitCache, state, timers } from './gameState.js'
 
-export function resetGame(characterId) {
+export function resetGame(characterId, stage, difficulty, skin) {
+  state.run = newRun(stage, difficulty, skin)
+  entities.strikes.length = entities.hazards.length = 0
+  entities.drops.length = entities.numbers.length = 0
   input.up = input.down = input.left = input.right = input.mouseActive = false
   zoomState.index = 1
   applyZoom()

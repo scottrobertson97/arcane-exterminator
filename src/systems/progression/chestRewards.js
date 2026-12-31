@@ -46,6 +46,10 @@ function showChestRewards(chest, rewards) {
   const button = document.createElement('button')
   button.className = 'choice-btn chest-reward-btn'
 
+  if (chest.source === 'treasure') {
+    levelup.querySelector('.title').textContent = 'Golden Treasure'
+    button.classList.add('golden-cache')
+  }
   const heading = document.createElement('strong')
   heading.textContent = rewards.some(reward => reward.type === 'evolution')
     ? 'Evolution Unleashed'

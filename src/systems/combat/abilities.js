@@ -1,10 +1,13 @@
+import { playSound } from '../../core/sound.js'
+import { rollDamage } from './scaling.js'
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
 import { clamp } from '../../core/utils.js'
 import { entities, player, timers } from '../../state/gameState.js'
 import { nearestEnemy } from './targeting.js'
-import { attackDamage } from './damage.js'
+import { hit as strike, burst } from './damage.js'
 
 export function pulseShockwave(weapon) {
+  if (weapon.evolution) burst(player, weapon.size * 1.45, weapon.damage * 0.55, weapon.name, 'pulse')
   entities.pulses.push({
     x: player.x,
     y: player.y,
@@ -20,7 +23,7 @@ export function pulseShockwave(weapon) {
     const dy = enemy.y - player.y
     const dist = Math.hypot(dx, dy) || 1
     if (dist <= weapon.size) {
-      enemy.hp -= attackDamage(weapon, enemy)
+      strike(weapon, enemy)
       enemy.shockTimer = 1.2
       const falloff = 1 - dist / weapon.size
       const knock = weapon.knockback * Math.max(0.2, falloff)
@@ -48,7 +51,7 @@ export function novaShockwave(weapon) {
     const dy = enemy.y - player.y
     const dist = Math.hypot(dx, dy) || 1
     if (dist <= weapon.size) {
-      enemy.hp -= attackDamage(weapon, enemy)
+      strike(weapon, enemy)
       hitCount += 1
       enemy.shockTimer = 0.6
       const falloff = 1 - dist / weapon.size
@@ -83,7 +86,7 @@ export function chainLightning(weapon) {
 
   for (let i = 0; i < weapon.amount; i += 1) {
     if (!current) break
-    current.hp -= attackDamage(weapon, current)
+    strike(weapon, current)
     current.shockTimer = Math.max(current.shockTimer, 0.8)
     hit.push(current)
 
@@ -134,6 +137,7 @@ export function deployArcMines(dt, weapon) {
       maxLife: weapon.duration,
     })
   }
+  playSound(weapon.id)
   timers.mines = weapon.cooldown
 }
 
@@ -165,7 +169,7 @@ export function castGravityWell(dt, weapon) {
       x, y, r: weapon.size,
       life: weapon.duration,
       maxLife: weapon.duration,
-      dps: attackDamage(weapon, { x, y }),
+      dps: rollDamage(weapon), name: weapon.name,
       pull: weapon.pull,
       type: weapon.evolution ? 'singularity' : 'vortex',
     })
@@ -174,5 +178,6 @@ export function castGravityWell(dt, weapon) {
       life: 0.24, maxLife: 0.24, type: weapon.evolution ? 'singularity' : 'vortex',
     })
   }
+  playSound(weapon.id)
   timers.vortex = weapon.cooldown
 }

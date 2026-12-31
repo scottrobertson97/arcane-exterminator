@@ -1,3 +1,5 @@
+import { playSound } from '../../core/sound.js'
+import { unlocked } from './collection.js'
 import { itemIcon, pairIcons } from '../ui/icons.js'
 import { levelup, choicesEl } from '../../core/dom.js'
 import { shuffledCopy } from '../../core/utils.js'
@@ -41,7 +43,7 @@ function evolutionChoice(recipe) {
   description.textContent = recipe.desc
   const meta = document.createElement('span')
   meta.className = 'choice-meta'
-  meta.textContent = 'Keeps passive bonuses • Frees 1 passive slot'
+  meta.textContent = 'Keeps all passive bonuses'
   btn.append(itemIcon(recipe.id), name, pairIcons(weapon, passive), description, meta)
   btn.addEventListener('click', () => {
     if (activateEvolution(recipe)) finishLevel()
@@ -50,6 +52,7 @@ function evolutionChoice(recipe) {
 }
 
 export function showLevelUp() {
+  playSound('bell', 0.32)
   state.paused = true
   levelup.classList.remove('hidden')
   levelup.querySelector('.title').textContent = 'Level Up'
@@ -57,6 +60,7 @@ export function showLevelUp() {
 
   const available = upgradeDefs.filter(
     option =>
+      (unlocked(option.gate) || getUpgradeLevel(option.id)) &&
       canApplyUpgrade(option) &&
       canOfferUpgradeBySlots(option) &&
       !(option.kind === 'weapon' && isWeaponEvolved(option.id)),
@@ -93,12 +97,12 @@ export function showLevelUp() {
     const meta = document.createElement('span')
     meta.className = 'choice-meta'
     meta.textContent = `${option.kind === 'passive' ? 'Passive' : 'Weapon'} • ${level}/${option.max}`
-    const recipe = evolutionDefs.find(entry =>
+    const recipes = evolutionDefs.filter(entry =>
       option.kind === 'passive'
-        ? entry.passiveId === option.id
+        ? entry.passiveId === option.id && (player.upgrades[entry.weaponId] || unlocked(getEvolutionParts(entry).weapon.gate))
         : entry.weaponId === option.id,
     )
-    if (recipe) {
+    for (const recipe of recipes) {
       const { weapon, passive } = getEvolutionParts(recipe)
       const partner = option.kind === 'passive' ? weapon : passive
       meta.textContent += ` • Pairs with ${partner.name} ${getUpgradeLevel(partner.id)}/${partner.max}`

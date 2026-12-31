@@ -41,7 +41,8 @@ export const passiveDefs = [
 ]
 
 export const upgradeDefs = [
-  ...weaponDefs.map(({ id, name, ranks }) => ({
+  ...weaponDefs.map(({ id, name, gate, ranks }) => ({
+    gate,
     id, name, kind: 'weapon', max: ranks.length + 1,
     desc: level => level ? ranks[level - 1]?.desc : 'Unlocks ' + name,
   })),

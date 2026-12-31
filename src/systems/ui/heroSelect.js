@@ -1,3 +1,6 @@
+import { heroSkills } from '../../data/campaign.js'
+import { unlocked } from '../progression/collection.js'
+import { updateSelection, heroPortrait } from './campaign.js'
 import { heroSelect as ui } from '../../core/dom.js'
 import { characters, getCharacter } from '../../data/characters.js'
 import { weaponDefs } from '../../data/weapons.js'
@@ -11,7 +14,7 @@ function heroCard(hero) {
   radio.value = hero.id
   const portrait = document.createElement('img')
   portrait.className = 'hero-portrait'
-  portrait.src = `sprites/portraits/${hero.id}.webp`
+  portrait.src = heroPortrait(hero)
   portrait.alt = ''
   const name = document.createElement('strong')
   name.textContent = hero.name
@@ -35,7 +38,8 @@ function stat(icon, name, value) {
 
 function showDetails(hero) {
   ui.role.textContent = hero.name + ' · ' + hero.role
-  ui.description.textContent = hero.description
+  ui.description.textContent = hero.description + ' ' + heroSkills[hero.id]
+  updateSelection(hero)
   ui.sprite.style.backgroundImage = `url("sprites/animation/${hero.sprite}.png")`
   ui.stats.replaceChildren(
     stat('hp', 'Base HP', hero.health),
@@ -46,7 +50,9 @@ function showDetails(hero) {
     damage: ['might', 'Weapon damage'],
     cooldown: ['cooldown', 'Cooldown'],
   }
-  if (hero.multiply) {
+  if (hero.id === 'rook') ui.stats.append(stat('magnet', 'Pickup radius', '+40%'))
+  else if (hero.id === 'nyx') ui.stats.append(stat('crit_chance', 'Crit chance', '+12%'))
+  else if (hero.multiply) {
     for (const [key, value] of Object.entries(hero.multiply)) {
       const percent = Math.round((value - 1) * 100)
       ui.stats.append(stat(...traits[key], (percent > 0 ? '+' : '') + percent + '%'))
@@ -57,7 +63,9 @@ function showDetails(hero) {
 }
 
 export function showHeroSelect(hero) {
-  if (!ui.roster.childElementCount) ui.roster.append(...characters.map(heroCard))
+  const available = characters.filter(c => unlocked(c.gate))
+  if (!available.includes(hero)) hero = available[0]
+  ui.roster.replaceChildren(...available.map(heroCard))
   ui.form.elements.hero.value = hero.id
   showDetails(hero)
   ui.form.scrollTop = 0

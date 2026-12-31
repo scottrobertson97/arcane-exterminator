@@ -1,4 +1,4 @@
-import { refreshStats } from '../combat/scaling.js'
+import { refreshStats, talentRank } from '../combat/scaling.js'
 import {
   COMBO_KILLS_PER_STEP,
   COMBO_TIMEOUT,
@@ -65,6 +65,11 @@ export function gainXp(baseAmount) {
   while (player.xp >= player.nextXp) {
     player.xp -= player.nextXp
     player.level += 1
+    if (talentRank(player.level) > talentRank(player.level - 1)) {
+      refreshStats(player)
+      state.run.banner = player.character.name + '  ★  Talent ' + talentRank(player.level) + ' / 4'
+      state.run.bannerTime = 1.6
+    }
     player.nextXp = Math.round(20 + player.level * 10)
     state.pendingLevels += 1
   }

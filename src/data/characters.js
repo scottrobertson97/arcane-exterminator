@@ -19,6 +19,16 @@ export const characters = [
     weapon: 'chain', health: 80, speed: 215, multiply: { cooldown: 0.85 },
     description: 'Zeph stole a spark from the temple bell. His lightning leaps from foe to foe.',
   },
+  {
+    id: 'rook', sprite: 'rat_king', name: 'Rook', role: 'Sewer Prince', gate: 'rat_king',
+    weapon: 'familiar', health: 120, speed: 180, multiply: { pickup: 1.4 }, add: { recovery: 0.5 },
+    description: 'The exiled prince raised a dragon to win back his throne.',
+  },
+  {
+    id: 'nyx', sprite: 'bat_queen', name: 'Nyx', role: 'Night Duchess', gate: 'bat_queen',
+    weapon: 'lance', health: 90, speed: 205, add: { critChance: 0.12 },
+    description: 'A former court assassin who feeds on critical strikes.',
+  },
 ]
 
 export function getCharacter(id) {

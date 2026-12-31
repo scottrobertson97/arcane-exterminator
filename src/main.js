@@ -1,3 +1,11 @@
+import { bindCampaign, renderCampaignHud, renderReport } from './systems/ui/campaign.js'
+import { achievements, bestiary, stages, difficulties } from './data/campaign.js'
+import { playSound, startMusic } from './core/sound.js'
+import { checkMilestones, record, unlocked } from './systems/progression/collection.js'
+import { updateArsenal, updateTalent } from './systems/combat/arsenal.js'
+import { announce, updateHazards } from './systems/world/encounters.js'
+import { updateTreasure } from './systems/world/treasure.js'
+import { drawArsenal, drawDanger, drawNumbers } from './systems/render/campaign.js'
 import { bindHeroSelect, showHeroSelect } from './systems/ui/heroSelect.js'
 import { bindStatsPanel, closeStats } from './systems/ui/stats.js'
 import { itemIcon, pairIcons } from './systems/ui/icons.js'
@@ -132,6 +140,14 @@ setRelicShowLevelUpHandler(showLevelUp)
 setOpenStatUpgradeFromQueueHandler(openStatUpgradeFromQueue)
 
 let saveData = loadSave()
+state.book = saveData.book
+
+function persistCollection() {
+  if (!state.bookDirty) return
+  saveData.book = state.book
+  saveData = saveProgress(saveData)
+  state.bookDirty = false
+}
 
 function refreshMetaBonusText() {
   state.metaBonusText = buildMetaBonusText(saveData.metaRanks)
@@ -155,6 +171,7 @@ function setScreen(screen) {
 
   state.screen = screen
   state.running = screen === SCREEN_STATES.RUNNING
+  document.getElementById('combat-strip').classList.toggle('hidden', !state.running)
 
   if (!state.running) {
     state.paused = false
@@ -252,15 +269,15 @@ function openMetaScreen() {
 }
 
 function openControlsScreen() {
-  if (!recipeList.childElementCount) {
-    for (const recipe of evolutionDefs) {
-      const { weapon, passive } = getEvolutionParts(recipe)
-      const row = document.createElement('div')
-      const name = document.createElement('strong')
-      name.textContent = recipe.name
-      row.append(itemIcon(recipe.id), name, pairIcons(weapon, passive))
-      recipeList.appendChild(row)
-    }
+  recipeList.replaceChildren()
+  for (const recipe of evolutionDefs) {
+    const { weapon, passive } = getEvolutionParts(recipe)
+    const row = document.createElement('div')
+    const name = document.createElement('strong')
+    const known = unlocked('recipe-' + recipe.id)
+    name.textContent = known ? recipe.name : 'Undiscovered'
+    row.append(itemIcon(known ? recipe.id : weapon.id), name, pairIcons(weapon, passive))
+    recipeList.appendChild(row)
   }
   setScreen(SCREEN_STATES.CONTROLS)
 }
@@ -288,19 +305,21 @@ function updatePlayerMovement(dt) {
     }
   }
 
-  const mag = Math.hypot(moveX, moveY)
-  if (mag > 0) {
-    const nx = moveX / mag
-    const ny = moveY / mag
-    player.x += nx * player.speed * dt
-    player.y += ny * player.speed * dt
-  }
+  const mag = Math.hypot(moveX, moveY) || 1
+  const run = state.run
+  const speed = player.speed * (run.root > 0 ? 0.22 : 1)
+  const steering = run.stage.id === 'ice' ? 1 - Math.exp(-dt * 5.5) : 1
+  run.iceX += (speed * moveX / mag - run.iceX) * steering
+  run.iceY += (speed * moveY / mag - run.iceY) * steering
+  player.x += run.iceX * dt
+  player.y += run.iceY * dt
 
   player.x = clamp(player.x, player.r, WORLD_WIDTH - player.r)
   player.y = clamp(player.y, player.r, WORLD_HEIGHT - player.r)
   const distanceMoved = Math.hypot(player.x - startX, player.y - startY)
   player.isMoving = distanceMoved > 0.5
   if (Math.abs(moveX) > 0.01) player.facingLeft = moveX < 0
+  updateTalent(distanceMoved)
   player.runDistance = distanceMoved > 0 ? player.runDistance + distanceMoved : 0
 }
 
@@ -317,14 +336,17 @@ function updateWeaponFiring(dt) {
   if (mines) deployArcMines(dt, mines)
   if (vortex) castGravityWell(dt, vortex)
   if (pulse && (timers.pulse -= dt) <= 0) {
+    playSound('pulse')
     pulseShockwave(pulse)
     timers.pulse = pulse.cooldown
   }
   if (nova && (timers.nova -= dt) <= 0) {
+    playSound('nova')
     novaShockwave(nova)
     timers.nova = nova.cooldown
   }
   if (chain && (timers.chain -= dt) <= 0) {
+    playSound('chain')
     chainLightning(chain)
     timers.chain = chain.cooldown
   }
@@ -356,7 +378,9 @@ function updateEnemySpawner(dt) {
   }
 
   while (wave >= state.nextBossWave) {
-    spawnMiniBoss(state.nextBossWave)
+    const boss = spawnMiniBoss(state.nextBossWave)
+    announce(bestiary[boss.kind][0] + ' approaches', 2.4)
+    playSound('roar', 0.32)
     state.noticeText = `Wave ${state.nextBossWave} guardian inbound — defeat it for a cache`
     state.noticeExpiresAt = state.elapsed + 3.4
     state.nextBossWave += BOSS_WAVE_INTERVAL
@@ -382,12 +406,21 @@ function showRunSummary(result = 'defeat') {
   const wave = getWaveNumber(state.elapsed, state.waveDuration)
   const elapsedSeconds = Math.max(0, state.elapsed)
   const victory = result === 'victory'
+  if (victory) {
+    record('clear')
+    if (state.run.difficulty.name === 'Veteran') record('veteran')
+    record('ember-' + player.character.id)
+    record('cleared-' + state.run.stage.id)
+  }
+  saveData.book = state.book
+  renderReport()
   const earnedShards = awardRunShards(
     saveData,
     elapsedSeconds,
     wave,
     victory,
     state.bonusShards,
+    state.run.difficulty.reward,
   )
   saveData = saveProgress(saveData)
 
@@ -460,27 +493,42 @@ function update(dt) {
 
   if (state.paused) return
 
+  const run = state.run
+  for (const key of ['frenzy', 'root', 'stop', 'bannerTime']) run[key] = Math.max(0, run[key] - dt)
+  run.shake = Math.max(0, run.shake - dt * 17)
+  for (let i = entities.numbers.length - 1; i >= 0; i--) {
+    if ((entities.numbers[i].life -= dt) <= 0) entities.numbers.splice(i, 1)
+  }
   updateTime(dt)
   if (checkStageComplete()) return
   updatePlayerMovement(dt)
   updatePlayerRecovery(dt)
   updateRelicSpawner(dt)
-  updateOrbitCaches(dt)
-  updateWeaponFiring(dt)
-  updateEnemySpawner(dt)
+  const attackTime = dt * (run.frenzy ? 2 : 1)
+  updateOrbitCaches(attackTime)
+  updateWeaponFiring(attackTime)
+  updateArsenal(dt, attackTime)
+  if (!run.stop) {
+    updateEnemySpawner(dt)
+    updateHazards(dt)
+  }
   updateEnemies(dt)
-  updateEnemyProjectiles(dt)
+  if (!run.stop) updateEnemyProjectiles(dt)
   updateBullets(dt)
   updateMines(dt)
   updateTrails(dt)
   updateVortexes(dt)
   updateParticles(dt)
+  updateTreasure(dt)
   updateRelicCollisions(dt)
   updateStageItemCollisions(dt)
   updateHealthPackCollisions(dt)
   updateXpOrbs(dt)
   updatePulseEffects(dt)
   updateChainArcs(dt)
+  checkMilestones(player)
+  persistCollection()
+  renderCampaignHud()
   checkGameOver()
 }
 
@@ -490,6 +538,7 @@ function draw() {
   const cam = camera()
   drawWorldBackground(cam)
   drawXpOrbs(cam)
+  drawDanger(cam)
   drawTrailPatches(cam)
   drawVortexRings(cam)
   drawPulseRings(cam)
@@ -497,6 +546,7 @@ function draw() {
   drawBladeOrbits(cam)
   drawSolarOrbits(cam)
   drawMines(cam)
+  drawArsenal(cam)
   drawBullets(cam)
   drawEnemyProjectiles(cam)
   drawParticles(cam)
@@ -507,6 +557,7 @@ function draw() {
   drawEnemies(cam)
   drawPlayer(cam)
   drawPlayerHpRing(cam)
+  drawNumbers(cam)
   endWorldTransform()
   drawMinimap()
 
@@ -523,13 +574,14 @@ function openHeroSelect() {
 
 function startRun(characterId) {
   closeStats()
-  resetGame(characterId)
+  const { stage, mode, skin } = state.selection
+  resetGame(characterId, stages[stage], difficulties[mode], skin)
+  renderCampaignHud()
   applyMetaBonuses(saveData.metaRanks)
   spawnStageItems()
   state.paused = false
   setScreen(SCREEN_STATES.RUNNING)
-  music.currentTime = 0
-  music.play().catch(() => {})
+  startMusic(state.run.stage)
 }
 
 function onEscapePressed() {
@@ -545,17 +597,20 @@ function onEscapePressed() {
 
 function resetMetaSave() {
   const confirmed = window.confirm(
-    'Reset all shards and permanent upgrades? This cannot be undone.',
+    'Reset all shards, permanent upgrades, unlocks, collection entries and run records? This cannot be undone.',
   )
   if (!confirmed) return
 
   saveData = resetSaveProgress()
+  state.book = saveData.book
+  Object.assign(state.selection, { stage: 0, mode: 0, skin: 0 })
   refreshMetaBonusText()
   renderMetaPanel()
 }
 
 bindInputHandlers()
 bindStatsPanel()
+bindCampaign()
 bindHeroSelect(startRun, openTitleScreen)
 
 if (menuButtons.play) menuButtons.play.addEventListener('click', openHeroSelect)
@@ -576,7 +631,7 @@ if (zoomControls.in) {
 }
 
 window.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
   onEscapePressed()
 })
 

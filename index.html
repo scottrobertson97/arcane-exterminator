@@ -71,8 +71,10 @@
           <h2 id="stats-title">Character stats</h2>
           <div id="stats-context"></div>
         </div>
+        <button type="button" class="sound-toggle">Sound on</button>
         <button type="button" id="close-stats" autofocus>Resume</button>
       </header>
+      <div id="skill-info"></div>
       <div class="stats-body">
         <section>
           <h3>Character</h3>
@@ -87,6 +89,11 @@
 
     <div id="run-notice" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <div id="combat-strip" class="hidden">
+      <div id="guardian-bars"></div>
+      <div id="buffs"></div>
+      <div id="battle-banner"></div>
+    </div>
     <div id="zoom-controls" aria-label="Zoom controls">
       <button id="zoom-out" type="button" aria-label="Zoom out">-</button>
       <div id="zoom-label">1X</div>
@@ -101,6 +108,8 @@
           <button id="menu-play" type="button">Play</button>
           <button id="menu-meta" type="button">Meta Progression</button>
           <button id="menu-controls" type="button">Controls</button>
+          <button id="collection-open" type="button">Collection</button>
+          <button class="sound-toggle" type="button">Sound on</button>
         </div>
       </div>
 
@@ -117,6 +126,7 @@
         </div>
         <div class="hero-actions">
           <button type="button" id="hero-back">Back</button>
+          <button type="button" id="stage-open" title="Stage, difficulty and skin">Stage</button>
           <button type="submit" id="hero-start">Start run</button>
         </div>
       </form>
@@ -141,6 +151,7 @@
         <div class="menu-copy">Explore: Colored relics at the map corners grant passives</div>
         <div class="menu-copy">Max a weapon and its paired passive. Choose their evolution on your next level-up or open a wave 10+ guardian cache.</div>
         <div class="menu-copy">Evolving keeps the passive bonus and frees its slot for another item.</div>
+        <div class="menu-copy">Hero skills grow at levels 10, 20 and 30. Open Stage to change the arena, difficulty or skin. Bosses unlock new destinations.</div>
         <div class="menu-copy">Zoom: Use + / - buttons</div>
         <div class="menu-copy">Press C to pause and inspect your stats. Press C or Escape to resume.</div>
         <div class="menu-copy">Back: Escape</div>
@@ -153,6 +164,21 @@
         </div>
       </div>
     </div>
+
+    <dialog class="campaign" id="collection" aria-labelledby="book-title">
+      <header><h2 id="book-title">Collection</h2><button type="button" data-close>Back</button></header>
+      <nav id="book-tabs" aria-label="Collection pages"></nav>
+      <div id="book-entries"></div>
+    </dialog>
+    <dialog class="campaign" id="expedition" aria-labelledby="stage-title">
+      <header><h2 id="stage-title">Choose a stage</h2><button type="button" data-close>Done</button></header>
+      <div id="stage-list"></div>
+      <div class="run-settings">
+        <label>Difficulty<select id="difficulty"></select></label>
+        <label>Hero skin<select id="skin"></select></label>
+      </div>
+      <p id="stage-rules"></p>
+    </dialog>
 
     <div id="run-summary" class="hidden">
       <div class="panel">
@@ -177,6 +203,8 @@
           <div class="summary-label">Total Shards</div>
           <div id="summary-total">0</div>
         </div>
+        <div id="run-finds"></div>
+        <details id="damage-report"><summary>Damage by weapon</summary><div id="damage-rows"></div></details>
         <div class="menu-actions">
           <button id="summary-play" type="button">Play Again</button>
           <button id="summary-change" type="button">Change Hero</button>

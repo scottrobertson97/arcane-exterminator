@@ -1,3 +1,5 @@
+import { playSound } from '../../core/sound.js'
+import { record } from '../progression/collection.js'
 import { player, entities, state, timers } from '../../state/gameState.js'
 import { RELIC_SPAWN_INTERVAL } from '../../config/constants.js'
 import { distance } from '../../core/utils.js'
@@ -22,6 +24,12 @@ export function updateRelicCollisions(dt) {
     const dist = distance(player.x, player.y, relic.x, relic.y)
     if (dist < player.r + relic.r) {
       entities.relics.splice(i, 1)
+      if (relic.source === 'treasure') {
+        record('alchemy')
+        state.bonusShards += 2
+        playSound('bell', 0.45)
+        if (openBossChest(relic)) return
+      }
       if (relic.source === 'boss' && openBossChest(relic)) return
       state.pendingStatUps += 1
       state.pendingRelicRarities.push(relic.rarity || 'bronze')
@@ -82,6 +90,7 @@ export function updateXpOrbs(dt) {
     const dist = Math.hypot(dx, dy) || 1
 
     if (dist < player.pickupRadius + orb.r) {
+      playSound("xp", 0.16)
       gainXp(orb.value)
       entities.orbs.splice(i, 1)
     } else if (getUpgradeLevel('magnet') > 0 && dist < player.pickupRadius * 3) {

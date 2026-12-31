@@ -1,3 +1,6 @@
+import { guardianMovement, onMonsterDeath } from './encounters.js'
+import { dropTreasure } from './treasure.js'
+import { record } from '../progression/collection.js'
 import {
   BEETLE_WINDUP_TIME,
   BOSS_XP_REWARD,
@@ -15,7 +18,7 @@ import { entities, orbitCache, player, state } from '../../state/gameState.js'
 import { addOrb, addRelicAt } from './spawning.js'
 import { registerComboKill } from '../progression/xp.js'
 import { createQuadtree } from './quadtree.js'
-import { attackDamage } from '../combat/damage.js'
+import { hit, burst, skillTier, hurtPlayer } from '../combat/damage.js'
 import { spawnEnemyProjectile } from './enemyProjectiles.js'
 
 const enemyQuadtree = createQuadtree({
@@ -284,7 +287,7 @@ function applyContactDamage(enemy, dist, dt) {
       0,
       finiteOr(enemy.chargeDamage, finiteOr(enemy.damage) * 1.6),
     )
-    player.hp -= burstDamage
+    hurtPlayer(burstDamage)
     enemy.chargeHit = true
     if (enemy.affix === 'leech') {
       const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp))
@@ -297,7 +300,7 @@ function applyContactDamage(enemy, dist, dt) {
   }
 
   const contactDamage = Math.max(0, finiteOr(enemy.damage)) * dt
-  player.hp -= contactDamage
+  hurtPlayer(contactDamage)
   if (enemy.affix === 'leech') {
     const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp))
     enemy.hp = Math.min(
@@ -340,12 +343,27 @@ export function updateEnemies(dt) {
     }
 
     if (enemy.shockTimer > 0) enemy.shockTimer = Math.max(0, enemy.shockTimer - step)
-    if (enemy.bladeHitTimer > 0) enemy.bladeHitTimer -= step
-    if (enemy.orbHitTimer > 0) enemy.orbHitTimer -= step
+    if (enemy.bladeHitTimer > 0) enemy.bladeHitTimer -= step * (state.run.frenzy ? 2 : 1)
+    if (enemy.orbHitTimer > 0) enemy.orbHitTimer -= step * (state.run.frenzy ? 2 : 1)
     if (enemy.isElite) enemy.elitePulse += step * 6
     if (enemy.isBoss) enemy.bossPulse += step * 4
     const slow = enemy.shockTimer > 0 ? 0.55 : 1
-    const movement = movementForEnemy(enemy, dx, dy, dist, sepX, sepY, slow, step)
+    const frozen = state.run.stop > 0 || enemy.freeze > 0
+    if (enemy.freeze > 0 && !state.run.stop) enemy.freeze -= step
+    if (enemy.shatter && (enemy.freeze <= 0 || enemy.hp <= 0)) {
+      enemy.shatter = false
+      burst(enemy, 70, 12 * skillTier(), 'Eira • Shatter', 'glacial')
+    }
+    let movement
+    if (frozen || enemy.hp <= 0) movement = { direct: true, vx: 0, vy: 0 }
+    else if (enemy.isBoss) movement = guardianMovement(enemy, step, slow)
+    else if (enemy.kind === 'goblin') {
+      if ((enemy.escapeTime -= step) <= 0) {
+        entities.enemies.splice(i, 1)
+        continue
+      }
+      movement = { steer: 7, vx: -dx / dist * 115 + Math.sin(state.elapsed * 4) * 52, vy: -dy / dist * 115 }
+    } else movement = movementForEnemy(enemy, dx, dy, dist, sepX, sepY, slow, step)
 
     if (movement.direct) {
       enemy.vx = movement.vx
@@ -360,8 +378,11 @@ export function updateEnemies(dt) {
     const ky = enemy.knockY
     enemy.knockX *= 0.85
     enemy.knockY *= 0.85
-    enemy.x += (enemy.vx + kx) * step
-    enemy.y += (enemy.vy + ky) * step
+    if (!frozen) {
+      enemy.x = Math.max(0, Math.min(WORLD_WIDTH, enemy.x + (enemy.vx + kx) * step))
+      enemy.y = Math.max(0, Math.min(WORLD_HEIGHT, enemy.y + (enemy.vy + ky) * step))
+    }
+    enemy.flash = Math.max(0, (enemy.flash || 0) - step)
     if (enemy.archetype === 'rat' || enemy.archetype === 'ironback_beetle') {
       // Count footfalls from movement, excluding knockback. Guardians use a full sheet.
       const distance = Math.hypot(enemy.vx, enemy.vy) * step
@@ -374,7 +395,7 @@ export function updateEnemies(dt) {
         const bx = blade.x - enemy.x
         const by = blade.y - enemy.y
         if (Math.hypot(bx, by) < enemy.r + blades.size) {
-          enemy.hp -= attackDamage(blades, enemy)
+          hit(blades, enemy)
           enemy.bladeHitTimer = blades.cooldown
           break
         }
@@ -386,18 +407,22 @@ export function updateEnemies(dt) {
         const ox = orb.x - enemy.x
         const oy = orb.y - enemy.y
         if (Math.hypot(ox, oy) < enemy.r + solar.size) {
-          enemy.hp -= attackDamage(solar, enemy)
+          hit(solar, enemy)
           enemy.orbHitTimer = solar.cooldown
           break
         }
       }
     }
 
-    applyContactDamage(enemy, Math.hypot(player.x - enemy.x, player.y - enemy.y), step)
+    if (!frozen && enemy.hp > 0 && enemy.kind !== 'goblin' && !(enemy.dash > 0)) {
+      applyContactDamage(enemy, Math.hypot(player.x - enemy.x, player.y - enemy.y), step)
+    }
 
     if (enemy.hp <= 0) {
       entities.enemies.splice(i, 1)
       registerComboKill()
+      onMonsterDeath(enemy)
+      dropTreasure(enemy)
       state.kills += 1
       const orbValue = enemy.isBoss
         ? BOSS_XP_REWARD
@@ -407,6 +432,7 @@ export function updateEnemies(dt) {
 
       if (enemy.isBoss) {
         state.bossesDefeated += 1
+        record(enemy.kind)
         const rarity =
           enemy.bossWave >= 20 ? 'gold' : enemy.bossWave >= 10 ? 'silver' : null
         addRelicAt(
@@ -433,10 +459,10 @@ export function updateEnemies(dt) {
         const pdy = player.y - enemy.y
         const playerDist = Math.hypot(pdx, pdy)
         if (playerDist < ELITE_VOLATILE_RADIUS + player.r) {
-          player.hp -= ELITE_VOLATILE_DAMAGE
+          hurtPlayer(ELITE_VOLATILE_DAMAGE)
         }
 
-        for (let p = 0; p < 10; p += 1) {
+        for (let p = 0; p < 10 && entities.particles.length < 700; p += 1) {
           entities.particles.push({
             x: enemy.x,
             y: enemy.y,

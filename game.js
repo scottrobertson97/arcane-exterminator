@@ -1,86 +1,117 @@
 (() => {
-  // src/core/dom.js
-  var canvas = document.getElementById("game");
-  var ctx = canvas.getContext("2d");
-  var hud = {
-    wave: document.getElementById("wave"),
-    time: document.getElementById("time"),
-    hp: document.getElementById("hp"),
-    level: document.getElementById("level"),
-    xp: document.getElementById("xp"),
-    combo: document.getElementById("combo"),
-    kills: document.getElementById("kills"),
-    metaBonus: document.getElementById("meta-bonus")
+  // src/data/campaign.js
+  var stages = [
+    { id: "world", name: "The Courtyard", hint: "Hunt the four guardians in the old castle grounds." },
+    {
+      id: "woods",
+      name: "Whispering Woods",
+      gate: "rat_king",
+      foe: "treant",
+      lord: "stag",
+      hint: "Escape creeping roots and clouds of poison."
+    },
+    {
+      id: "ice",
+      name: "Frozen Citadel",
+      gate: "bat_queen",
+      foe: "golem",
+      lord: "bear",
+      hint: "Slide across ice and dodge falling hail."
+    },
+    {
+      id: "depths",
+      name: "Infernal Depths",
+      gate: "molten_beetle",
+      foe: "imp",
+      lord: "titan",
+      hint: "Watch for fissures and erupting lava."
+    },
+    {
+      id: "abyss",
+      name: "Astral Abyss",
+      gate: "lich_king",
+      foe: "watcher",
+      lord: "voidlord",
+      hint: "Resist gravity wells and blink between star gates."
+    }
+  ];
+  var difficulties = [
+    { name: "Normal", power: 1, speed: 1, reward: 1 },
+    { name: "Veteran", gate: "clear", power: 1.35, speed: 1.15, reward: 1.5 },
+    { name: "Nightmare", gate: "veteran", power: 1.85, speed: 1.3, reward: 2 }
+  ];
+  var bestiary = {
+    rat_small: ["Grey Rat", "Runs straight for you."],
+    rat_big: ["Brown Rat", "A heavier pack hunter."],
+    ash_bat: ["Ash Bat", "Weaves, then swoops in a straight line."],
+    ironback_beetle: ["Ironback Beetle", "Sidestep its charge."],
+    hex_acolyte: ["Hex Acolyte", "Fires bolts while retreating."],
+    goblin: ["Treasure Goblin", "Chase it down for a golden chest."],
+    skeleton: ["Bone Guard", "Raised by the Lich King."],
+    treant: ["Rootwalker", "Leaves a snare when felled."],
+    golem: ["Ice Golem", "Breaks into a burst of shards."],
+    imp: ["Magma Imp", "Leaves a burning pool."],
+    watcher: ["Void Eye", "Collapses into a gravity well."],
+    rat_king: ["Rat King", "Charges, summons rats and stamps out shockwaves."],
+    bat_queen: ["Bat Queen", "Blinks, calls bats and fires blood volleys."],
+    molten_beetle: ["Molten Beetle", "Armored rushes, magma and falling rocks."],
+    lich_king: ["Lich King", "Raises the dead and casts meteors and death rings."],
+    stag: ["Briar Monarch", "Snaring antlers and waves of poisonous roots."],
+    bear: ["Queen of Rime", "A glacial charge that calls down hail."],
+    titan: ["Cinder Titan", "Splits the earth into burning fault lines."],
+    voidlord: ["The All-Seeing", "Warps space and summons void eyes."]
   };
-  var loadout = {
-    panel: document.getElementById("loadout"),
-    weapons: document.getElementById("weapon-loadout"),
-    passives: document.getElementById("passive-loadout"),
-    weaponCount: document.getElementById("weapon-slot-count"),
-    passiveCount: document.getElementById("passive-slot-count")
+  var achievements = [
+    ["first", "First blood", "Defeat an enemy", "Death Scythe"],
+    ["hunter", "Pack hunter", "Defeat 50 foes in one run", "Blood Lance"],
+    ["storm", "Storm chaser", "Reach wave 3", "Thunder Hammer"],
+    ["scholar", "Scholar", "Reach level 10", "Holy Bible"],
+    ["alchemy", "Alchemist", "Collect a rare drop", "Poison Flask"],
+    ["bones", "Bone collector", "Defeat 150 foes in one run", "Bone Boomerang"],
+    ["rat_king", "Dethroned", "Defeat the Rat King", "Woods, Rook and Arcane Familiar"],
+    ["bat_queen", "Night flight", "Defeat the Bat Queen", "Citadel, Nyx and Time Rift"],
+    ["molten_beetle", "Cold forge", "Defeat the Molten Beetle", "Infernal Depths"],
+    ["lich_king", "King\u2019s end", "Defeat the Lich King", "Astral Abyss"],
+    ["clear", "Last light", "Clear a stage", "Veteran difficulty"],
+    ["veteran", "Unbroken", "Clear Veteran", "Nightmare difficulty"]
+  ];
+  var skins = ["Classic", "Moonlit", "Ember"];
+  var heroSkills = {
+    pip: "Every fifth projectile explodes on impact.",
+    eira: "Chilled foes can freeze and shatter.",
+    brann: "Nearby foes increase your damage and armor.",
+    zeph: "Moving charges a chain lightning burst.",
+    rook: "Collect XP from farther away and recover health.",
+    nyx: "Leech health with each critical strike."
   };
-  var statsPanel = {
-    portrait: document.getElementById("stats-portrait"),
-    title: document.getElementById("stats-title"),
-    dialog: document.getElementById("stats"),
-    open: document.getElementById("open-stats"),
-    close: document.getElementById("close-stats"),
-    context: document.getElementById("stats-context"),
-    character: document.getElementById("character-stats"),
-    weapons: document.getElementById("weapon-stats")
-  };
-  var runNotice = document.getElementById("run-notice");
-  var levelup = document.getElementById("levelup");
-  var choicesEl = document.getElementById("choices");
-  var menuOverlay = document.getElementById("menu-overlay");
-  var heroSelect = {
-    form: document.getElementById("hero-select"),
-    roster: document.getElementById("hero-roster"),
-    role: document.getElementById("hero-role"),
-    description: document.getElementById("hero-description"),
-    sprite: document.getElementById("hero-sprite"),
-    stats: document.getElementById("hero-stats"),
-    back: document.getElementById("hero-back")
-  };
-  var menuPanels = {
-    title: document.getElementById("menu-title-panel"),
-    meta: document.getElementById("menu-meta-panel"),
-    controls: document.getElementById("menu-controls-panel")
-  };
-  var menuButtons = {
-    play: document.getElementById("menu-play"),
-    meta: document.getElementById("menu-meta"),
-    controls: document.getElementById("menu-controls")
-  };
-  var metaPanel = {
-    shards: document.getElementById("meta-shards"),
-    lifetime: document.getElementById("meta-lifetime"),
-    list: document.getElementById("meta-list"),
-    back: document.getElementById("meta-back"),
-    reset: document.getElementById("meta-reset")
-  };
-  var controlsBack = document.getElementById("controls-back");
-  var recipeList = document.getElementById("recipe-list");
-  var runSummary = {
-    hero: document.getElementById("summary-hero"),
-    change: document.getElementById("summary-change"),
-    overlay: document.getElementById("run-summary"),
-    result: document.getElementById("summary-result"),
-    wave: document.getElementById("summary-wave"),
-    time: document.getElementById("summary-time"),
-    level: document.getElementById("summary-level"),
-    kills: document.getElementById("summary-kills"),
-    evolutions: document.getElementById("summary-evolutions"),
-    shards: document.getElementById("summary-shards"),
-    total: document.getElementById("summary-total"),
-    play: document.getElementById("summary-play"),
-    meta: document.getElementById("summary-meta")
-  };
-  var zoomControls = {
-    out: document.getElementById("zoom-out"),
-    in: document.getElementById("zoom-in"),
-    label: document.getElementById("zoom-label")
-  };
+  function newRun(stage = stages[0], difficulty = difficulties[0], skin = 0) {
+    return {
+      stage,
+      difficulty,
+      skin,
+      damage: {},
+      cooldowns: {},
+      sounds: {},
+      shake: 0,
+      zoneTimer: 6,
+      goblinTimer: 45,
+      iceX: 0,
+      iceY: 0,
+      root: 0,
+      stop: 0,
+      frenzy: 0,
+      xpTone: 0,
+      lastXp: -1,
+      shots: 0,
+      charge: 0,
+      crowd: 0,
+      unlocks: [],
+      banner: "",
+      bannerTime: 0,
+      flash: "",
+      flashTime: 0
+    };
+  }
 
   // src/data/characters.js
   var characters = [
@@ -126,13 +157,134 @@
       speed: 215,
       multiply: { cooldown: 0.85 },
       description: "Zeph stole a spark from the temple bell. His lightning leaps from foe to foe."
+    },
+    {
+      id: "rook",
+      sprite: "rat_king",
+      name: "Rook",
+      role: "Sewer Prince",
+      gate: "rat_king",
+      weapon: "familiar",
+      health: 120,
+      speed: 180,
+      multiply: { pickup: 1.4 },
+      add: { recovery: 0.5 },
+      description: "The exiled prince raised a dragon to win back his throne."
+    },
+    {
+      id: "nyx",
+      sprite: "bat_queen",
+      name: "Nyx",
+      role: "Night Duchess",
+      gate: "bat_queen",
+      weapon: "lance",
+      health: 90,
+      speed: 205,
+      add: { critChance: 0.12 },
+      description: "A former court assassin who feeds on critical strikes."
     }
   ];
   function getCharacter(id) {
     return characters.find((hero) => hero.id === id) || characters[0];
   }
 
+  // src/data/evolutions.js
+  var evolutionDefs = [
+    {
+      id: "inferno_salvo",
+      weaponId: "bullets",
+      passiveId: "might",
+      name: "Inferno Salvo",
+      desc: "Fire two extra shots as piercing phoenixes with +50% damage and +25% fire rate.",
+      multiply: { damage: 1.5, cooldown: 1 / 1.25 },
+      add: { amount: 2, pierce: 1, duration: 0.2, size: 1 }
+    },
+    {
+      id: "glacial_crown",
+      weaponId: "frost",
+      passiveId: "projectile_speed",
+      name: "Glacial Crown",
+      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
+      multiply: { damage: 1.6 },
+      add: { amount: 2, pierce: 3, slow: 1.1 }
+    },
+    {
+      id: "blade_tempest",
+      weaponId: "blades",
+      passiveId: "area",
+      name: "Blade Tempest",
+      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
+      multiply: { damage: 1.6 },
+      add: { amount: 2, speed: 0.6, size: 3, radius: 18 }
+    },
+    {
+      id: "star_aegis",
+      weaponId: "nova",
+      passiveId: "vitality",
+      name: "Star Aegis",
+      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
+      multiply: { damage: 1.6, cooldown: 0.8 },
+      add: { size: 25 }
+    },
+    {
+      id: "tempest_lattice",
+      weaponId: "chain",
+      passiveId: "cooldown",
+      name: "Tempest Lattice",
+      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
+      multiply: { damage: 1.6, cooldown: 0.8 },
+      add: { amount: 3, range: 60 }
+    },
+    {
+      id: "singularity",
+      weaponId: "vortex",
+      passiveId: "magnet",
+      name: "Singularity",
+      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
+      multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
+      add: { size: 40, duration: 1.2 }
+    },
+    ...[
+      ["pulse", "knockback", "thunder", "Thunder Crown", "A second pulse erupts beyond the first.", { size: 40 }],
+      ["starfall", "amount", "meteor", "Meteor Choir", "Six more stars burst on impact.", { amount: 6 }],
+      ["mines", "luck", "hellmine", "Hellfire Mines", "Drop a second mine and leave burning ground.", { amount: 1, maxActive: 2 }],
+      ["trail", "move_speed", "wildfire", "Wildfire", "A wider path burns twice as long.", { size: 14, duration: 1.8 }],
+      ["solar", "duration", "eclipse", "Twin Eclipse", "Two extra suns scorch a wider orbit.", { amount: 2, size: 6, radius: 18 }],
+      ["scythe", "crit_damage", "reaper", "Reaper\u2019s Dominion", "Sweep a full circle around the hero.", { size: 30 }],
+      ["familiar", "amount", "dragon", "Elder Dragon", "Dragonfire bursts on contact.", { pierce: 2, size: 4 }],
+      ["lance", "recovery", "impaler", "Crimson Impaler", "A second spear doubles the drain.", { amount: 1, pierce: 2 }],
+      ["hammer", "crit_chance", "worldbreaker", "Worldbreaker", "Strike again in a larger aftershock.", { size: 20 }],
+      ["poison", "curse", "plague", "Plague Engine", "Scatter three spreading pools.", { duration: 2 }],
+      ["bone", "pierce", "cyclone", "Bone Cyclone", "Three more blades bounce and return.", { amount: 3, pierce: 3 }],
+      ["bible", "vitality", "judgment", "Divine Judgment", "More tomes erase incoming bolts.", { amount: 2, size: 5 }],
+      ["rift", "duration", "eternity", "Eternity Collapse", "Freeze the field, then collapse the rift.", { duration: 0.8 }]
+    ].map(([weaponId, passiveId, id, name, desc, add]) => ({
+      weaponId,
+      passiveId,
+      id,
+      name,
+      desc: desc + " +60% damage.",
+      add,
+      multiply: { damage: 1.6 }
+    }))
+  ];
+
   // src/data/weapons.js
+  function spell(id, name, gate, stats, finalRank, continuous = false) {
+    return {
+      id,
+      name,
+      gate,
+      stats,
+      continuous,
+      expansion: true,
+      ranks: [
+        { desc: "+40% damage", multiply: { damage: 1.4 } },
+        { desc: "-20% cooldown", multiply: { cooldown: 0.8 } },
+        finalRank
+      ]
+    };
+  }
   var weaponDefs = [
     {
       id: "pulse",
@@ -280,165 +432,64 @@
         { desc: "+8 damage", add: { damage: 8 } },
         { desc: "+80 projectile speed", add: { speed: 80 } }
       ]
-    }
-  ];
-
-  // src/systems/ui/icons.js
-  var aliases = {
-    blades: "knife",
-    max_hp: "hp",
-    damage: "might",
-    fire_rate: "overclock",
-    xp_gain: "shards",
-    "Heavy Rounds": "heavy_rounds",
-    Overclock: "overclock",
-    "Sprint Boots": "sprint_boots",
-    "Iron Heart": "iron_heart",
-    Railcast: "railcast"
-  };
-  function itemIcon(id) {
-    const key = aliases[id] || id;
-    const icon = document.createElement("img");
-    icon.className = "item-icon";
-    icon.alt = "";
-    icon.src = key === "knife" ? "sprites/knife.png" : `sprites/icons/${key}.png`;
-    return icon;
-  }
-  function pairIcons(weapon, passive) {
-    const ingredients = document.createElement("span");
-    ingredients.className = "ingredients";
-    for (const item of [weapon, passive]) {
-      const part = document.createElement("span");
-      part.append(itemIcon(item.id), item.name);
-      if (item === passive) ingredients.append(" + ");
-      ingredients.append(part);
-    }
-    return ingredients;
-  }
-
-  // src/systems/ui/heroSelect.js
-  function heroCard(hero) {
-    const card = document.createElement("label");
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = "hero";
-    radio.value = hero.id;
-    const portrait = document.createElement("img");
-    portrait.className = "hero-portrait";
-    portrait.src = `sprites/portraits/${hero.id}.webp`;
-    portrait.alt = "";
-    const name = document.createElement("strong");
-    name.textContent = hero.name;
-    const starter = document.createElement("span");
-    starter.className = "hero-weapon";
-    const weapon = weaponDefs.find((def) => def.id === hero.weapon);
-    starter.append(itemIcon(weapon.id), weapon.name);
-    card.append(radio, portrait, name, starter);
-    return card;
-  }
-  function stat(icon, name, value) {
-    const row = document.createElement("div");
-    const label = document.createElement("dt");
-    label.append(itemIcon(icon), name);
-    const number2 = document.createElement("dd");
-    number2.textContent = value;
-    row.append(label, number2);
-    return row;
-  }
-  function showDetails(hero) {
-    heroSelect.role.textContent = hero.name + " \xB7 " + hero.role;
-    heroSelect.description.textContent = hero.description;
-    heroSelect.sprite.style.backgroundImage = `url("sprites/animation/${hero.sprite}.png")`;
-    heroSelect.stats.replaceChildren(
-      stat("hp", "Base HP", hero.health),
-      stat("move_speed", "Move speed", hero.speed)
-    );
-    const traits = {
-      speed: ["projectile_speed", "Shot & orbit speed"],
-      damage: ["might", "Weapon damage"],
-      cooldown: ["cooldown", "Cooldown"]
-    };
-    if (hero.multiply) {
-      for (const [key, value] of Object.entries(hero.multiply)) {
-        const percent2 = Math.round((value - 1) * 100);
-        heroSelect.stats.append(stat(...traits[key], (percent2 > 0 ? "+" : "") + percent2 + "%"));
-      }
-    } else {
-      heroSelect.stats.append(stat("might", "Weapon damage", "Base"));
-    }
-  }
-  function showHeroSelect(hero) {
-    if (!heroSelect.roster.childElementCount) heroSelect.roster.append(...characters.map(heroCard));
-    heroSelect.form.elements.hero.value = hero.id;
-    showDetails(hero);
-    heroSelect.form.scrollTop = 0;
-    heroSelect.roster.querySelector(":checked").focus({ preventScroll: true });
-  }
-  function bindHeroSelect(startRun2, goBack) {
-    heroSelect.roster.addEventListener("change", () => showDetails(getCharacter(heroSelect.form.elements.hero.value)));
-    heroSelect.back.addEventListener("click", goBack);
-    heroSelect.form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      startRun2(heroSelect.form.elements.hero.value);
-    });
-  }
-
-  // src/data/evolutions.js
-  var evolutionDefs = [
-    {
-      id: "inferno_salvo",
-      weaponId: "bullets",
-      passiveId: "might",
-      name: "Inferno Salvo",
-      desc: "Fire two extra shots as piercing phoenixes with +50% damage and +25% fire rate.",
-      multiply: { damage: 1.5, cooldown: 1 / 1.25 },
-      add: { amount: 2, pierce: 1, duration: 0.2, size: 1 }
     },
-    {
-      id: "glacial_crown",
-      weaponId: "frost",
-      passiveId: "projectile_speed",
-      name: "Glacial Crown",
-      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
-      multiply: { damage: 1.6 },
-      add: { amount: 2, pierce: 3, slow: 1.1 }
-    },
-    {
-      id: "blade_tempest",
-      weaponId: "blades",
-      passiveId: "area",
-      name: "Blade Tempest",
-      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
-      multiply: { damage: 1.6 },
-      add: { amount: 2, speed: 0.6, size: 3, radius: 18 }
-    },
-    {
-      id: "star_aegis",
-      weaponId: "nova",
-      passiveId: "vitality",
-      name: "Star Aegis",
-      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
-      multiply: { damage: 1.6, cooldown: 0.8 },
-      add: { size: 25 }
-    },
-    {
-      id: "tempest_lattice",
-      weaponId: "chain",
-      passiveId: "cooldown",
-      name: "Tempest Lattice",
-      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
-      multiply: { damage: 1.6, cooldown: 0.8 },
-      add: { amount: 3, range: 60 }
-    },
-    {
-      id: "singularity",
-      weaponId: "vortex",
-      passiveId: "magnet",
-      name: "Singularity",
-      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
-      multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
-      add: { size: 40, duration: 1.2 }
-    }
+    spell(
+      "scythe",
+      "Death Scythe",
+      "first",
+      { damage: 34, cooldown: 1.7, size: 105, knockback: 120 },
+      { desc: "+35 reach", add: { size: 35 } }
+    ),
+    spell(
+      "familiar",
+      "Arcane Familiar",
+      "rat_king",
+      { damage: 20, cooldown: 0.95, amount: 1, speed: 480, size: 6, duration: 1.3, pierce: 1 },
+      { desc: "+1 familiar", add: { amount: 1 } }
+    ),
+    spell(
+      "lance",
+      "Blood Lance",
+      "hunter",
+      { damage: 24, cooldown: 1, amount: 1, speed: 560, size: 7, duration: 1.2, pierce: 4, spread: 0.14 },
+      { desc: "+2 pierce", add: { pierce: 2 } }
+    ),
+    spell(
+      "hammer",
+      "Thunder Hammer",
+      "storm",
+      { damage: 52, cooldown: 2.9, size: 66, knockback: 230 },
+      { desc: "+22 blast radius", add: { size: 22 } }
+    ),
+    spell(
+      "poison",
+      "Poison Flask",
+      "alchemy",
+      { damage: 20, cooldown: 3, size: 62, duration: 3.6 },
+      { desc: "+1.5s poison", add: { duration: 1.5 } },
+      true
+    ),
+    spell(
+      "bone",
+      "Bone Boomerang",
+      "bones",
+      { damage: 23, cooldown: 1.8, amount: 1, speed: 330, size: 10, duration: 1.8, pierce: 3, spread: 0.38 },
+      { desc: "+1 boomerang", add: { amount: 1 } }
+    ),
+    spell(
+      "bible",
+      "Holy Bible",
+      "scholar",
+      { damage: 19, cooldown: 0.65, size: 13, amount: 3, radius: 80, speed: 1.6 },
+      { desc: "+2 orbiting tomes", add: { amount: 2 } }
+    ),
+    spell(
+      "rift",
+      "Time Rift",
+      "bat_queen",
+      { damage: 24, cooldown: 6, size: 136, duration: 1.5 },
+      { desc: "+1s stasis", add: { duration: 1 } }
+    )
   ];
 
   // src/config/constants.js
@@ -470,6 +521,7 @@
   var BOSS_WAVE_INTERVAL = 5;
   var BOSS_HP_BASE = 260;
   var BOSS_HP_WAVE_SCALE = 28;
+  var BOSS_HP_WAVE_GROWTH = 0.055;
   var BOSS_SPEED_BASE = 58;
   var BOSS_SPEED_WAVE_SCALE = 2;
   var BOSS_RADIUS = 24;
@@ -602,7 +654,8 @@
     }
   ];
   var upgradeDefs = [
-    ...weaponDefs.map(({ id, name, ranks }) => ({
+    ...weaponDefs.map(({ id, name, gate, ranks }) => ({
+      gate,
       id,
       name,
       kind: "weapon",
@@ -646,6 +699,9 @@
     for (const [key, value] of Object.entries(bonus.add || {})) stats[key] += value * count;
     for (const [key, value] of Object.entries(bonus.multiply || {})) stats[key] *= value ** count;
   }
+  function talentRank(level = 1) {
+    return 1 + Math.min(3, Math.floor(level / 10));
+  }
   function globalModifiers(player2) {
     const meta = player2.meta;
     const mods = {
@@ -669,6 +725,7 @@
       curse: 1
     };
     applyBonus(mods, player2.character);
+    if (player2.character.id === "rook") mods.recovery += (talentRank(player2.level) - 1) * 0.25;
     for (const passive of passiveDefs) {
       const level = player2.upgrades[passive.id];
       if (level) applyBonus(mods, passive, level);
@@ -701,7 +758,7 @@
     );
     stats.critChance = mods.critChance;
     stats.critDamage = mods.critDamage;
-    return { ...stats, level, evolution: evolution?.id, name: evolution?.name || def.name };
+    return { ...stats, id: def.id, level, evolution: evolution?.id, name: evolution?.name || def.name };
   }
   function refreshStats(player2) {
     const mods = globalModifiers(player2);
@@ -741,6 +798,89 @@
     return stats.damage * (critical ? stats.critDamage : 1);
   }
 
+  // src/core/dom.js
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var hud = {
+    wave: document.getElementById("wave"),
+    time: document.getElementById("time"),
+    hp: document.getElementById("hp"),
+    level: document.getElementById("level"),
+    xp: document.getElementById("xp"),
+    combo: document.getElementById("combo"),
+    kills: document.getElementById("kills"),
+    metaBonus: document.getElementById("meta-bonus")
+  };
+  var loadout = {
+    panel: document.getElementById("loadout"),
+    weapons: document.getElementById("weapon-loadout"),
+    passives: document.getElementById("passive-loadout"),
+    weaponCount: document.getElementById("weapon-slot-count"),
+    passiveCount: document.getElementById("passive-slot-count")
+  };
+  var statsPanel = {
+    portrait: document.getElementById("stats-portrait"),
+    title: document.getElementById("stats-title"),
+    dialog: document.getElementById("stats"),
+    open: document.getElementById("open-stats"),
+    close: document.getElementById("close-stats"),
+    context: document.getElementById("stats-context"),
+    character: document.getElementById("character-stats"),
+    weapons: document.getElementById("weapon-stats")
+  };
+  var runNotice = document.getElementById("run-notice");
+  var levelup = document.getElementById("levelup");
+  var choicesEl = document.getElementById("choices");
+  var menuOverlay = document.getElementById("menu-overlay");
+  var heroSelect = {
+    form: document.getElementById("hero-select"),
+    roster: document.getElementById("hero-roster"),
+    role: document.getElementById("hero-role"),
+    description: document.getElementById("hero-description"),
+    sprite: document.getElementById("hero-sprite"),
+    stats: document.getElementById("hero-stats"),
+    back: document.getElementById("hero-back")
+  };
+  var menuPanels = {
+    title: document.getElementById("menu-title-panel"),
+    meta: document.getElementById("menu-meta-panel"),
+    controls: document.getElementById("menu-controls-panel")
+  };
+  var menuButtons = {
+    play: document.getElementById("menu-play"),
+    meta: document.getElementById("menu-meta"),
+    controls: document.getElementById("menu-controls")
+  };
+  var metaPanel = {
+    shards: document.getElementById("meta-shards"),
+    lifetime: document.getElementById("meta-lifetime"),
+    list: document.getElementById("meta-list"),
+    back: document.getElementById("meta-back"),
+    reset: document.getElementById("meta-reset")
+  };
+  var controlsBack = document.getElementById("controls-back");
+  var recipeList = document.getElementById("recipe-list");
+  var runSummary = {
+    hero: document.getElementById("summary-hero"),
+    change: document.getElementById("summary-change"),
+    overlay: document.getElementById("run-summary"),
+    result: document.getElementById("summary-result"),
+    wave: document.getElementById("summary-wave"),
+    time: document.getElementById("summary-time"),
+    level: document.getElementById("summary-level"),
+    kills: document.getElementById("summary-kills"),
+    evolutions: document.getElementById("summary-evolutions"),
+    shards: document.getElementById("summary-shards"),
+    total: document.getElementById("summary-total"),
+    play: document.getElementById("summary-play"),
+    meta: document.getElementById("summary-meta")
+  };
+  var zoomControls = {
+    out: document.getElementById("zoom-out"),
+    in: document.getElementById("zoom-in"),
+    label: document.getElementById("zoom-label")
+  };
+
   // src/state/gameState.js
   var SCREEN_STATES = Object.freeze({
     TITLE: "title",
@@ -757,6 +897,11 @@
     viewHeight: canvas.height / zoomLevels[1]
   };
   var state = {
+    run: newRun(),
+    book: [],
+    bookDirty: false,
+    muted: false,
+    selection: { stage: 0, mode: 0, skin: 0 },
     screen: SCREEN_STATES.TITLE,
     running: false,
     paused: false,
@@ -808,6 +953,10 @@
   };
   refreshStats(player);
   var entities = {
+    strikes: [],
+    hazards: [],
+    drops: [],
+    numbers: [],
     bullets: [],
     enemies: [],
     enemyProjectiles: [],
@@ -840,8 +989,167 @@
     relic: 0
   };
 
+  // src/systems/progression/collection.js
+  function unlocked(key) {
+    return !key || state.book.includes(key);
+  }
+  function record(key) {
+    if (unlocked(key)) return;
+    state.book.push(key);
+    state.bookDirty = true;
+    if (key.startsWith("moon-")) state.run.unlocks.push("Moonlit skin");
+    if (key.startsWith("ember-")) state.run.unlocks.push("Ember skin");
+    const achievement = achievements.find((a) => a[0] === key);
+    if (achievement) {
+      state.run.unlocks.push(achievement[3]);
+      state.noticeText = achievement[1] + "  \u2605  " + achievement[3] + " unlocked";
+      state.noticeExpiresAt = state.elapsed + 3;
+    }
+  }
+  function checkMilestones(hero) {
+    if (state.kills) record("first");
+    if (state.kills >= 50) record("hunter");
+    if (state.kills >= 150) record("bones");
+    if (state.activeWave >= 3) record("storm");
+    if (hero.level >= 10) record("scholar");
+    if (state.activeWave >= 5) record("moon-" + hero.character.id);
+  }
+
+  // src/core/assets.js
+  function image(path) {
+    const sprite = new Image();
+    sprite.src = "sprites/" + path;
+    return sprite;
+  }
+  function spriteSet(folder, names2) {
+    return Object.fromEntries([...new Set(names2)].map((name) => [name, image(folder + name + ".png")]));
+  }
+  var maps = Object.fromEntries(["woods", "ice", "depths", "abyss"].map((id) => [id, image("scenes/" + id + ".webp")]));
+  var courtyard = image("scenes/world.webp");
+  var playerKeys = characters.map((hero) => hero.sprite);
+  var playerSprites = spriteSet("", playerKeys);
+  var healthSprite = image("health.png");
+  var relicSprite = image("chest.png");
+  var bladeSprite = image("knife.png");
+  var guardianKeys = {
+    5: "rat_king",
+    10: "bat_queen",
+    15: "molten_beetle",
+    20: "lich_king"
+  };
+  var enemySheets = ["ironback_beetle", "hex_acolyte", ...Object.values(guardianKeys)];
+  var enemySpriteMap = {
+    rat_small: image("rat_gray.png"),
+    rat_big: image("rat_brown.png"),
+    ...spriteSet("", ["ash_bat", ...enemySheets, "treant", "golem", "imp", "watcher", "goblin", "skeleton", "stag", "bear", "titan"])
+  };
+  var icons = spriteSet("icons/", [
+    ..."scythe familiar lance hammer poison bone bible rift reaper dragon impaler worldbreaker plague cyclone judgment eternity thunder meteor hellmine wildfire eclipse vacuum stop nuke frenzy".split(" "),
+    "might",
+    "cooldown",
+    "vitality",
+    "area",
+    "mines",
+    "solar",
+    "bronze",
+    "silver",
+    "gold",
+    "crown",
+    "fast",
+    "tank",
+    "volatile",
+    "leech"
+  ]);
+  var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
+  var sheets = spriteSet("animation/", [
+    ...playerKeys,
+    "rats",
+    "bat",
+    "fire",
+    "brazier",
+    ...enemySheets
+  ]);
+  var fx = spriteSet("fx/", [
+    "fire",
+    "frost",
+    "inferno",
+    "hex",
+    "gem",
+    "overflow",
+    "star",
+    "blood",
+    "pulse",
+    "nova",
+    "aegis",
+    "blast",
+    "vortex",
+    "singularity",
+    "lava",
+    "sigil",
+    "glacial",
+    "tempest_blade",
+    "tempest"
+  ]);
+  var music = new Audio("Glinting Gold.wav");
+  music.loop = true;
+  music.volume = 0.5;
+
+  // src/core/sound.js
+  var clips = {};
+  var cues = {
+    bullets: ["fire", 1],
+    frost: ["icehit", 1.3],
+    starfall: ["icehit", 0.75],
+    blades: ["steel", 1.3],
+    solar: ["bell", 1.7],
+    pulse: ["boom", 1.4],
+    nova: ["magic", 1.2],
+    chain: ["zap", 1],
+    mines: ["slam", 1],
+    trail: ["pop", 0.6],
+    vortex: ["magic", 0.6],
+    scythe: ["steel", 0.8],
+    familiar: ["fire", 1.7],
+    lance: ["zap", 0.7],
+    hammer: ["boom", 0.8],
+    poison: ["pop", 1],
+    bone: ["tick", 0.8],
+    bible: ["bell", 1.25],
+    rift: ["tick", 1.5]
+  };
+  function playSound(id, volume = 0.19) {
+    const run = state.run;
+    if (state.muted || run.sounds[id] > state.elapsed) return;
+    run.sounds[id] = state.elapsed + (id === "xp" ? 0.045 : 0.18);
+    const [sample, rate] = cues[id] || [id, 1];
+    const clip = clips[id] || (clips[id] = new Audio("audio/" + sample + ".wav"));
+    clip.preservesPitch = false;
+    if (id === "xp") {
+      run.xpTone = state.elapsed - run.lastXp < 0.35 ? Math.min(run.xpTone + 1, 10) : 0;
+      run.lastXp = state.elapsed;
+    }
+    clip.volume = volume;
+    clip.playbackRate = id === "xp" ? 0.85 + run.xpTone * 0.09 : rate;
+    clip.currentTime = 0;
+    clip.play().catch(() => {
+    });
+  }
+  function toggleSound(button) {
+    state.muted = !state.muted;
+    music.muted = state.muted;
+    for (const clip of Object.values(clips)) clip.muted = state.muted;
+    button.textContent = state.muted ? "Sound off" : "Sound on";
+  }
+  function startMusic(stage) {
+    const src = stage.id === "world" ? "Glinting Gold.wav" : "audio/" + stage.id + ".mp3";
+    if (music.getAttribute("src") !== src) music.src = src;
+    music.currentTime = 0;
+    music.play().catch(() => {
+    });
+  }
+
   // src/systems/progression/build.js
-  var upgradesById = new Map(upgradeDefs.map((option) => [option.id, option]));
+  var upgradesById = new Map(upgradeDefs.map((option2) => [option2.id, option2]));
   function getEvolutionParts(recipe) {
     return {
       weapon: upgradesById.get(recipe.weaponId),
@@ -853,12 +1161,12 @@
   }
   function getOwnedUpgradeCount(kind) {
     return upgradeDefs.filter(
-      (option) => option.kind === kind && player.upgrades[option.id] > 0 && !(kind === "passive" && isFusedPassive(option.id))
+      (option2) => option2.kind === kind && player.upgrades[option2.id] > 0 && !(kind === "passive" && isFusedPassive(option2.id))
     ).length;
   }
-  function canOfferUpgradeBySlots(option) {
-    if ((player.upgrades[option.id] || 0) > 0) return true;
-    if (option.kind === "passive") {
+  function canOfferUpgradeBySlots(option2) {
+    if ((player.upgrades[option2.id] || 0) > 0) return true;
+    if (option2.kind === "passive") {
       return getOwnedUpgradeCount("passive") < MAX_PASSIVE_SLOTS;
     }
     return getOwnedUpgradeCount("weapon") < MAX_WEAPON_SLOTS;
@@ -884,12 +1192,19 @@
       nova: "nova",
       chain: "chain",
       vortex: "vortex"
-    }[weaponId];
-    if (timerKey) timers[timerKey] = 0;
+    }[weaponId] || weaponId;
+    if (timerKey in timers) timers[timerKey] = 0;
   }
   function activateEvolution(recipe) {
     if (!canEvolve(recipe)) return false;
+    const freed = !isFusedPassive(recipe.passiveId);
     player.evolutions[recipe.id] = true;
+    record("recipe-" + recipe.id);
+    state.run.cooldowns[recipe.weaponId] = 0;
+    state.run.banner = recipe.name + "  \u2605  Evolved";
+    state.run.bannerTime = 2;
+    playSound("bell", 0.5);
+    playSound("magic");
     refreshStats(player);
     resetEvolvedWeaponTimer(recipe.weaponId);
     state.evolutionCount += 1;
@@ -902,9 +1217,1602 @@
       life: 0.8,
       maxLife: 0.8
     });
-    state.noticeText = `\u2605 ${recipe.name} evolved \u2022 Passive slot freed`;
+    state.noticeText = `\u2605 ${recipe.name} evolved${freed ? " \u2022 Passive slot freed" : ""}`;
     state.noticeExpiresAt = state.elapsed + 3;
     return true;
+  }
+
+  // src/systems/ui/icons.js
+  var aliases = {
+    blades: "knife",
+    max_hp: "hp",
+    damage: "might",
+    fire_rate: "overclock",
+    xp_gain: "shards",
+    "Heavy Rounds": "heavy_rounds",
+    Overclock: "overclock",
+    "Sprint Boots": "sprint_boots",
+    "Iron Heart": "iron_heart",
+    Railcast: "railcast"
+  };
+  function itemIcon(id) {
+    const key = aliases[id] || id;
+    const icon = document.createElement("img");
+    icon.className = "item-icon";
+    icon.alt = "";
+    icon.src = key === "knife" ? "sprites/knife.png" : `sprites/icons/${key}.png`;
+    return icon;
+  }
+  function pairIcons(weapon, passive) {
+    const ingredients = document.createElement("span");
+    ingredients.className = "ingredients";
+    for (const item of [weapon, passive]) {
+      const part = document.createElement("span");
+      part.append(itemIcon(item.id), item.name);
+      if (item === passive) ingredients.append(" + ");
+      ingredients.append(part);
+    }
+    return ingredients;
+  }
+
+  // src/systems/ui/campaign.js
+  var el = (id) => document.getElementById(id);
+  var pages = ["Achievements", "Bestiary", "Recipes", "Skins"];
+  var images = { rat_small: "rat_gray", rat_big: "rat_brown", voidlord: "watcher" };
+  var option = state.selection;
+  function heroPortrait(hero) {
+    return "sprites/portraits/" + hero.id + ".webp";
+  }
+  function image2(src) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    return img;
+  }
+  function tag(type, text) {
+    const item = document.createElement(type);
+    item.textContent = text;
+    return item;
+  }
+  function entry(art, title, desc, active) {
+    const row = document.createElement("article");
+    row.classList.toggle("locked", !active);
+    const copy = document.createElement("div");
+    copy.append(tag("strong", title), tag("p", desc));
+    row.append(art, copy, tag("b", active ? "\u2713" : "\u25C7"));
+    el("book-entries").append(row);
+  }
+  function showPage(page) {
+    const entries = el("book-entries");
+    entries.replaceChildren();
+    for (const button of el("book-tabs").children) {
+      button.setAttribute("aria-pressed", String(button.textContent === page));
+    }
+    if (page === "Achievements") {
+      for (const [id, name, goal, reward] of achievements) {
+        entry(itemIcon(unlocked(id) ? "crown" : "shards"), name, goal + " \xB7 " + reward, unlocked(id));
+      }
+    } else if (page === "Bestiary") {
+      for (const [id, [name, desc]] of Object.entries(bestiary)) {
+        const seen = unlocked("seen-" + id);
+        entry(
+          seen ? image2("sprites/" + (images[id] || id) + ".png") : itemIcon("wave"),
+          seen ? name : "Unknown creature",
+          seen ? desc : "Encounter during a run",
+          seen
+        );
+      }
+    } else if (page === "Recipes") {
+      for (const recipe of evolutionDefs) {
+        const { weapon, passive } = getEvolutionParts(recipe);
+        const found = unlocked("recipe-" + recipe.id);
+        entry(
+          itemIcon(found ? recipe.id : weapon.id),
+          found ? recipe.name : "Undiscovered",
+          weapon.name + " + " + passive.name,
+          found
+        );
+      }
+    } else {
+      for (const c of characters) {
+        for (const [i, key] of ["moon-", "ember-"].entries()) {
+          const img = image2(heroPortrait(c));
+          img.className = "skin-" + (i + 1);
+          entry(img, c.name + " \xB7 " + skins[i + 1], i ? "Clear a stage" : "Reach wave 5", unlocked(key + c.id));
+        }
+      }
+    }
+    el("collection").scrollTop = 0;
+  }
+  function choices(select, names2, value, available) {
+    select.replaceChildren();
+    names2.forEach((name, i) => {
+      const item = new Option(name + (available(i) ? "" : " \xB7 Locked"), i);
+      item.disabled = !available(i);
+      select.add(item);
+    });
+    select.value = value;
+  }
+  function updateSelection(hero) {
+    const skinOpen = (i) => !i || unlocked((i === 1 ? "moon-" : "ember-") + hero.id);
+    if (!skinOpen(option.skin)) option.skin = 0;
+    if (!unlocked(stages[option.stage].gate)) option.stage = 0;
+    if (!unlocked(difficulties[option.mode].gate)) option.mode = 0;
+    el("hero-sprite").className = "skin-" + option.skin;
+    el("stage-open").textContent = "Stage \xB7 " + (option.stage + 1);
+    el("stage-open").title = stages[option.stage].name + " \xB7 " + difficulties[option.mode].name + " \xB7 " + skins[option.skin];
+    const mode = difficulties[option.mode];
+    el("stage-rules").textContent = mode.power + "\xD7 enemy HP \xB7 " + mode.reward + "\xD7 shards. Clear Normal for Veteran, Veteran for Nightmare. Reach wave 5 for Moonlit and clear a stage for Ember with each hero.";
+    choices(el("skin"), skins, option.skin, skinOpen);
+    choices(el("difficulty"), difficulties.map((m) => m.name), option.mode, (i) => unlocked(difficulties[i].gate));
+    for (const [i, button] of [...el("stage-list").children].entries()) {
+      button.setAttribute("aria-pressed", String(i === option.stage));
+    }
+  }
+  function openStages() {
+    el("stage-list").replaceChildren();
+    stages.forEach((stage, index) => {
+      const button = document.createElement("button");
+      button.disabled = !unlocked(stage.gate);
+      const desc = button.disabled ? "Defeat " + bestiary[stage.gate][0] : stage.hint;
+      button.append(image2("sprites/scenes/" + stage.id + ".webp"), tag("strong", stage.name + (unlocked("cleared-" + stage.id) ? " \u2713" : "")), tag("p", desc));
+      button.addEventListener("click", () => {
+        option.stage = index;
+        updateSelection(getCharacter(el("hero-select").elements.hero.value));
+      });
+      el("stage-list").append(button);
+    });
+    updateSelection(getCharacter(el("hero-select").elements.hero.value));
+    el("expedition").showModal();
+  }
+  function bindCampaign() {
+    for (const page of pages) {
+      const button = tag("button", page);
+      button.addEventListener("click", () => showPage(page));
+      el("book-tabs").append(button);
+    }
+    el("collection-open").addEventListener("click", () => {
+      showPage(pages[0]);
+      el("collection").showModal();
+    });
+    for (const button of document.querySelectorAll("[data-close]")) {
+      button.addEventListener("click", () => button.closest("dialog").close());
+    }
+    el("stage-open").addEventListener("click", openStages);
+    for (const [id, key] of [["difficulty", "mode"], ["skin", "skin"]]) {
+      el(id).addEventListener("change", () => {
+        option[key] = Number(el(id).value);
+        updateSelection(getCharacter(el("hero-select").elements.hero.value));
+      });
+    }
+    for (const button of document.querySelectorAll(".sound-toggle")) {
+      button.addEventListener("click", () => {
+        toggleSound(button);
+        for (const other of document.querySelectorAll(".sound-toggle")) other.textContent = button.textContent;
+      });
+    }
+  }
+  function setLabel(node, label) {
+    if (node.textContent !== label) node.textContent = label;
+  }
+  function renderCampaignHud() {
+    const run = state.run;
+    const bars = el("guardian-bars");
+    const bosses = entities.enemies.filter((e) => e.isBoss);
+    while (bars.childElementCount > bosses.length) bars.lastChild.remove();
+    bosses.forEach((e, index) => {
+      if (!bars.children[index]) bars.append(document.createElement("div"));
+      const bar = bars.children[index];
+      const phase = e.enraged ? "II" : "I";
+      const action = e.windup > 0 ? " \xB7 " + e.action : e.armored ? " \xB7 armored" : "";
+      const pct = Math.max(0, Math.ceil(100 * e.hp / e.maxHp));
+      if (bar.style.getPropertyValue("--remaining") !== pct + "%") bar.style.setProperty("--remaining", pct + "%");
+      setLabel(bar, bestiary[e.kind][0] + " " + phase + action + " \xB7 " + pct + "%");
+    });
+    setLabel(el("battle-banner"), run.bannerTime > 0 ? run.banner : "");
+    const buffs = [];
+    if (run.stop) buffs.push("Time stop " + Math.ceil(run.stop) + "s");
+    if (run.frenzy) buffs.push("Frenzy " + Math.ceil(run.frenzy) + "s");
+    if (run.crowd) buffs.push("Armor " + run.crowd * 4 + "%");
+    if (player.character.id === "zeph") buffs.push("Static " + Math.floor(run.charge / 3.6) + "%");
+    setLabel(el("buffs"), buffs.join("  \xB7  "));
+  }
+  function renderReport() {
+    const run = state.run;
+    el("run-finds").textContent = [
+      run.stage.name,
+      run.difficulty.name,
+      ...run.unlocks.map((reward) => "\u2605 " + reward)
+    ].join(" \xB7 ");
+    el("damage-report").open = false;
+    const rows = el("damage-rows");
+    rows.replaceChildren();
+    const hits = Object.entries(run.damage).sort((a, b) => b[1] - a[1]);
+    if (!hits.length) rows.textContent = "No damage dealt";
+    for (const [name, value] of hits) {
+      const row = tag("div", name);
+      row.append(tag("b", Math.round(value).toLocaleString()));
+      row.style.setProperty("--remaining", 100 * value / hits[0][1] + "%");
+      rows.append(row);
+    }
+  }
+
+  // src/systems/combat/targeting.js
+  function nearestEnemy(origin = player) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const enemy of entities.enemies) {
+      if (enemy.hp <= 0) continue;
+      const dx = enemy.x - origin.x;
+      const dy = enemy.y - origin.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = enemy;
+      }
+    }
+    return best;
+  }
+
+  // src/core/utils.js
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+  function distance(ax, ay, bx, by) {
+    return Math.hypot(ax - bx, ay - by);
+  }
+  function shuffledCopy(items, random = Math.random) {
+    const result = items.slice();
+    for (let i = result.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  // src/systems/combat/damage.js
+  function skillTier() {
+    return talentRank(player.level);
+  }
+  function hurtPlayer(damage) {
+    player.hp -= damage * (1 - state.run.crowd * 0.04);
+  }
+  function impact(x, y, size, type = "blast", life = 0.28) {
+    if (entities.pulses.length < 180) entities.pulses.push({ x, y, r: 0, max: size, life, maxLife: life, type });
+  }
+  function inflict(target, damage, name, crit = false, continuous = false) {
+    if (target.hp <= 0 || damage <= 0) return;
+    const run = state.run;
+    damage *= (1 + run.crowd * 0.06) * (target.armored ? 0.45 : 1);
+    const amount = Math.min(target.hp, damage);
+    target.hp -= amount;
+    run.damage[name] = (run.damage[name] || 0) + amount;
+    if (continuous && target.tickLabel?.life > 0.25) {
+      target.tickLabel.value += amount;
+      return;
+    }
+    const label = { value: amount, x: target.x, y: target.y - target.r, life: 0.58, crit };
+    if (continuous) target.tickLabel = label;
+    target.flash = 0.085;
+    if (entities.numbers.length >= 72) entities.numbers.shift();
+    entities.numbers.push(label);
+    if (crit) {
+      if (player.character.id === "nyx") player.hp = Math.min(player.maxHp, player.hp + skillTier());
+      run.shake = Math.max(run.shake, 1.4);
+      impact(target.x, target.y, 17, "star");
+    }
+  }
+  function hit(weapon, target) {
+    if (target.hp <= 0) return;
+    const damage = rollDamage(weapon);
+    inflict(target, damage, weapon.name, damage > weapon.damage);
+    if (weapon.id === "blades" || weapon.id === "solar" || weapon.id === "bible") playSound(weapon.id, 0.1);
+    if (weapon.id === "lance") player.hp = Math.min(player.maxHp, player.hp + (weapon.evolution ? 2 : 1));
+    if (weapon.slow) target.shockTimer = Math.max(target.shockTimer, weapon.slow);
+    if (player.character.id === "eira" && target.shockTimer > 0 && !target.shatter && Math.random() < 0.2 + 0.1 * skillTier()) {
+      target.freeze = target.isBoss ? 0.35 : 1.1;
+      target.shatter = true;
+    }
+  }
+  function burst(point, radius, damage, name, type) {
+    impact(point.x, point.y, radius, type);
+    for (const enemy of entities.enemies) {
+      if (Math.hypot(enemy.x - point.x, enemy.y - point.y) < radius + enemy.r) inflict(enemy, damage, name);
+    }
+  }
+
+  // src/systems/combat/abilities.js
+  function pulseShockwave(weapon) {
+    if (weapon.evolution) burst(player, weapon.size * 1.45, weapon.damage * 0.55, weapon.name, "pulse");
+    entities.pulses.push({
+      x: player.x,
+      y: player.y,
+      r: 0,
+      max: weapon.size,
+      life: 0.45,
+      maxLife: 0.45,
+      type: "pulse"
+    });
+    for (const enemy of entities.enemies) {
+      const dx = enemy.x - player.x;
+      const dy = enemy.y - player.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist <= weapon.size) {
+        hit(weapon, enemy);
+        enemy.shockTimer = 1.2;
+        const falloff = 1 - dist / weapon.size;
+        const knock = weapon.knockback * Math.max(0.2, falloff);
+        enemy.knockX += dx / dist * knock;
+        enemy.knockY += dy / dist * knock;
+      }
+    }
+  }
+  function novaShockwave(weapon) {
+    const evolved = Boolean(weapon.evolution);
+    entities.pulses.push({
+      x: player.x,
+      y: player.y,
+      r: 0,
+      max: weapon.size,
+      life: 0.35,
+      maxLife: 0.35,
+      type: evolved ? "aegis" : "nova"
+    });
+    let hitCount = 0;
+    for (const enemy of entities.enemies) {
+      const dx = enemy.x - player.x;
+      const dy = enemy.y - player.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist <= weapon.size) {
+        hit(weapon, enemy);
+        hitCount += 1;
+        enemy.shockTimer = 0.6;
+        const falloff = 1 - dist / weapon.size;
+        const knock = weapon.knockback * Math.max(0.2, falloff);
+        enemy.knockX += dx / dist * knock;
+        enemy.knockY += dy / dist * knock;
+      }
+    }
+    if (evolved && hitCount > 0) {
+      const healing = Math.min(5, 1 + hitCount * 0.35);
+      player.hp = Math.min(player.maxHp, player.hp + healing);
+    }
+  }
+  function chainLightning(weapon) {
+    if (entities.enemies.length === 0) return;
+    const evolved = Boolean(weapon.evolution);
+    const hit2 = [];
+    let current = nearestEnemy();
+    if (!current) return;
+    entities.chainArcs.push({
+      x1: player.x,
+      y1: player.y,
+      x2: current.x,
+      y2: current.y,
+      life: evolved ? 0.38 : 0.2,
+      type: evolved ? "tempest" : "chain"
+    });
+    for (let i = 0; i < weapon.amount; i += 1) {
+      if (!current) break;
+      hit(weapon, current);
+      current.shockTimer = Math.max(current.shockTimer, 0.8);
+      hit2.push(current);
+      if (i + 1 === weapon.amount) break;
+      const next = entities.enemies.filter((enemy) => !hit2.includes(enemy)).map((enemy) => ({
+        enemy,
+        dist: Math.hypot(enemy.x - current.x, enemy.y - current.y)
+      })).filter((entry2) => entry2.dist <= weapon.range).sort((a, b) => a.dist - b.dist)[0];
+      if (next) {
+        entities.chainArcs.push({
+          x1: current.x,
+          y1: current.y,
+          x2: next.enemy.x,
+          y2: next.enemy.y,
+          life: evolved ? 0.38 : 0.2,
+          type: evolved ? "tempest" : "chain"
+        });
+      }
+      current = next ? next.enemy : null;
+    }
+  }
+  function deployArcMines(dt, weapon) {
+    timers.mines -= dt;
+    if (timers.mines > 0) return;
+    const target = nearestEnemy();
+    if (!target) return;
+    const aim = Math.atan2(target.y - player.y, target.x - player.x);
+    for (let i = 0; i < weapon.amount; i++) {
+      const angle = aim + (i - (weapon.amount - 1) / 2) * 0.65;
+      const distance4 = 72 + Math.random() * 24;
+      if (entities.mines.length >= weapon.maxActive) entities.mines.shift();
+      entities.mines.push({
+        x: clamp(player.x + Math.cos(angle) * distance4, 20, WORLD_WIDTH - 20),
+        y: clamp(player.y + Math.sin(angle) * distance4, 20, WORLD_HEIGHT - 20),
+        r: 11,
+        radius: weapon.size,
+        triggerRadius: Math.max(20, weapon.size * 0.45),
+        weapon,
+        armTimer: weapon.armTime,
+        life: weapon.duration,
+        maxLife: weapon.duration
+      });
+    }
+    playSound(weapon.id);
+    timers.mines = weapon.cooldown;
+  }
+  function castGravityWell(dt, weapon) {
+    timers.vortex -= dt;
+    if (timers.vortex > 0) return;
+    const target = nearestEnemy();
+    if (!target) return;
+    const targets = [target];
+    while (targets.length < weapon.amount) {
+      let best = null;
+      let separation = 0;
+      for (const enemy of entities.enemies) {
+        const distance4 = Math.min(...targets.map((t) => Math.hypot(t.x - enemy.x, t.y - enemy.y)));
+        if (distance4 > separation) {
+          best = enemy;
+          separation = distance4;
+        }
+      }
+      if (best) targets.push(best);
+      else {
+        const offset = targets.length === 1 ? 0.6 : -0.6;
+        targets.push({ x: clamp(target.x + offset * weapon.size, 0, WORLD_WIDTH), y: target.y });
+      }
+    }
+    for (const { x, y } of targets) {
+      entities.vortexes.push({
+        x,
+        y,
+        r: weapon.size,
+        life: weapon.duration,
+        maxLife: weapon.duration,
+        dps: rollDamage(weapon),
+        name: weapon.name,
+        pull: weapon.pull,
+        type: weapon.evolution ? "singularity" : "vortex"
+      });
+      entities.pulses.push({
+        x,
+        y,
+        r: 0,
+        max: Math.max(26, weapon.size * 0.35),
+        life: 0.24,
+        maxLife: 0.24,
+        type: weapon.evolution ? "singularity" : "vortex"
+      });
+    }
+    playSound(weapon.id);
+    timers.vortex = weapon.cooldown;
+  }
+
+  // src/systems/combat/arsenal.js
+  var spells = weaponDefs.filter((w) => w.expansion);
+  var distance2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  var turn = 2 * Math.PI;
+  function satellite(w, i) {
+    const angle = state.elapsed * (w.id === "bible" ? -w.speed : 1.9) + turn * i / w.amount;
+    return {
+      x: player.x + Math.cos(angle) * (w.radius || 46),
+      y: player.y + Math.sin(angle) * (w.radius || 46)
+    };
+  }
+  function updateTalent(distanceMoved) {
+    const run = state.run;
+    if (player.character.id === "brann") {
+      run.crowd = Math.min(3 + skillTier(), entities.enemies.filter((e) => distance2(player, e) <= 110).length);
+    }
+    if (player.character.id === "zeph") {
+      run.charge = Math.min(360, run.charge + distanceMoved);
+      if (run.charge >= 360 && entities.enemies.length) {
+        run.charge = 0;
+        chainLightning({ ...player.weapons.chain, name: "Zeph \u2022 Static", amount: 2 + skillTier() });
+        playSound("chain");
+      }
+    }
+  }
+  function areaHit(w, center, aim) {
+    for (const enemy of entities.enemies) {
+      const d = distance2(center, enemy) || 1;
+      if (d > w.size + enemy.r) continue;
+      const angle = Math.atan2(enemy.y - center.y, enemy.x - center.x);
+      if (w.id === "scythe" && !w.evolution && Math.cos(angle - aim) < -0.15) continue;
+      hit(w, enemy);
+      enemy.knockX += Math.cos(angle) * w.knockback;
+      enemy.knockY += Math.sin(angle) * w.knockback;
+      if (w.id === "hammer") enemy.shockTimer = 1;
+    }
+  }
+  function cast(w, target) {
+    const aim = Math.atan2(target.y - player.y, target.x - player.x);
+    const point = w.id === "scythe" ? player : target;
+    const base = { w, x: point.x, y: point.y, aim, age: 0, life: 0.38 };
+    switch (w.id) {
+      case "hammer":
+      case "scythe":
+        areaHit(w, base, aim);
+        entities.strikes.push(base);
+        if (w.id === "hammer") {
+          impact(base.x, base.y, w.size, "pulse");
+          state.run.shake = 3;
+        }
+        break;
+      case "poison":
+        for (let i = 0; i < (w.evolution ? 3 : 1); i++) {
+          entities.strikes.push({
+            ...base,
+            x: base.x + [0, -1, 1][i] * w.size,
+            life: w.duration,
+            dps: rollDamage(w),
+            radius: 8
+          });
+        }
+        break;
+      case "rift":
+        for (const enemy of entities.enemies) {
+          if (w.evolution || distance2(enemy, target) <= w.size) {
+            enemy.freeze = Math.max(enemy.freeze || 0, w.duration * (enemy.isBoss ? 0.35 : 1));
+            hit(w, enemy);
+          }
+        }
+        entities.strikes.push({ ...base, life: w.duration });
+        break;
+      default:
+        for (let i = 0; i < w.amount; i++) {
+          const start = w.id === "familiar" ? satellite(w, i) : player;
+          const focus = w.id === "familiar" ? nearestEnemy(start) : target;
+          const angle = Math.atan2(focus.y - start.y, focus.x - start.x) + (w.spread || 0) * (i - (w.amount - 1) / 2);
+          entities.strikes.push({
+            ...base,
+            x: start.x,
+            y: start.y,
+            aim: angle,
+            life: w.duration,
+            seen: /* @__PURE__ */ new Set(),
+            pierce: w.pierce,
+            explosive: player.character.id === "pip" && ++state.run.shots % 5 === 0
+          });
+        }
+    }
+    playSound(w.id);
+  }
+  function travel(s, dt) {
+    const w = s.w;
+    if (w.id === "bone" && s.age > w.duration * 0.5) {
+      if (!s.returning) {
+        s.returning = true;
+        s.seen.clear();
+      }
+      s.aim = Math.atan2(player.y - s.y, player.x - s.x);
+      if (distance2(s, player) < Math.max(14, w.speed * dt * 1.55)) s.life = 0;
+    }
+    const step = w.speed * dt * (s.returning ? 1.55 : 1);
+    const steps = Math.max(1, Math.ceil(step / 12));
+    for (let n = 0; n < steps && s.life > 0; n++) {
+      s.x += Math.cos(s.aim) * step / steps;
+      s.y += Math.sin(s.aim) * step / steps;
+      for (const enemy of entities.enemies) {
+        if (enemy.hp <= 0 || s.seen.has(enemy) || distance2(s, enemy) > w.size + enemy.r) continue;
+        s.seen.add(enemy);
+        hit(w, enemy);
+        if (s.explosive) {
+          burst(enemy, 50 + skillTier() * 10, w.damage * (0.5 + skillTier() * 0.25), "Pip \u2022 Kindling", "inferno");
+          s.explosive = false;
+        }
+        if (w.id === "familiar" && w.evolution) burst(enemy, 46, w.damage * 0.6, w.name, "inferno");
+        if (w.id === "bone") {
+          if (!s.returning && --s.pierce > 0) {
+            const next = entities.enemies.find((e) => e.hp > 0 && !s.seen.has(e) && distance2(s, e) < 180);
+            if (next) s.aim = Math.atan2(next.y - s.y, next.x - s.x);
+          } else if (!s.returning) {
+            s.age = w.duration;
+            return;
+          }
+        } else if (--s.pierce <= 0) {
+          s.life = 0;
+          return;
+        }
+      }
+    }
+  }
+  function updateTomes(w) {
+    for (let i = 0; i < w.amount; i++) {
+      const center = satellite(w, i);
+      for (const enemy of entities.enemies) {
+        if (enemy.bookUntil > state.elapsed || distance2(center, enemy) > w.size + enemy.r) continue;
+        hit(w, enemy);
+        enemy.bookUntil = state.elapsed + w.cooldown / (state.run.frenzy ? 2 : 1);
+      }
+      if (w.evolution) {
+        for (let j = entities.enemyProjectiles.length - 1; j >= 0; j--) {
+          if (distance2(center, entities.enemyProjectiles[j]) < w.size + 6) entities.enemyProjectiles.splice(j, 1);
+        }
+      }
+    }
+  }
+  function updateArsenal(dt, attackTime) {
+    const cooldowns = state.run.cooldowns;
+    for (const { id } of spells) {
+      const w = player.weapons[id];
+      if (!w) continue;
+      if (id === "bible") {
+        updateTomes(w);
+        continue;
+      }
+      cooldowns[id] = (cooldowns[id] || 0) - attackTime;
+      if (cooldowns[id] > 0) continue;
+      const target = nearestEnemy();
+      if (!target || id === "scythe" && distance2(player, target) > w.size + target.r) continue;
+      cast(w, target);
+      cooldowns[id] = w.cooldown;
+    }
+    for (let i = entities.strikes.length - 1; i >= 0; i--) {
+      const s = entities.strikes[i];
+      s.life -= dt;
+      s.age += dt;
+      if (s.seen) travel(s, dt);
+      if (s.w.id === "poison") {
+        s.radius = s.w.size * Math.min(1, 0.15 + s.age * 0.75);
+        for (const enemy of entities.enemies) {
+          if (distance2(s, enemy) < s.radius + enemy.r) inflict(enemy, s.dps * dt, s.w.name, false, true);
+        }
+      }
+      if (s.life <= 0) {
+        if (s.w.evolution && ["hammer", "rift"].includes(s.w.id)) {
+          burst(s, s.w.size * 1.3, s.w.damage, s.w.name, "nova");
+        }
+        entities.strikes.splice(i, 1);
+      }
+    }
+  }
+
+  // src/data/enemyArchetypes.js
+  var enemyArchetypes = Object.freeze({
+    rat: Object.freeze({
+      id: "rat",
+      spriteKey: "rat_small",
+      hpMultiplier: 1,
+      speedMultiplier: 1,
+      damageMultiplier: 1,
+      radiusDelta: 0,
+      xpBonus: 0,
+      behavior: "seek"
+    }),
+    ash_bat: Object.freeze({
+      id: "ash_bat",
+      spriteKey: "ash_bat",
+      hpMultiplier: 0.68,
+      speedMultiplier: 1.34,
+      damageMultiplier: 0.8,
+      radiusDelta: -2,
+      xpBonus: 1,
+      behavior: "swoop"
+    }),
+    ironback_beetle: Object.freeze({
+      id: "ironback_beetle",
+      spriteKey: "ironback_beetle",
+      hpMultiplier: 2.15,
+      speedMultiplier: 0.65,
+      damageMultiplier: 1.25,
+      radiusDelta: 3,
+      xpBonus: 4,
+      behavior: "charge"
+    }),
+    hex_acolyte: Object.freeze({
+      id: "hex_acolyte",
+      spriteKey: "hex_acolyte",
+      hpMultiplier: 0.9,
+      speedMultiplier: 0.78,
+      damageMultiplier: 0.9,
+      radiusDelta: 0,
+      xpBonus: 3,
+      behavior: "kite"
+    })
+  });
+  function getEnemyArchetype(id) {
+    return enemyArchetypes[id] || enemyArchetypes.rat;
+  }
+  function chooseEnemyArchetype(enemyMix2) {
+    if (!Array.isArray(enemyMix2) || enemyMix2.length === 0) {
+      return enemyArchetypes.rat;
+    }
+    const weightedArchetypes = enemyMix2.map((entry2) => ({
+      archetype: enemyArchetypes[entry2?.id],
+      weight: Number(entry2?.weight)
+    })).filter((entry2) => entry2.archetype && Number.isFinite(entry2.weight) && entry2.weight > 0);
+    const totalWeight = weightedArchetypes.reduce((total, entry2) => total + entry2.weight, 0);
+    if (totalWeight <= 0) return enemyArchetypes.rat;
+    let roll = Math.random() * totalWeight;
+    for (const entry2 of weightedArchetypes) {
+      roll -= entry2.weight;
+      if (roll < 0) return entry2.archetype;
+    }
+    return weightedArchetypes[weightedArchetypes.length - 1].archetype;
+  }
+
+  // src/data/stageItems.js
+  var stageItemDefs = [
+    {
+      upgradeId: "might",
+      name: "Ember Sigil",
+      x: 300,
+      y: 260,
+      color: "#e7683f",
+      glyph: "\u2726"
+    },
+    {
+      upgradeId: "cooldown",
+      name: "Chronicle",
+      x: 2100,
+      y: 260,
+      color: "#7cb7e8",
+      glyph: "\u2301"
+    },
+    {
+      upgradeId: "vitality",
+      name: "Iron Ward",
+      x: 300,
+      y: 1340,
+      color: "#78c993",
+      glyph: "\u25C6"
+    },
+    {
+      upgradeId: "area",
+      name: "Astral Lens",
+      x: 2100,
+      y: 1340,
+      color: "#bd8cf4",
+      glyph: "\u25C9"
+    }
+  ];
+
+  // src/core/camera.js
+  function applyZoom() {
+    zoomState.zoom = zoomLevels[zoomState.index];
+    zoomState.viewWidth = canvas.width / zoomState.zoom;
+    zoomState.viewHeight = canvas.height / zoomState.zoom;
+    if (zoomControls.label) zoomControls.label.textContent = `${zoomState.zoom}X`;
+    if (zoomControls.out) zoomControls.out.disabled = zoomState.index === 0;
+    if (zoomControls.in)
+      zoomControls.in.disabled = zoomState.index === zoomLevels.length - 1;
+  }
+  function setZoomIndex(nextIndex) {
+    zoomState.index = clamp(nextIndex, 0, zoomLevels.length - 1);
+    applyZoom();
+  }
+  function resizeCanvas() {
+    const width = Math.max(320, Math.floor(window.innerWidth));
+    const height = Math.max(240, Math.floor(window.innerHeight));
+    canvas.width = width;
+    canvas.height = height;
+    applyZoom();
+  }
+  function camera() {
+    const focusX = state.screen === SCREEN_STATES.RUNNING ? player.x : state.menuCamX;
+    const focusY = state.screen === SCREEN_STATES.RUNNING ? player.y : state.menuCamY;
+    const x = clamp(focusX - zoomState.viewWidth / 2, 0, WORLD_WIDTH - zoomState.viewWidth);
+    const y = clamp(focusY - zoomState.viewHeight / 2, 0, WORLD_HEIGHT - zoomState.viewHeight);
+    return { x, y, viewWidth: zoomState.viewWidth, viewHeight: zoomState.viewHeight };
+  }
+
+  // src/systems/world/spawning.js
+  var eliteAffixes = ["fast", "tank", "volatile", "leech"];
+  function randomEliteAffix() {
+    return eliteAffixes[Math.floor(Math.random() * eliteAffixes.length)];
+  }
+  function randomAbilityCooldown(behavior) {
+    if (behavior === "swoop") return 0.8 + Math.random() * 0.8;
+    if (behavior === "charge") return 1.5 + Math.random() * 1.2;
+    if (behavior === "kite") return 1 + Math.random() * 1.1;
+    return 0;
+  }
+  function getEdgeSpawnPoint(margin) {
+    const edge = Math.floor(Math.random() * 4);
+    const cam = camera();
+    let x = 0;
+    let y = 0;
+    if (edge === 0) {
+      x = cam.x - margin;
+      y = cam.y + Math.random() * cam.viewHeight;
+    } else if (edge === 1) {
+      x = cam.x + cam.viewWidth + margin;
+      y = cam.y + Math.random() * cam.viewHeight;
+    } else if (edge === 2) {
+      x = cam.x + Math.random() * cam.viewWidth;
+      y = cam.y - margin;
+    } else {
+      x = cam.x + Math.random() * cam.viewWidth;
+      y = cam.y + cam.viewHeight + margin;
+    }
+    return {
+      x: Math.max(0, Math.min(WORLD_WIDTH, x)),
+      y: Math.max(0, Math.min(WORLD_HEIGHT, y))
+    };
+  }
+  function rollRelicRarity() {
+    const total = RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE + RELIC_BRONZE_CHANCE;
+    const roll = Math.random() * total / player.modifiers.luck;
+    if (roll < RELIC_GOLD_CHANCE) return "gold";
+    if (roll < RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE) return "silver";
+    return "bronze";
+  }
+  function addOrb(x, y, value) {
+    if (entities.orbs.length >= MAX_XP_ORBS) {
+      const overflowOrb = entities.orbs.find((orb) => orb.isOverflow) || entities.orbs[0];
+      overflowOrb.value += value;
+      overflowOrb.isOverflow = true;
+      overflowOrb.r = Math.min(10, 7 + Math.log10(Math.max(1, overflowOrb.value)));
+      return;
+    }
+    entities.orbs.push({
+      x,
+      y,
+      baseY: y,
+      bob: 0,
+      r: 6,
+      value,
+      drift: Math.random() * Math.PI * 2,
+      isOverflow: false
+    });
+  }
+  function addRelic() {
+    const cam = camera();
+    const margin = 60;
+    const x = Math.max(
+      margin,
+      Math.min(WORLD_WIDTH - margin, cam.x + Math.random() * cam.viewWidth)
+    );
+    const y = Math.max(
+      margin,
+      Math.min(WORLD_HEIGHT - margin, cam.y + Math.random() * cam.viewHeight)
+    );
+    entities.relics.push({
+      x,
+      y,
+      r: 10,
+      wobble: Math.random() * Math.PI * 2,
+      rarity: rollRelicRarity(),
+      source: "world",
+      canEvolve: false
+    });
+  }
+  function addRelicAt(x, y, rarity = null, source = "world", canEvolve2 = false) {
+    entities.relics.push({
+      x: Math.max(40, Math.min(WORLD_WIDTH - 40, x)),
+      y: Math.max(40, Math.min(WORLD_HEIGHT - 40, y)),
+      r: 10,
+      wobble: Math.random() * Math.PI * 2,
+      rarity: rarity || rollRelicRarity(),
+      source,
+      canEvolve: canEvolve2
+    });
+  }
+  function spawnStageItems() {
+    entities.stageItems.length = 0;
+    for (const definition of stageItemDefs) {
+      entities.stageItems.push({
+        ...definition,
+        r: 14,
+        wobble: Math.random() * Math.PI * 2
+      });
+    }
+  }
+  function createEnemy(x, y, options = {}) {
+    const wave = Math.floor(state.elapsed / state.waveDuration) + 1;
+    const { stage, difficulty } = state.run;
+    const kind = options.kind || (!options.forcedArchetype && stage.foe && Math.random() < 0.28 ? stage.foe : null);
+    const variant = options.forcedArchetype || { treant: "rat", golem: "ironback_beetle", imp: "ash_bat", watcher: "hex_acolyte" }[kind];
+    const archetype = variant ? getEnemyArchetype(variant) : chooseEnemyArchetype(options.enemyMix);
+    const tierChance = options.tier2Chance ?? Math.min(0.15 + wave * 0.01, 0.4);
+    const tier = options.forcedTier || (Math.random() < tierChance ? 2 : 1);
+    const eliteChance = Math.min(ELITE_MAX_CHANCE, ELITE_BASE_CHANCE + wave * ELITE_WAVE_BONUS);
+    const isElite = options.forcedElite === void 0 ? Boolean(options.forcedAffix) || Math.random() < eliteChance : Boolean(options.forcedElite);
+    const affix = isElite ? options.forcedAffix || randomEliteAffix() : null;
+    const baseHp = tier === 2 ? 70 : 40;
+    const baseSpeed = tier === 2 ? 70 : 90;
+    let hp = Math.round(
+      (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1) * player.modifiers.curse
+    );
+    let speed = (baseSpeed + wave * 4) * archetype.speedMultiplier * (options.speedMultiplier ?? 1);
+    let r = (tier === 2 ? 16 : 12) + archetype.radiusDelta;
+    const damage = (tier === 2 ? 18 : 12) * archetype.damageMultiplier * (options.damageMultiplier ?? 1);
+    if (affix === "fast") {
+      speed *= ELITE_FAST_SPEED_MULT;
+    } else if (affix === "tank") {
+      hp = Math.round(hp * ELITE_TANK_HP_MULT);
+      speed *= 0.88;
+      r += 2;
+    } else if (affix === "leech") {
+      hp = Math.round(hp * 1.15);
+    } else if (affix === "volatile") {
+      speed *= 1.08;
+    }
+    const enemy = {
+      kind,
+      x: Math.max(0, Math.min(WORLD_WIDTH, x)),
+      y: Math.max(0, Math.min(WORLD_HEIGHT, y)),
+      r,
+      hp: Math.round(hp * difficulty.power),
+      maxHp: Math.round(hp * difficulty.power),
+      speed: speed * difficulty.speed,
+      damage,
+      tier,
+      archetype: archetype.id,
+      spriteKey: archetype.id === "rat" && tier === 2 ? "rat_big" : archetype.spriteKey,
+      // Stagger a pack's footfalls without consuming another gameplay RNG roll.
+      stridePhase: Math.abs(x + y) % 4,
+      behavior: archetype.behavior,
+      xpValue: (tier === 2 ? 12 : 8) + archetype.xpBonus,
+      isElite,
+      affix,
+      elitePulse: Math.random() * Math.PI * 2,
+      behaviorAge: 0,
+      behaviorPhase: "seek",
+      phaseTimer: 0,
+      abilityCooldown: randomAbilityCooldown(archetype.behavior),
+      chargeX: 0,
+      chargeY: 0,
+      chargeHit: false,
+      strafeDirection: Math.random() < 0.5 ? -1 : 1,
+      vx: 0,
+      vy: 0,
+      knockX: 0,
+      knockY: 0,
+      shockTimer: 0,
+      bladeHitTimer: 0,
+      orbHitTimer: 0,
+      eventSpawn: Boolean(options.eventSpawn)
+    };
+    record("seen-" + (kind || enemy.spriteKey));
+    entities.enemies.push(enemy);
+    return enemy;
+  }
+  function spawnEnemy(options = {}) {
+    const position = getEdgeSpawnPoint(120);
+    return createEnemy(position.x, position.y, options);
+  }
+  function spawnEnemyAt(x, y, options = {}) {
+    return createEnemy(Number(x) || 0, Number(y) || 0, options);
+  }
+  function spawnEnemyPack(count, options = {}) {
+    for (let i = 0; i < count; i += 1) spawnEnemy(options);
+  }
+  function spawnMiniBoss(wave) {
+    if (entities.enemies.length >= MAX_ENEMIES) {
+      let farthest = -1;
+      let slot = -1;
+      entities.enemies.forEach((e, i) => {
+        if (e.isBoss || e.kind === "goblin") return;
+        const distance4 = Math.hypot(e.x - player.x, e.y - player.y);
+        if (distance4 > farthest) {
+          farthest = distance4;
+          slot = i;
+        }
+      });
+      if (slot >= 0) entities.enemies.splice(slot, 1);
+    }
+    const { x, y } = getEdgeSpawnPoint(140);
+    const { stage, difficulty } = state.run;
+    const kind = wave === 20 && stage.lord || { 5: "rat_king", 10: "bat_queen", 15: "molten_beetle", 20: "lich_king" }[wave] || "rat_king";
+    record("seen-" + kind);
+    const waveHp = (BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE) * (1 + wave * BOSS_HP_WAVE_GROWTH);
+    const hp = Math.round(difficulty.power * waveHp * player.modifiers.curse);
+    const speed = BOSS_SPEED_BASE + wave * BOSS_SPEED_WAVE_SCALE;
+    entities.enemies.push({
+      x,
+      y,
+      kind,
+      turn: 0,
+      attackTimer: 1.8,
+      windup: 0,
+      dash: 0,
+      poolTime: 0,
+      r: BOSS_RADIUS,
+      hp,
+      maxHp: hp,
+      speed: speed * difficulty.speed,
+      damage: BOSS_DAMAGE,
+      tier: 2,
+      archetype: "rat",
+      spriteKey: "rat_big",
+      stridePhase: 0,
+      behavior: "seek",
+      isElite: false,
+      affix: null,
+      elitePulse: 0,
+      behaviorAge: 0,
+      behaviorPhase: "seek",
+      phaseTimer: 0,
+      abilityCooldown: 0,
+      chargeX: 0,
+      chargeY: 0,
+      chargeHit: false,
+      strafeDirection: 1,
+      isBoss: true,
+      bossWave: wave,
+      chestCanEvolve: wave >= EVOLUTION_START_WAVE,
+      bossPulse: Math.random() * Math.PI * 2,
+      vx: 0,
+      vy: 0,
+      knockX: 0,
+      knockY: 0,
+      shockTimer: 0,
+      bladeHitTimer: 0,
+      orbHitTimer: 0
+    });
+    return entities.enemies.at(-1);
+  }
+
+  // src/systems/world/enemyProjectiles.js
+  function spawnEnemyProjectile(projectile) {
+    if (entities.enemyProjectiles.length >= MAX_ENEMY_PROJECTILES) return false;
+    const x = Number(projectile.x);
+    const y = Number(projectile.y);
+    const vx = Number(projectile.vx);
+    const vy = Number(projectile.vy);
+    if (![x, y, vx, vy].every(Number.isFinite)) return false;
+    entities.enemyProjectiles.push({
+      x,
+      y,
+      vx,
+      vy,
+      r: Number.isFinite(projectile.r) ? Math.max(1, projectile.r) : 5,
+      damage: Number.isFinite(projectile.damage) ? Math.max(0, projectile.damage) : 0,
+      life: Number.isFinite(projectile.life) ? Math.max(0.05, projectile.life) : 3,
+      type: projectile.type || "enemy",
+      color: projectile.color || "#b86cff"
+    });
+    return true;
+  }
+  function updateEnemyProjectiles(dt) {
+    const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    if (entities.enemyProjectiles.length > MAX_ENEMY_PROJECTILES) {
+      entities.enemyProjectiles.splice(
+        0,
+        entities.enemyProjectiles.length - MAX_ENEMY_PROJECTILES
+      );
+    }
+    for (let i = entities.enemyProjectiles.length - 1; i >= 0; i -= 1) {
+      const projectile = entities.enemyProjectiles[i];
+      projectile.life = Number.isFinite(projectile.life) ? projectile.life - step : 0;
+      projectile.x += projectile.vx * step;
+      projectile.y += projectile.vy * step;
+      const radius = Number.isFinite(projectile.r) ? Math.max(1, projectile.r) : 1;
+      const outOfBounds = projectile.x < -radius || projectile.x > WORLD_WIDTH + radius || projectile.y < -radius || projectile.y > WORLD_HEIGHT + radius;
+      const invalid = !Number.isFinite(projectile.x) || !Number.isFinite(projectile.y) || !Number.isFinite(projectile.vx) || !Number.isFinite(projectile.vy);
+      if (projectile.life <= 0 || outOfBounds || invalid) {
+        entities.enemyProjectiles.splice(i, 1);
+        continue;
+      }
+      const dx = player.x - projectile.x;
+      const dy = player.y - projectile.y;
+      if (Math.hypot(dx, dy) <= player.r + radius) {
+        hurtPlayer(Math.max(0, projectile.damage));
+        entities.enemyProjectiles.splice(i, 1);
+      }
+    }
+  }
+
+  // src/systems/world/encounters.js
+  var patterns = {
+    rat_king: ["charge", "shockwave", "rats"],
+    bat_queen: ["blink", "blood", "bats"],
+    molten_beetle: ["lava", "rush", "rocks"],
+    lich_king: ["skeletons", "meteor", "death ring"],
+    stag: ["roots", "charge", "poison"],
+    bear: ["hail", "rush", "shockwave"],
+    titan: ["fissure", "rocks", "rush"],
+    voidlord: ["portal", "eyes", "gravity"]
+  };
+  var summons = { rats: "rat", bats: "ash_bat", skeletons: "skeleton", eyes: "watcher" };
+  var distance3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  var tau = Math.PI * 2;
+  function announce(text, time = 1.6) {
+    state.run.banner = text;
+    state.run.bannerTime = time;
+  }
+  function danger(type, x, y, radius, delay, life = 0.35, power = 12) {
+    if (entities.hazards.length >= 72) return;
+    entities.hazards.push({ type, x, y, radius, delay, lead: delay, life, duration: life, power, next: 0 });
+  }
+  function volley(e, count, speed, type) {
+    for (let i = 0; i < count; i++) {
+      const angle = tau * i / count + state.elapsed;
+      spawnEnemyProjectile({
+        x: e.x,
+        y: e.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 6,
+        life: 3.8,
+        damage: 10,
+        type
+      });
+    }
+  }
+  function onMonsterDeath(e) {
+    if (e.isBoss) {
+      announce(bestiary[e.kind][0] + " defeated");
+      state.run.shake = 5;
+      playSound("roar", 0.32);
+      impact(e.x, e.y, 140, "evolution", 0.9);
+      for (let i = 0; i < 8; i++) impact(e.x + 45 * Math.cos(i * tau / 8), e.y + 45 * Math.sin(i * tau / 8), 40, "blast", 0.35 + i * 0.06);
+    } else if (e.kind === "golem") volley(e, 5, 110, "ice");
+    else if (e.kind === "treant") danger("roots", e.x, e.y, 44, 0.6, 1.5, 4);
+    else if (e.kind === "imp") danger("lava", e.x, e.y, 42, 0.55, 2, 6);
+    else if (e.kind === "watcher") danger("gravity", e.x, e.y, 84, 0.55, 1.4, 4);
+  }
+  function beginAttack(e) {
+    const list = patterns[e.kind];
+    const action = list[e.turn++ % list.length];
+    const angle = Math.atan2(player.y - e.y, player.x - e.x);
+    const count = e.enraged ? 7 : 4;
+    const lead = e.enraged ? 0.72 : 1;
+    e.action = action;
+    e.windup = lead;
+    e.aim = angle;
+    e.range = Math.min(distance3(player, e) + 90, 490);
+    if (action === "blink" || action === "portal") {
+      e.tx = clamp(player.x + 165 * Math.cos(e.turn * 2), 36, WORLD_WIDTH - 36);
+      e.ty = clamp(player.y + 165 * Math.sin(e.turn * 2), 36, WORLD_HEIGHT - 36);
+      danger("blink", e.tx, e.ty, 52, lead, 0.3, 8);
+    } else if (["death ring", "shockwave"].includes(action)) {
+      danger("ring", e.x, e.y, action === "death ring" ? 540 : 350, lead, 1.55, 16);
+      if (e.enraged) danger("ring", e.x, e.y, 440, lead + 0.65, 1.55, 14);
+    } else if (["meteor", "rocks", "hail", "lava", "roots", "poison", "gravity", "fissure"].includes(action)) {
+      for (let i = 0; i < count; i++) {
+        const d = action === "fissure" ? i * 48 : i ? 85 + Math.random() * 110 : 0;
+        const a = action === "fissure" ? angle : i * 2.4;
+        const pool = ["lava", "roots", "poison", "gravity", "fissure"].includes(action);
+        danger(
+          action,
+          player.x + d * Math.cos(a),
+          player.y + d * Math.sin(a),
+          action === "gravity" ? 84 : 48,
+          lead + i * 0.12,
+          pool ? 2.5 : 0.3,
+          pool ? 7 : 14
+        );
+      }
+    }
+  }
+  function release(e) {
+    const action = e.action;
+    if (summons[action]) {
+      const kind = summons[action];
+      const count = e.enraged ? 9 : 5;
+      for (let i = 0; i < count && entities.enemies.length < MAX_ENEMIES; i++) {
+        const a = i * tau / count;
+        spawnEnemyAt(e.x + Math.cos(a) * 62, e.y + Math.sin(a) * 62, {
+          forcedArchetype: kind === "ash_bat" ? kind : "rat",
+          kind: kind === "rat" ? null : kind,
+          forcedElite: false,
+          hpMultiplier: 0.55
+        });
+      }
+    } else if (action === "charge" || action === "rush") {
+      e.dash = 0.6;
+      e.armored = action === "rush";
+      e.dashHit = false;
+    } else if (action === "blood") volley(e, e.enraged ? 22 : 14, 165, "blood");
+    else if (action === "blink" || action === "portal") {
+      impact(e.x, e.y, 64, "singularity");
+      e.x = e.tx;
+      e.y = e.ty;
+      if (action === "portal" || e.enraged) volley(e, 10, 140, "hex_bolt");
+    }
+    playSound("slam", 0.22);
+    e.attackTimer = e.enraged ? 1.7 : 2.9;
+  }
+  function guardianMovement(e, dt, slow) {
+    if (!e.enraged && e.hp <= e.maxHp / 2) {
+      e.enraged = true;
+      e.attackTimer = Math.min(e.attackTimer, 0.6);
+      announce(bestiary[e.kind][0] + "  \xB7  Phase II");
+      impact(e.x, e.y, 94, "blast", 0.6);
+      playSound("roar");
+    }
+    if (e.dash > 0) {
+      e.dash -= dt;
+      if (!e.dashHit && distance3(e, player) < e.r + player.r) {
+        hurtPlayer(18);
+        e.dashHit = true;
+      }
+      if (e.armored && e.kind === "molten_beetle" && (e.poolTime -= dt) <= 0) {
+        danger("lava", e.x, e.y, 35, 0.38, 2, 6);
+        e.poolTime = 0.14;
+      }
+      if (e.dash <= 0) e.armored = false;
+      return { direct: true, vx: Math.cos(e.aim) * e.range / 0.6, vy: Math.sin(e.aim) * e.range / 0.6 };
+    }
+    if (e.windup > 0) {
+      e.windup -= dt;
+      if (e.windup <= 0) release(e);
+      return { direct: true, vx: 0, vy: 0 };
+    }
+    if ((e.attackTimer -= dt) <= 0 && distance3(player, e) < 385) beginAttack(e);
+    const speed = e.speed * slow * (e.enraged ? 1.23 : 1);
+    const d = distance3(player, e) || 1;
+    return { steer: 6, vx: (player.x - e.x) * speed / d, vy: (player.y - e.y) * speed / d };
+  }
+  function stageEvent(stage) {
+    const { x, y } = player;
+    switch (stage) {
+      case "woods":
+        danger("poison", x, y, 78, 1.1, 4, 6);
+        danger("roots", x + 95, y + 36, 59, 1.2, 3, 5);
+        break;
+      case "ice":
+        for (let i = 0; i < 9; i++) danger(
+          "hail",
+          x + Math.sin(i * 2) * i * 30,
+          y + Math.cos(i * 2) * i * 30,
+          44,
+          0.95 + 0.15 * i
+        );
+        break;
+      case "depths":
+        for (let i = -4; i <= 4; i++) danger("fissure", x + i * 52, y + i * 20, 39, 1 + 0.09 * i, 3, 8);
+        danger("meteor", x - 115, y + 110, 60, 1.35);
+        break;
+      case "abyss":
+        danger("gravity", x + 80, y, 170, 1, 3.5, 8);
+        danger("gate", x - 90, y + 60, 36, 0.7, 4, 0);
+        break;
+    }
+  }
+  function updateHazards(dt) {
+    const run = state.run;
+    if ((run.zoneTimer -= dt) <= 0) {
+      stageEvent(run.stage.id);
+      run.zoneTimer = 7;
+    }
+    for (let i = entities.hazards.length - 1; i >= 0; i--) {
+      const h = entities.hazards[i];
+      if ((h.delay -= dt) > 0) continue;
+      if (h.life === h.duration && h.duration <= 0.35) {
+        impact(h.x, h.y, h.radius, h.type === "hail" ? "glacial" : "blast");
+        run.shake = 2;
+      }
+      h.life -= dt;
+      h.next -= dt;
+      const d = distance3(h, player);
+      const ring2 = h.type === "ring";
+      if (ring2 ? Math.abs(d - h.radius * (1 - h.life / h.duration)) <= player.r + 6 : d <= h.radius + player.r) {
+        if (h.type === "gravity") {
+          player.x = clamp(player.x + (h.x - player.x) * dt * 1.1, player.r, WORLD_WIDTH - player.r);
+          player.y = clamp(player.y + (h.y - player.y) * dt * 1.1, player.r, WORLD_HEIGHT - player.r);
+        }
+        if (h.type === "gate") {
+          player.x = WORLD_WIDTH - player.x;
+          player.y = WORLD_HEIGHT - player.y;
+          h.life = 0;
+        }
+        if (h.next <= 0 && (h.type !== "gravity" || d < 36)) {
+          hurtPlayer(h.power);
+          if (h.type === "roots") run.root = 0.5;
+          h.next = ring2 ? 3 : 0.7;
+        }
+      }
+      if (h.life <= 0) entities.hazards.splice(i, 1);
+    }
+  }
+
+  // src/systems/world/treasure.js
+  var names = { vacuum: "Vacuum", stop: "Time Stop", nuke: "Nova Bomb", frenzy: "Frenzy", gold: "Golden Cache" };
+  function dropTreasure(enemy) {
+    if (enemy.kind === "goblin") {
+      addRelicAt(enemy.x, enemy.y, "gold", "treasure");
+      state.bonusShards += 3;
+      return;
+    }
+    if (enemy.isBoss || entities.drops.length >= 12) return;
+    if (Math.random() < (enemy.isElite ? 0.14 : 0.018) * player.modifiers.luck) {
+      const roll = Math.random();
+      const type = roll < 0.06 ? "gold" : ["vacuum", "stop", "nuke", "frenzy"][Math.floor(Math.random() * 4)];
+      entities.drops.push({ type, x: enemy.x, y: enemy.y, life: 22 });
+    }
+  }
+  function updateTreasure(dt) {
+    const run = state.run;
+    if ((run.goblinTimer -= dt) <= 0 && entities.enemies.length < MAX_ENEMIES) {
+      const a = Math.random() * Math.PI * 2;
+      const goblin = spawnEnemyAt(player.x + Math.cos(a) * 145, player.y + Math.sin(a) * 125, {
+        forcedArchetype: "rat",
+        forcedTier: 1,
+        forcedElite: false,
+        kind: "goblin",
+        hpMultiplier: 1.6
+      });
+      goblin.escapeTime = 16;
+      run.goblinTimer = 78 + Math.random() * 32;
+      announce("Treasure goblin  \xB7  Give chase!");
+    }
+    for (let i = entities.drops.length - 1; i >= 0; i--) {
+      const drop = entities.drops[i];
+      if ((drop.life -= dt) <= 0) {
+        entities.drops.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(player.x - drop.x, player.y - drop.y) > 29) continue;
+      entities.drops.splice(i, 1);
+      record("alchemy");
+      announce(names[drop.type]);
+      playSound("bell");
+      impact(player.x, player.y, 95, "aegis");
+      if (drop.type === "stop") run.stop = 5;
+      if (drop.type === "frenzy") run.frenzy = 8;
+      if (drop.type === "vacuum") {
+        for (const orb of entities.orbs) {
+          orb.x = player.x;
+          orb.baseY = player.y;
+        }
+      }
+      if (drop.type === "gold") addRelicAt(player.x, player.y, "gold", "treasure");
+      if (drop.type === "nuke") {
+        const cam = camera();
+        playSound("boom", 0.4);
+        run.shake = 5;
+        impact(player.x, player.y, zoomState.viewWidth, "blast", 0.55);
+        for (const e of entities.enemies) {
+          if (e.x + e.r >= cam.x && e.y + e.r >= cam.y && e.x - e.r <= cam.x + zoomState.viewWidth && e.y - e.r <= cam.y + zoomState.viewHeight) {
+            inflict(e, 150 + 12 * player.level, "Nova Bomb");
+          }
+        }
+      }
+    }
+  }
+
+  // src/systems/render/sprite.js
+  function drawSprite(image3, x, y, size, angle = 0, flip = false, sheet = null, frame = 0) {
+    const animated = sheet?.naturalWidth > 0;
+    if (!animated && !image3?.naturalWidth) return false;
+    const transform = angle || flip;
+    if (transform) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (angle) ctx.rotate(angle);
+      if (flip) ctx.scale(-1, 1);
+      x = 0;
+      y = 0;
+    }
+    const left = x - size / 2;
+    const top = y - size / 2;
+    if (animated) {
+      const side = sheet.naturalWidth / 4;
+      const sx = frame % 4 * side;
+      const sy = Math.floor(frame / 4) * side;
+      ctx.drawImage(sheet, sx, sy, side, side, left, top, size, size);
+    } else {
+      ctx.drawImage(image3, left, top, size, size);
+    }
+    if (transform) ctx.restore();
+    return true;
+  }
+  function disc(x, y, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function ring(x, y, radius, color, width = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // src/systems/render/campaign.js
+  var hazardColors = {
+    roots: "#b6ed4e",
+    poison: "#7eff78",
+    gravity: "#e599ff",
+    gate: "#4affe9",
+    hail: "#80faff",
+    blink: "#ec7eff",
+    ring: "#ff4f95"
+  };
+  function drawDanger(cam) {
+    ctx.save();
+    for (const h of entities.hazards) {
+      const x = h.x - cam.x;
+      const y = h.y - cam.y;
+      const warning = h.delay > 0;
+      const color = hazardColors[h.type] || "#ff603d";
+      if (h.type === "ring" && !warning) {
+        const r = h.radius * (1 - h.life / h.duration);
+        ring(x, y, r, "#ff2689bb", 12);
+        ring(x, y, r, "#fff1e6", 2);
+        continue;
+      }
+      if (warning) {
+        const size = h.type === "ring" ? 55 : h.radius;
+        disc(x, y, size, color + "30");
+        ctx.setLineDash([6, 4]);
+        ring(x, y, size, color, 2);
+        ctx.setLineDash([]);
+        ring(x, y, size * (1 - h.delay / h.lead), "#fff1c8", 1.5);
+        continue;
+      }
+      const sprite = ["gravity", "gate"].includes(h.type) ? fx.singularity : h.type === "hail" ? fx.glacial : ["roots", "poison"].includes(h.type) ? icons.poison : fx.lava;
+      disc(x, y, h.radius, color + "55");
+      ctx.globalAlpha = 0.72;
+      drawSprite(sprite, x, y, h.radius * (sprite === icons.poison ? 0.85 : 2), state.elapsed);
+      ctx.globalAlpha = 1;
+      ring(x, y, h.radius, color);
+    }
+    for (const e of entities.enemies) {
+      if (!e.isBoss || !(e.windup > 0)) continue;
+      const x = e.x - cam.x;
+      const y = e.y - cam.y;
+      ring(x, y, e.r + 10 + e.windup * 16, "#ff7648", 3);
+      if (e.action === "charge" || e.action === "rush") {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(e.aim);
+        ctx.fillStyle = "#ff562c55";
+        ctx.strokeStyle = "#ff994b";
+        ctx.fillRect(0, -e.r, e.range, e.r * 2);
+        ctx.strokeRect(0, -e.r, e.range, e.r * 2);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  function drawArsenal(cam) {
+    ctx.save();
+    for (const drop of entities.drops) {
+      const x = drop.x - cam.x;
+      const y = drop.y - cam.y;
+      drawSprite(fx.sigil, x, y, 38, state.elapsed);
+      drawSprite(icons[drop.type], x, y - 3 * Math.sin(state.elapsed * 5), 25);
+    }
+    for (const s of entities.strikes) {
+      const x = s.x - cam.x;
+      const y = s.y - cam.y;
+      const w = s.w;
+      const sprite = icons[w.evolution || w.id];
+      if (w.id === "scythe") {
+        const angle = s.aim + (s.age / 0.38 - 0.5) * (w.evolution ? 6.28 : 3.5);
+        ctx.beginPath();
+        ctx.strokeStyle = w.evolution ? "#ff683cee" : "#db81ffee";
+        ctx.lineWidth = 7;
+        ctx.arc(x, y, w.size * 0.82, angle - 1.4, angle);
+        ctx.stroke();
+        drawSprite(sprite, x + Math.cos(angle) * w.size * 0.82, y + Math.sin(angle) * w.size * 0.82, 58, angle);
+      } else if (w.id === "poison") {
+        disc(x, y, s.radius, w.evolution ? "#b33dce66" : "#55ec2966");
+        ring(x, y, s.radius, "#bcff92");
+        for (let j = 1; j <= 7; j++) {
+          disc(
+            x + Math.sin(j * 5) * s.radius * 0.64,
+            y + Math.cos(j * 3) * s.radius * 0.64,
+            2 + Math.sin(j + s.age * 4),
+            "#e3ff89"
+          );
+        }
+        drawSprite(sprite, x, y, 27);
+      } else if (w.id === "rift") {
+        ring(x, y, w.size, "#78e6ff");
+        ctx.globalAlpha = 0.45;
+        drawSprite(fx.vortex, x, y, w.size * 2, -state.elapsed);
+        ctx.globalAlpha = 1;
+        drawSprite(sprite, x, y, 46);
+      } else if (w.id === "hammer") {
+        drawSprite(sprite, x, y - s.life * 80, 54, -s.life * 4);
+      } else if (w.id === "familiar") {
+        drawSprite(fx.fire, x, y, w.size * 4, s.aim);
+      } else {
+        drawSprite(sprite, x, y, w.size * 4, w.id === "bone" ? s.age * 16 : s.aim + Math.PI / 4);
+      }
+    }
+    for (const w of [player.weapons.bible, player.weapons.familiar]) {
+      if (!w) continue;
+      for (let i = 0; i < w.amount; i++) {
+        const p = satellite(w, i);
+        drawSprite(
+          icons[w.evolution || w.id],
+          p.x - cam.x,
+          p.y - cam.y,
+          w.id === "bible" ? w.size * 2.2 : 36,
+          0,
+          p.x < player.x
+        );
+      }
+    }
+    ctx.restore();
+  }
+  function drawNumbers(cam) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = "#0a0819";
+    for (const n of entities.numbers) {
+      const x = n.x - cam.x;
+      const y = n.y - cam.y - 8 - (0.58 - n.life) * 48;
+      const text = Math.max(1, Math.round(n.value)).toString();
+      ctx.font = n.crit ? "bold 16px Georgia" : "bold 11px monospace";
+      ctx.globalAlpha = Math.min(1, n.life * 4);
+      ctx.fillStyle = n.crit ? "#ffda44" : "#fff5e0";
+      ctx.strokeText(text, x, y);
+      ctx.fillText(text, x, y);
+    }
+    ctx.restore();
+  }
+
+  // src/systems/ui/heroSelect.js
+  function heroCard(hero) {
+    const card = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "hero";
+    radio.value = hero.id;
+    const portrait = document.createElement("img");
+    portrait.className = "hero-portrait";
+    portrait.src = heroPortrait(hero);
+    portrait.alt = "";
+    const name = document.createElement("strong");
+    name.textContent = hero.name;
+    const starter = document.createElement("span");
+    starter.className = "hero-weapon";
+    const weapon = weaponDefs.find((def) => def.id === hero.weapon);
+    starter.append(itemIcon(weapon.id), weapon.name);
+    card.append(radio, portrait, name, starter);
+    return card;
+  }
+  function stat(icon, name, value) {
+    const row = document.createElement("div");
+    const label = document.createElement("dt");
+    label.append(itemIcon(icon), name);
+    const number2 = document.createElement("dd");
+    number2.textContent = value;
+    row.append(label, number2);
+    return row;
+  }
+  function showDetails(hero) {
+    heroSelect.role.textContent = hero.name + " \xB7 " + hero.role;
+    heroSelect.description.textContent = hero.description + " " + heroSkills[hero.id];
+    updateSelection(hero);
+    heroSelect.sprite.style.backgroundImage = `url("sprites/animation/${hero.sprite}.png")`;
+    heroSelect.stats.replaceChildren(
+      stat("hp", "Base HP", hero.health),
+      stat("move_speed", "Move speed", hero.speed)
+    );
+    const traits = {
+      speed: ["projectile_speed", "Shot & orbit speed"],
+      damage: ["might", "Weapon damage"],
+      cooldown: ["cooldown", "Cooldown"]
+    };
+    if (hero.id === "rook") heroSelect.stats.append(stat("magnet", "Pickup radius", "+40%"));
+    else if (hero.id === "nyx") heroSelect.stats.append(stat("crit_chance", "Crit chance", "+12%"));
+    else if (hero.multiply) {
+      for (const [key, value] of Object.entries(hero.multiply)) {
+        const percent2 = Math.round((value - 1) * 100);
+        heroSelect.stats.append(stat(...traits[key], (percent2 > 0 ? "+" : "") + percent2 + "%"));
+      }
+    } else {
+      heroSelect.stats.append(stat("might", "Weapon damage", "Base"));
+    }
+  }
+  function showHeroSelect(hero) {
+    const available = characters.filter((c) => unlocked(c.gate));
+    if (!available.includes(hero)) hero = available[0];
+    heroSelect.roster.replaceChildren(...available.map(heroCard));
+    heroSelect.form.elements.hero.value = hero.id;
+    showDetails(hero);
+    heroSelect.form.scrollTop = 0;
+    heroSelect.roster.querySelector(":checked").focus({ preventScroll: true });
+  }
+  function bindHeroSelect(startRun2, goBack) {
+    heroSelect.roster.addEventListener("change", () => showDetails(getCharacter(heroSelect.form.elements.hero.value)));
+    heroSelect.back.addEventListener("click", goBack);
+    heroSelect.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      startRun2(heroSelect.form.elements.hero.value);
+    });
   }
 
   // src/systems/ui/stats.js
@@ -951,7 +2859,7 @@
       ["Pull", stat2(weapon.pull)]
     ]);
     card.append(title, list);
-    const recipe = evolutionDefs.find((entry) => entry.weaponId === def.id);
+    const recipe = evolutionDefs.find((entry2) => entry2.weaponId === def.id);
     if (recipe) {
       const { passive } = getEvolutionParts(recipe);
       const progress = document.createElement("footer");
@@ -972,7 +2880,8 @@
   }
   function renderStats() {
     const m = player.modifiers;
-    statsPanel.portrait.src = `sprites/portraits/${player.character.id}.webp`;
+    statsPanel.portrait.src = heroPortrait(player.character);
+    document.getElementById("skill-info").textContent = state.run.stage.name + " \xB7 " + state.run.difficulty.name + "  \u2022  Talent " + skillTier() + "/4  \xB7  " + heroSkills[player.character.id];
     statsPanel.title.textContent = player.character.name + " \xB7 " + player.character.role;
     statsPanel.context.textContent = `Paused  \xB7  Level ${player.level}  \xB7  Wave ${state.activeWave || 1}`;
     statList(statsPanel.character, [
@@ -1030,128 +2939,6 @@
     });
   }
 
-  // src/core/assets.js
-  function image(path) {
-    const sprite = new Image();
-    sprite.src = "sprites/" + path;
-    return sprite;
-  }
-  function spriteSet(folder, names) {
-    return Object.fromEntries(names.map((name) => [name, image(folder + name + ".png")]));
-  }
-  var courtyard = image("scenes/world.webp");
-  var playerKeys = characters.map((hero) => hero.sprite);
-  var playerSprites = spriteSet("", playerKeys);
-  var healthSprite = image("health.png");
-  var relicSprite = image("chest.png");
-  var bladeSprite = image("knife.png");
-  var guardianKeys = {
-    5: "rat_king",
-    10: "bat_queen",
-    15: "molten_beetle",
-    20: "lich_king"
-  };
-  var enemySheets = ["ironback_beetle", "hex_acolyte", ...Object.values(guardianKeys)];
-  var enemySpriteMap = {
-    rat_small: image("rat_gray.png"),
-    rat_big: image("rat_brown.png"),
-    ...spriteSet("", ["ash_bat", ...enemySheets])
-  };
-  var icons = spriteSet("icons/", [
-    "might",
-    "cooldown",
-    "vitality",
-    "area",
-    "mines",
-    "solar",
-    "bronze",
-    "silver",
-    "gold",
-    "crown",
-    "fast",
-    "tank",
-    "volatile",
-    "leech"
-  ]);
-  var scenery = spriteSet("scenes/", ["brazier", "ivy", "candles", "arch"]);
-  var sheets = spriteSet("animation/", [
-    ...playerKeys,
-    "rats",
-    "bat",
-    "fire",
-    "brazier",
-    ...enemySheets
-  ]);
-  var fx = spriteSet("fx/", [
-    "fire",
-    "frost",
-    "inferno",
-    "hex",
-    "gem",
-    "overflow",
-    "star",
-    "blood",
-    "pulse",
-    "nova",
-    "aegis",
-    "blast",
-    "vortex",
-    "singularity",
-    "lava",
-    "sigil",
-    "glacial",
-    "tempest_blade",
-    "tempest"
-  ]);
-  var music = new Audio("Glinting Gold.wav");
-  music.loop = true;
-  music.volume = 0.5;
-
-  // src/core/utils.js
-  function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value));
-  }
-  function distance(ax, ay, bx, by) {
-    return Math.hypot(ax - bx, ay - by);
-  }
-  function shuffledCopy(items, random = Math.random) {
-    const result = items.slice();
-    for (let i = result.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(random() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
-    }
-    return result;
-  }
-
-  // src/core/camera.js
-  function applyZoom() {
-    zoomState.zoom = zoomLevels[zoomState.index];
-    zoomState.viewWidth = canvas.width / zoomState.zoom;
-    zoomState.viewHeight = canvas.height / zoomState.zoom;
-    if (zoomControls.label) zoomControls.label.textContent = `${zoomState.zoom}X`;
-    if (zoomControls.out) zoomControls.out.disabled = zoomState.index === 0;
-    if (zoomControls.in)
-      zoomControls.in.disabled = zoomState.index === zoomLevels.length - 1;
-  }
-  function setZoomIndex(nextIndex) {
-    zoomState.index = clamp(nextIndex, 0, zoomLevels.length - 1);
-    applyZoom();
-  }
-  function resizeCanvas() {
-    const width = Math.max(320, Math.floor(window.innerWidth));
-    const height = Math.max(240, Math.floor(window.innerHeight));
-    canvas.width = width;
-    canvas.height = height;
-    applyZoom();
-  }
-  function camera() {
-    const focusX = state.screen === SCREEN_STATES.RUNNING ? player.x : state.menuCamX;
-    const focusY = state.screen === SCREEN_STATES.RUNNING ? player.y : state.menuCamY;
-    const x = clamp(focusX - zoomState.viewWidth / 2, 0, WORLD_WIDTH - zoomState.viewWidth);
-    const y = clamp(focusY - zoomState.viewHeight / 2, 0, WORLD_HEIGHT - zoomState.viewHeight);
-    return { x, y, viewWidth: zoomState.viewWidth, viewHeight: zoomState.viewHeight };
-  }
-
   // src/core/loop.js
   var updateFn = () => {
   };
@@ -1176,7 +2963,7 @@
 
   // src/data/waves.js
   function enemyMix(entries) {
-    return Object.freeze(entries.map((entry) => Object.freeze({ ...entry })));
+    return Object.freeze(entries.map((entry2) => Object.freeze({ ...entry2 })));
   }
   var RAT_ONLY = enemyMix([{ id: "rat", weight: 1 }]);
   var BAT_INTRO = enemyMix([
@@ -1388,6 +3175,11 @@
     while (player.xp >= player.nextXp) {
       player.xp -= player.nextXp;
       player.level += 1;
+      if (talentRank(player.level) > talentRank(player.level - 1)) {
+        refreshStats(player);
+        state.run.banner = player.character.name + "  \u2605  Talent " + talentRank(player.level) + " / 4";
+        state.run.bannerTime = 1.6;
+      }
       player.nextXp = Math.round(20 + player.level * 10);
       state.pendingLevels += 1;
     }
@@ -1399,334 +3191,15 @@
   function getUpgradeLevel(id) {
     return player.upgrades[id] || 0;
   }
-  function canApplyUpgrade(option) {
-    return option.repeatable || getUpgradeLevel(option.id) < option.max;
+  function canApplyUpgrade(option2) {
+    return option2.repeatable || getUpgradeLevel(option2.id) < option2.max;
   }
-  function applyUpgrade(option) {
-    const current = getUpgradeLevel(option.id);
-    if (!canApplyUpgrade(option)) return;
+  function applyUpgrade(option2) {
+    const current = getUpgradeLevel(option2.id);
+    if (!canApplyUpgrade(option2)) return;
     const next = current + 1;
-    player.upgrades[option.id] = next;
+    player.upgrades[option2.id] = next;
     refreshStats(player);
-  }
-
-  // src/data/enemyArchetypes.js
-  var enemyArchetypes = Object.freeze({
-    rat: Object.freeze({
-      id: "rat",
-      spriteKey: "rat_small",
-      hpMultiplier: 1,
-      speedMultiplier: 1,
-      damageMultiplier: 1,
-      radiusDelta: 0,
-      xpBonus: 0,
-      behavior: "seek"
-    }),
-    ash_bat: Object.freeze({
-      id: "ash_bat",
-      spriteKey: "ash_bat",
-      hpMultiplier: 0.68,
-      speedMultiplier: 1.34,
-      damageMultiplier: 0.8,
-      radiusDelta: -2,
-      xpBonus: 1,
-      behavior: "swoop"
-    }),
-    ironback_beetle: Object.freeze({
-      id: "ironback_beetle",
-      spriteKey: "ironback_beetle",
-      hpMultiplier: 2.15,
-      speedMultiplier: 0.65,
-      damageMultiplier: 1.25,
-      radiusDelta: 3,
-      xpBonus: 4,
-      behavior: "charge"
-    }),
-    hex_acolyte: Object.freeze({
-      id: "hex_acolyte",
-      spriteKey: "hex_acolyte",
-      hpMultiplier: 0.9,
-      speedMultiplier: 0.78,
-      damageMultiplier: 0.9,
-      radiusDelta: 0,
-      xpBonus: 3,
-      behavior: "kite"
-    })
-  });
-  function getEnemyArchetype(id) {
-    return enemyArchetypes[id] || enemyArchetypes.rat;
-  }
-  function chooseEnemyArchetype(enemyMix2) {
-    if (!Array.isArray(enemyMix2) || enemyMix2.length === 0) {
-      return enemyArchetypes.rat;
-    }
-    const weightedArchetypes = enemyMix2.map((entry) => ({
-      archetype: enemyArchetypes[entry?.id],
-      weight: Number(entry?.weight)
-    })).filter((entry) => entry.archetype && Number.isFinite(entry.weight) && entry.weight > 0);
-    const totalWeight = weightedArchetypes.reduce((total, entry) => total + entry.weight, 0);
-    if (totalWeight <= 0) return enemyArchetypes.rat;
-    let roll = Math.random() * totalWeight;
-    for (const entry of weightedArchetypes) {
-      roll -= entry.weight;
-      if (roll < 0) return entry.archetype;
-    }
-    return weightedArchetypes[weightedArchetypes.length - 1].archetype;
-  }
-
-  // src/data/stageItems.js
-  var stageItemDefs = [
-    {
-      upgradeId: "might",
-      name: "Ember Sigil",
-      x: 300,
-      y: 260,
-      color: "#e7683f",
-      glyph: "\u2726"
-    },
-    {
-      upgradeId: "cooldown",
-      name: "Chronicle",
-      x: 2100,
-      y: 260,
-      color: "#7cb7e8",
-      glyph: "\u2301"
-    },
-    {
-      upgradeId: "vitality",
-      name: "Iron Ward",
-      x: 300,
-      y: 1340,
-      color: "#78c993",
-      glyph: "\u25C6"
-    },
-    {
-      upgradeId: "area",
-      name: "Astral Lens",
-      x: 2100,
-      y: 1340,
-      color: "#bd8cf4",
-      glyph: "\u25C9"
-    }
-  ];
-
-  // src/systems/world/spawning.js
-  var eliteAffixes = ["fast", "tank", "volatile", "leech"];
-  function randomEliteAffix() {
-    return eliteAffixes[Math.floor(Math.random() * eliteAffixes.length)];
-  }
-  function randomAbilityCooldown(behavior) {
-    if (behavior === "swoop") return 0.8 + Math.random() * 0.8;
-    if (behavior === "charge") return 1.5 + Math.random() * 1.2;
-    if (behavior === "kite") return 1 + Math.random() * 1.1;
-    return 0;
-  }
-  function getEdgeSpawnPoint(margin) {
-    const edge = Math.floor(Math.random() * 4);
-    const cam = camera();
-    let x = 0;
-    let y = 0;
-    if (edge === 0) {
-      x = cam.x - margin;
-      y = cam.y + Math.random() * cam.viewHeight;
-    } else if (edge === 1) {
-      x = cam.x + cam.viewWidth + margin;
-      y = cam.y + Math.random() * cam.viewHeight;
-    } else if (edge === 2) {
-      x = cam.x + Math.random() * cam.viewWidth;
-      y = cam.y - margin;
-    } else {
-      x = cam.x + Math.random() * cam.viewWidth;
-      y = cam.y + cam.viewHeight + margin;
-    }
-    return {
-      x: Math.max(0, Math.min(WORLD_WIDTH, x)),
-      y: Math.max(0, Math.min(WORLD_HEIGHT, y))
-    };
-  }
-  function rollRelicRarity() {
-    const total = RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE + RELIC_BRONZE_CHANCE;
-    const roll = Math.random() * total / player.modifiers.luck;
-    if (roll < RELIC_GOLD_CHANCE) return "gold";
-    if (roll < RELIC_GOLD_CHANCE + RELIC_SILVER_CHANCE) return "silver";
-    return "bronze";
-  }
-  function addOrb(x, y, value) {
-    if (entities.orbs.length >= MAX_XP_ORBS) {
-      const overflowOrb = entities.orbs.find((orb) => orb.isOverflow) || entities.orbs[0];
-      overflowOrb.value += value;
-      overflowOrb.isOverflow = true;
-      overflowOrb.r = Math.min(10, 7 + Math.log10(Math.max(1, overflowOrb.value)));
-      return;
-    }
-    entities.orbs.push({
-      x,
-      y,
-      baseY: y,
-      bob: 0,
-      r: 6,
-      value,
-      drift: Math.random() * Math.PI * 2,
-      isOverflow: false
-    });
-  }
-  function addRelic() {
-    const cam = camera();
-    const margin = 60;
-    const x = Math.max(
-      margin,
-      Math.min(WORLD_WIDTH - margin, cam.x + Math.random() * cam.viewWidth)
-    );
-    const y = Math.max(
-      margin,
-      Math.min(WORLD_HEIGHT - margin, cam.y + Math.random() * cam.viewHeight)
-    );
-    entities.relics.push({
-      x,
-      y,
-      r: 10,
-      wobble: Math.random() * Math.PI * 2,
-      rarity: rollRelicRarity(),
-      source: "world",
-      canEvolve: false
-    });
-  }
-  function addRelicAt(x, y, rarity = null, source = "world", canEvolve2 = false) {
-    entities.relics.push({
-      x: Math.max(40, Math.min(WORLD_WIDTH - 40, x)),
-      y: Math.max(40, Math.min(WORLD_HEIGHT - 40, y)),
-      r: 10,
-      wobble: Math.random() * Math.PI * 2,
-      rarity: rarity || rollRelicRarity(),
-      source,
-      canEvolve: canEvolve2
-    });
-  }
-  function spawnStageItems() {
-    entities.stageItems.length = 0;
-    for (const definition of stageItemDefs) {
-      entities.stageItems.push({
-        ...definition,
-        r: 14,
-        wobble: Math.random() * Math.PI * 2
-      });
-    }
-  }
-  function createEnemy(x, y, options = {}) {
-    const wave = Math.floor(state.elapsed / state.waveDuration) + 1;
-    const archetype = options.forcedArchetype ? getEnemyArchetype(options.forcedArchetype) : chooseEnemyArchetype(options.enemyMix);
-    const tierChance = options.tier2Chance ?? Math.min(0.15 + wave * 0.01, 0.4);
-    const tier = options.forcedTier || (Math.random() < tierChance ? 2 : 1);
-    const eliteChance = Math.min(ELITE_MAX_CHANCE, ELITE_BASE_CHANCE + wave * ELITE_WAVE_BONUS);
-    const isElite = options.forcedElite === void 0 ? Boolean(options.forcedAffix) || Math.random() < eliteChance : Boolean(options.forcedElite);
-    const affix = isElite ? options.forcedAffix || randomEliteAffix() : null;
-    const baseHp = tier === 2 ? 70 : 40;
-    const baseSpeed = tier === 2 ? 70 : 90;
-    let hp = Math.round(
-      (baseHp + wave * 8) * archetype.hpMultiplier * (options.hpMultiplier ?? 1) * player.modifiers.curse
-    );
-    let speed = (baseSpeed + wave * 4) * archetype.speedMultiplier * (options.speedMultiplier ?? 1);
-    let r = (tier === 2 ? 16 : 12) + archetype.radiusDelta;
-    const damage = (tier === 2 ? 18 : 12) * archetype.damageMultiplier * (options.damageMultiplier ?? 1);
-    if (affix === "fast") {
-      speed *= ELITE_FAST_SPEED_MULT;
-    } else if (affix === "tank") {
-      hp = Math.round(hp * ELITE_TANK_HP_MULT);
-      speed *= 0.88;
-      r += 2;
-    } else if (affix === "leech") {
-      hp = Math.round(hp * 1.15);
-    } else if (affix === "volatile") {
-      speed *= 1.08;
-    }
-    const enemy = {
-      x: Math.max(0, Math.min(WORLD_WIDTH, x)),
-      y: Math.max(0, Math.min(WORLD_HEIGHT, y)),
-      r,
-      hp,
-      maxHp: hp,
-      speed,
-      damage,
-      tier,
-      archetype: archetype.id,
-      spriteKey: archetype.id === "rat" && tier === 2 ? "rat_big" : archetype.spriteKey,
-      // Stagger a pack's footfalls without consuming another gameplay RNG roll.
-      stridePhase: Math.abs(x + y) % 4,
-      behavior: archetype.behavior,
-      xpValue: (tier === 2 ? 12 : 8) + archetype.xpBonus,
-      isElite,
-      affix,
-      elitePulse: Math.random() * Math.PI * 2,
-      behaviorAge: 0,
-      behaviorPhase: "seek",
-      phaseTimer: 0,
-      abilityCooldown: randomAbilityCooldown(archetype.behavior),
-      chargeX: 0,
-      chargeY: 0,
-      chargeHit: false,
-      strafeDirection: Math.random() < 0.5 ? -1 : 1,
-      vx: 0,
-      vy: 0,
-      knockX: 0,
-      knockY: 0,
-      shockTimer: 0,
-      bladeHitTimer: 0,
-      orbHitTimer: 0,
-      eventSpawn: Boolean(options.eventSpawn)
-    };
-    entities.enemies.push(enemy);
-    return enemy;
-  }
-  function spawnEnemy(options = {}) {
-    const position = getEdgeSpawnPoint(120);
-    return createEnemy(position.x, position.y, options);
-  }
-  function spawnEnemyAt(x, y, options = {}) {
-    return createEnemy(Number(x) || 0, Number(y) || 0, options);
-  }
-  function spawnEnemyPack(count, options = {}) {
-    for (let i = 0; i < count; i += 1) spawnEnemy(options);
-  }
-  function spawnMiniBoss(wave) {
-    const { x, y } = getEdgeSpawnPoint(140);
-    const hp = Math.round((BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE) * player.modifiers.curse);
-    const speed = BOSS_SPEED_BASE + wave * BOSS_SPEED_WAVE_SCALE;
-    entities.enemies.push({
-      x,
-      y,
-      r: BOSS_RADIUS,
-      hp,
-      maxHp: hp,
-      speed,
-      damage: BOSS_DAMAGE,
-      tier: 2,
-      archetype: "rat",
-      spriteKey: "rat_big",
-      stridePhase: 0,
-      behavior: "seek",
-      isElite: false,
-      affix: null,
-      elitePulse: 0,
-      behaviorAge: 0,
-      behaviorPhase: "seek",
-      phaseTimer: 0,
-      abilityCooldown: 0,
-      chargeX: 0,
-      chargeY: 0,
-      chargeHit: false,
-      strafeDirection: 1,
-      isBoss: true,
-      bossWave: wave,
-      chestCanEvolve: wave >= EVOLUTION_START_WAVE,
-      bossPulse: Math.random() * Math.PI * 2,
-      vx: 0,
-      vy: 0,
-      knockX: 0,
-      knockY: 0,
-      shockTimer: 0,
-      bladeHitTimer: 0,
-      orbHitTimer: 0
-    });
   }
 
   // src/core/testApi.js
@@ -1762,6 +3235,9 @@
   }
   function snapshot() {
     return {
+      stage: state.run.stage.id,
+      difficulty: state.run.difficulty.name,
+      damage: { ...state.run.damage },
       screen: state.screen,
       running: state.running,
       paused: state.paused,
@@ -1801,18 +3277,18 @@
     };
   }
   function grantUpgrade(id, levels = 1) {
-    const option = upgradeDefs.find((entry) => entry.id === id);
-    if (!option) throw new Error(`Unknown upgrade: ${id}`);
+    const option2 = upgradeDefs.find((entry2) => entry2.id === id);
+    if (!option2) throw new Error(`Unknown upgrade: ${id}`);
     const count = Math.max(0, Math.floor(levels));
-    for (let i = 0; i < count; i += 1) applyUpgrade(option);
+    for (let i = 0; i < count; i += 1) applyUpgrade(option2);
     return getUpgradeLevel(id);
   }
   function readyEvolution(recipeId = "inferno_salvo") {
-    const recipe = evolutionDefs.find((entry) => entry.id === recipeId);
+    const recipe = evolutionDefs.find((entry2) => entry2.id === recipeId);
     if (!recipe) throw new Error(`Unknown evolution: ${recipeId}`);
     for (const id of [recipe.weaponId, recipe.passiveId]) {
-      const option = upgradeDefs.find((entry) => entry.id === id);
-      grantUpgrade(id, option.max - getUpgradeLevel(id));
+      const option2 = upgradeDefs.find((entry2) => entry2.id === id);
+      grantUpgrade(id, option2.max - getUpgradeLevel(id));
     }
     return recipe.id;
   }
@@ -1852,7 +3328,7 @@
         player.y = Number(y);
       },
       teleportToStageItem(upgradeId) {
-        const item = entities.stageItems.find((entry) => entry.upgradeId === upgradeId);
+        const item = entities.stageItems.find((entry2) => entry2.upgradeId === upgradeId);
         if (!item) return false;
         player.x = item.x;
         player.y = item.y;
@@ -1946,7 +3422,10 @@
   }
 
   // src/state/reset.js
-  function resetGame(characterId) {
+  function resetGame(characterId, stage, difficulty, skin) {
+    state.run = newRun(stage, difficulty, skin);
+    entities.strikes.length = entities.hazards.length = 0;
+    entities.drops.length = entities.numbers.length = 0;
     input.up = input.down = input.left = input.right = input.mouseActive = false;
     zoomState.index = 1;
     applyZoom();
@@ -2019,22 +3498,22 @@
     if (!combo.active) return "-";
     return `K${combo.kills} x${combo.multiplier.toFixed(2)} ${combo.remaining.toFixed(1)}s`;
   }
-  function getUpgradeLevel2(option) {
-    const level = Number(player.upgrades?.[option.id]);
+  function getUpgradeLevel2(option2) {
+    const level = Number(player.upgrades?.[option2.id]);
     return Number.isFinite(level) ? Math.max(0, Math.floor(level)) : 0;
   }
   function buildLoadoutItems() {
     const weapons = [];
     const passives = [];
-    for (const option of upgradeDefs) {
-      const level = getUpgradeLevel2(option);
+    for (const option2 of upgradeDefs) {
+      const level = getUpgradeLevel2(option2);
       if (level <= 0) continue;
-      if (option.kind === "passive") {
-        if (isFusedPassive(option.id)) continue;
-        passives.push({ id: option.id, name: option.name || option.id, level, evolved: false });
+      if (option2.kind === "passive") {
+        if (isFusedPassive(option2.id)) continue;
+        passives.push({ id: option2.id, name: option2.name || option2.id, level, evolved: false });
         continue;
       }
-      const evolution = evolutionDefs.find((recipe) => recipe.weaponId === option.id);
+      const evolution = evolutionDefs.find((recipe) => recipe.weaponId === option2.id);
       if (evolution && player.evolutions[evolution.id]) {
         weapons.push({
           id: evolution.id,
@@ -2043,7 +3522,7 @@
           evolved: true
         });
       } else {
-        weapons.push({ id: option.id, name: option.name, level, ready: canEvolve(evolution) });
+        weapons.push({ id: option2.id, name: option2.name, level, ready: canEvolve(evolution) });
       }
     }
     return { weapons, passives };
@@ -2146,16 +3625,16 @@
     levelup.querySelector(".title").textContent = rarityLabel[rarity] || "Relic Found";
     choicesEl.innerHTML = "";
     const options = buildOptionsByRarity(rarity);
-    for (const option of options) {
-      const description = typeof option.desc === "function" ? option.desc(rarity) : option.desc;
+    for (const option2 of options) {
+      const description = typeof option2.desc === "function" ? option2.desc(rarity) : option2.desc;
       const btn = document.createElement("button");
       btn.className = "choice-btn";
-      btn.innerHTML = `<strong>${option.name}</strong><span>${description}</span>`;
-      btn.prepend(itemIcon(option.name));
+      btn.innerHTML = `<strong>${option2.name}</strong><span>${description}</span>`;
+      btn.prepend(itemIcon(option2.name));
       btn.addEventListener("click", () => {
-        const ranks = player.relics[option.name] || {};
+        const ranks = player.relics[option2.name] || {};
         ranks[rarity] = (ranks[rarity] || 0) + 1;
-        player.relics[option.name] = ranks;
+        player.relics[option2.name] = ranks;
         refreshStats(player);
         if (state.pendingStatUps > 0) {
           openStatUpgradeFromQueue();
@@ -2197,7 +3676,7 @@
     description.textContent = recipe.desc;
     const meta = document.createElement("span");
     meta.className = "choice-meta";
-    meta.textContent = "Keeps passive bonuses \u2022 Frees 1 passive slot";
+    meta.textContent = "Keeps all passive bonuses";
     btn.append(itemIcon(recipe.id), name, pairIcons(weapon, passive), description, meta);
     btn.addEventListener("click", () => {
       if (activateEvolution(recipe)) finishLevel();
@@ -2205,12 +3684,13 @@
     return btn;
   }
   function showLevelUp() {
+    playSound("bell", 0.32);
     state.paused = true;
     levelup.classList.remove("hidden");
     levelup.querySelector(".title").textContent = "Level Up";
     choicesEl.innerHTML = "";
     const available = upgradeDefs.filter(
-      (option) => canApplyUpgrade(option) && canOfferUpgradeBySlots(option) && !(option.kind === "weapon" && isWeaponEvolved(option.id))
+      (option2) => (unlocked(option2.gate) || getUpgradeLevel(option2.id)) && canApplyUpgrade(option2) && canOfferUpgradeBySlots(option2) && !(option2.kind === "weapon" && isWeaponEvolved(option2.id))
     );
     const evolutions = getEligibleEvolutions().slice(0, 3);
     if (available.length === 0 && evolutions.length === 0) {
@@ -2229,31 +3709,31 @@
     }
     for (const recipe of evolutions) choicesEl.appendChild(evolutionChoice(recipe));
     const options = shuffledCopy(available).slice(0, 3 - evolutions.length);
-    for (const option of options) {
+    for (const option2 of options) {
       const btn = document.createElement("button");
       btn.className = "choice-btn";
-      const level = getUpgradeLevel(option.id);
+      const level = getUpgradeLevel(option2.id);
       const name = document.createElement("strong");
-      name.textContent = option.name;
+      name.textContent = option2.name;
       const description = document.createElement("span");
-      description.textContent = option.desc(level);
+      description.textContent = option2.desc(level);
       const meta = document.createElement("span");
       meta.className = "choice-meta";
-      meta.textContent = `${option.kind === "passive" ? "Passive" : "Weapon"} \u2022 ${level}/${option.max}`;
-      const recipe = evolutionDefs.find(
-        (entry) => option.kind === "passive" ? entry.passiveId === option.id : entry.weaponId === option.id
+      meta.textContent = `${option2.kind === "passive" ? "Passive" : "Weapon"} \u2022 ${level}/${option2.max}`;
+      const recipes = evolutionDefs.filter(
+        (entry2) => option2.kind === "passive" ? entry2.passiveId === option2.id && (player.upgrades[entry2.weaponId] || unlocked(getEvolutionParts(entry2).weapon.gate)) : entry2.weaponId === option2.id
       );
-      if (recipe) {
+      for (const recipe of recipes) {
         const { weapon, passive } = getEvolutionParts(recipe);
-        const partner = option.kind === "passive" ? weapon : passive;
+        const partner = option2.kind === "passive" ? weapon : passive;
         meta.textContent += ` \u2022 Pairs with ${partner.name} ${getUpgradeLevel(partner.id)}/${partner.max}`;
-        if (level + 1 === option.max && getUpgradeLevel(partner.id) >= partner.max) {
+        if (level + 1 === option2.max && getUpgradeLevel(partner.id) >= partner.max) {
           meta.textContent += ` \u2022 Unlocks ${recipe.name} next level`;
         }
       }
-      btn.append(itemIcon(option.id), name, description, meta);
+      btn.append(itemIcon(option2.id), name, description, meta);
       btn.addEventListener("click", () => {
-        applyUpgrade(option);
+        applyUpgrade(option2);
         finishLevel();
       }, { once: true });
       choicesEl.appendChild(btn);
@@ -2261,7 +3741,7 @@
   }
 
   // src/systems/progression/metaProgression.js
-  var SAVE_VERSION = 2;
+  var SAVE_VERSION = 3;
   var SAVE_KEY = "waveSurvivors.save.v1";
   var META_RANK_CAP = 5;
   var META_COST_GROWTH = 1.6;
@@ -2329,6 +3809,7 @@
     return {
       version: SAVE_VERSION,
       shards: 0,
+      book: [],
       metaRanks: createDefaultMetaRanks(),
       lifetime: createDefaultLifetime()
     };
@@ -2364,9 +3845,12 @@
     const shards = Math.max(0, toInt(raw.shards, defaults.shards));
     const metaRanks = sanitizeMetaRanks(raw.metaRanks);
     const lifetime = sanitizeLifetime(raw.lifetime);
+    const book = new Set(Array.isArray(raw.book) ? raw.book.filter((key) => typeof key === "string" && /^[a-z0-9_-]{1,48}$/.test(key)).slice(0, 300) : []);
+    if (lifetime.victories) book.add("clear");
     return {
       version: SAVE_VERSION,
       shards,
+      book: [...book],
       metaRanks,
       lifetime
     };
@@ -2417,7 +3901,7 @@
     return Math.ceil(node.baseCost * Math.pow(META_COST_GROWTH, currentRank));
   }
   function canPurchaseMetaRank(saveData2, nodeId) {
-    const node = metaNodes.find((entry) => entry.id === nodeId);
+    const node = metaNodes.find((entry2) => entry2.id === nodeId);
     if (!node) return false;
     const rank = getMetaRank(saveData2, nodeId);
     if (rank >= META_RANK_CAP) return false;
@@ -2425,7 +3909,7 @@
     return (saveData2?.shards || 0) >= cost;
   }
   function purchaseMetaRank(saveData2, nodeId) {
-    const node = metaNodes.find((entry) => entry.id === nodeId);
+    const node = metaNodes.find((entry2) => entry2.id === nodeId);
     if (!node) return false;
     const currentRank = getMetaRank(saveData2, nodeId);
     if (currentRank >= META_RANK_CAP) return false;
@@ -2477,8 +3961,8 @@
     const earned = Math.floor(safeElapsed / 25) + Math.max(0, safeWave - 1) * 2;
     return Math.max(3, earned + (victory ? 20 : 0) + Math.max(0, bonusShards));
   }
-  function awardRunShards(saveData2, elapsedSeconds, wave, victory = false, bonusShards = 0) {
-    const earned = computeShardReward(elapsedSeconds, wave, victory, bonusShards);
+  function awardRunShards(saveData2, elapsedSeconds, wave, victory = false, bonusShards = 0, reward = 1) {
+    const earned = Math.round(computeShardReward(elapsedSeconds, wave, victory, bonusShards) * reward);
     saveData2.shards += earned;
     saveData2.lifetime.runs += 1;
     saveData2.lifetime.totalTime += Math.max(0, Math.floor(elapsedSeconds));
@@ -2486,22 +3970,6 @@
     if (victory) saveData2.lifetime.victories += 1;
     saveData2.lifetime.totalShardsEarned += earned;
     return earned;
-  }
-
-  // src/systems/combat/targeting.js
-  function nearestEnemy() {
-    let best = null;
-    let bestDist = Infinity;
-    for (const enemy of entities.enemies) {
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = enemy;
-      }
-    }
-    return best;
   }
 
   // src/systems/world/quadtree.js
@@ -2611,23 +4079,6 @@
     };
   }
 
-  // src/systems/combat/damage.js
-  function attackDamage(weapon, target) {
-    const damage = rollDamage(weapon);
-    if (damage > weapon.damage && entities.particles.length < 600) {
-      entities.particles.push({
-        x: target.x,
-        y: target.y - (target.r || 0),
-        vx: 0,
-        vy: -54,
-        r: 13,
-        life: 0.36,
-        color: "spark"
-      });
-    }
-    return damage;
-  }
-
   // src/systems/combat/projectiles.js
   var enemyHitQuadtree = createQuadtree({
     x: 0,
@@ -2647,6 +4098,7 @@
     for (let i = 0; i < weapon.amount; i += 1) {
       const direction = start + i * spread;
       entities.bullets.push({
+        explosive: player.character.id === "pip" && ++state.run.shots % 5 === 0,
         x: player.x,
         y: player.y,
         vx: Math.cos(direction) * weapon.speed,
@@ -2659,6 +4111,7 @@
         hitTargets: []
       });
     }
+    playSound(weapon.id);
     timers[timer] = weapon.cooldown;
   }
   function updateBullets(dt) {
@@ -2675,7 +4128,7 @@
       bullet.y += bullet.vy * dt;
       bullet.life -= dt;
       const evolved = bullet.type === "glacial" || bullet.type === "inferno";
-      entities.particles.push({
+      if (entities.particles.length < 700) entities.particles.push({
         x: bullet.x,
         y: bullet.y,
         vx: (Math.random() - 0.5) * 40,
@@ -2684,7 +4137,7 @@
         life: evolved ? 0.18 : 0.35,
         color: bullet.type === "frost" || bullet.type === "glacial" ? "ice" : bullet.type === "starfall" ? "spark" : "fire"
       });
-      let hit = false;
+      let spent = false;
       bulletHitCandidates.length = 0;
       enemyHitQuadtree.queryCircle(
         bullet.x,
@@ -2698,7 +4151,15 @@
         const dx = enemy.x - bullet.x;
         const dy = enemy.y - bullet.y;
         if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
-          enemy.hp -= attackDamage(bullet.weapon, enemy);
+          hit(bullet.weapon, enemy);
+          if (!evolved) impact(bullet.x, bullet.y, 14, bullet.type === "frost" ? "frost" : bullet.type === "fire" ? "blast" : "star", 0.16);
+          if (bullet.explosive) {
+            burst(enemy, 50 + skillTier() * 10, bullet.weapon.damage * (0.5 + skillTier() * 0.25), "Pip \u2022 Kindling", "inferno");
+            bullet.explosive = false;
+          }
+          if (bullet.type === "starfall" && bullet.weapon.evolution) {
+            burst(enemy, 48, bullet.weapon.damage * 0.6, bullet.weapon.name, "star");
+          }
           if (evolved) {
             entities.pulses.push({
               type: bullet.type,
@@ -2715,177 +4176,14 @@
           }
           if (bullet.hitTargets) bullet.hitTargets.push(enemy);
           bullet.pierce = Math.max(0, (bullet.pierce || 1) - 1);
-          hit = bullet.pierce <= 0;
+          spent = bullet.pierce <= 0;
           break;
         }
       }
-      if (hit || bullet.life <= 0 || bullet.x < -30 || bullet.x > WORLD_WIDTH + 30 || bullet.y < -30 || bullet.y > WORLD_HEIGHT + 30) {
+      if (spent || bullet.life <= 0 || bullet.x < -30 || bullet.x > WORLD_WIDTH + 30 || bullet.y < -30 || bullet.y > WORLD_HEIGHT + 30) {
         entities.bullets.splice(i, 1);
       }
     }
-  }
-
-  // src/systems/combat/abilities.js
-  function pulseShockwave(weapon) {
-    entities.pulses.push({
-      x: player.x,
-      y: player.y,
-      r: 0,
-      max: weapon.size,
-      life: 0.45,
-      maxLife: 0.45,
-      type: "pulse"
-    });
-    for (const enemy of entities.enemies) {
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      if (dist <= weapon.size) {
-        enemy.hp -= attackDamage(weapon, enemy);
-        enemy.shockTimer = 1.2;
-        const falloff = 1 - dist / weapon.size;
-        const knock = weapon.knockback * Math.max(0.2, falloff);
-        enemy.knockX += dx / dist * knock;
-        enemy.knockY += dy / dist * knock;
-      }
-    }
-  }
-  function novaShockwave(weapon) {
-    const evolved = Boolean(weapon.evolution);
-    entities.pulses.push({
-      x: player.x,
-      y: player.y,
-      r: 0,
-      max: weapon.size,
-      life: 0.35,
-      maxLife: 0.35,
-      type: evolved ? "aegis" : "nova"
-    });
-    let hitCount = 0;
-    for (const enemy of entities.enemies) {
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      if (dist <= weapon.size) {
-        enemy.hp -= attackDamage(weapon, enemy);
-        hitCount += 1;
-        enemy.shockTimer = 0.6;
-        const falloff = 1 - dist / weapon.size;
-        const knock = weapon.knockback * Math.max(0.2, falloff);
-        enemy.knockX += dx / dist * knock;
-        enemy.knockY += dy / dist * knock;
-      }
-    }
-    if (evolved && hitCount > 0) {
-      const healing = Math.min(5, 1 + hitCount * 0.35);
-      player.hp = Math.min(player.maxHp, player.hp + healing);
-    }
-  }
-  function chainLightning(weapon) {
-    if (entities.enemies.length === 0) return;
-    const evolved = Boolean(weapon.evolution);
-    const hit = [];
-    let current = nearestEnemy();
-    if (!current) return;
-    entities.chainArcs.push({
-      x1: player.x,
-      y1: player.y,
-      x2: current.x,
-      y2: current.y,
-      life: evolved ? 0.38 : 0.2,
-      type: evolved ? "tempest" : "chain"
-    });
-    for (let i = 0; i < weapon.amount; i += 1) {
-      if (!current) break;
-      current.hp -= attackDamage(weapon, current);
-      current.shockTimer = Math.max(current.shockTimer, 0.8);
-      hit.push(current);
-      if (i + 1 === weapon.amount) break;
-      const next = entities.enemies.filter((enemy) => !hit.includes(enemy)).map((enemy) => ({
-        enemy,
-        dist: Math.hypot(enemy.x - current.x, enemy.y - current.y)
-      })).filter((entry) => entry.dist <= weapon.range).sort((a, b) => a.dist - b.dist)[0];
-      if (next) {
-        entities.chainArcs.push({
-          x1: current.x,
-          y1: current.y,
-          x2: next.enemy.x,
-          y2: next.enemy.y,
-          life: evolved ? 0.38 : 0.2,
-          type: evolved ? "tempest" : "chain"
-        });
-      }
-      current = next ? next.enemy : null;
-    }
-  }
-  function deployArcMines(dt, weapon) {
-    timers.mines -= dt;
-    if (timers.mines > 0) return;
-    const target = nearestEnemy();
-    if (!target) return;
-    const aim = Math.atan2(target.y - player.y, target.x - player.x);
-    for (let i = 0; i < weapon.amount; i++) {
-      const angle = aim + (i - (weapon.amount - 1) / 2) * 0.65;
-      const distance2 = 72 + Math.random() * 24;
-      if (entities.mines.length >= weapon.maxActive) entities.mines.shift();
-      entities.mines.push({
-        x: clamp(player.x + Math.cos(angle) * distance2, 20, WORLD_WIDTH - 20),
-        y: clamp(player.y + Math.sin(angle) * distance2, 20, WORLD_HEIGHT - 20),
-        r: 11,
-        radius: weapon.size,
-        triggerRadius: Math.max(20, weapon.size * 0.45),
-        weapon,
-        armTimer: weapon.armTime,
-        life: weapon.duration,
-        maxLife: weapon.duration
-      });
-    }
-    timers.mines = weapon.cooldown;
-  }
-  function castGravityWell(dt, weapon) {
-    timers.vortex -= dt;
-    if (timers.vortex > 0) return;
-    const target = nearestEnemy();
-    if (!target) return;
-    const targets = [target];
-    while (targets.length < weapon.amount) {
-      let best = null;
-      let separation = 0;
-      for (const enemy of entities.enemies) {
-        const distance2 = Math.min(...targets.map((t) => Math.hypot(t.x - enemy.x, t.y - enemy.y)));
-        if (distance2 > separation) {
-          best = enemy;
-          separation = distance2;
-        }
-      }
-      if (best) targets.push(best);
-      else {
-        const offset = targets.length === 1 ? 0.6 : -0.6;
-        targets.push({ x: clamp(target.x + offset * weapon.size, 0, WORLD_WIDTH), y: target.y });
-      }
-    }
-    for (const { x, y } of targets) {
-      entities.vortexes.push({
-        x,
-        y,
-        r: weapon.size,
-        life: weapon.duration,
-        maxLife: weapon.duration,
-        dps: attackDamage(weapon, { x, y }),
-        pull: weapon.pull,
-        type: weapon.evolution ? "singularity" : "vortex"
-      });
-      entities.pulses.push({
-        x,
-        y,
-        r: 0,
-        max: Math.max(26, weapon.size * 0.35),
-        life: 0.24,
-        maxLife: 0.24,
-        type: weapon.evolution ? "singularity" : "vortex"
-      });
-    }
-    timers.vortex = weapon.cooldown;
   }
 
   // src/systems/combat/orbitals.js
@@ -2905,56 +4203,6 @@
   function updateOrbitCaches(dt) {
     player.bladeAngle = updateOrbit(player.weapons.blades, player.bladeAngle, orbitCache.blades, dt);
     player.orbAngle = updateOrbit(player.weapons.solar, player.orbAngle, orbitCache.solars, dt);
-  }
-
-  // src/systems/world/enemyProjectiles.js
-  function spawnEnemyProjectile(projectile) {
-    if (entities.enemyProjectiles.length >= MAX_ENEMY_PROJECTILES) return false;
-    const x = Number(projectile.x);
-    const y = Number(projectile.y);
-    const vx = Number(projectile.vx);
-    const vy = Number(projectile.vy);
-    if (![x, y, vx, vy].every(Number.isFinite)) return false;
-    entities.enemyProjectiles.push({
-      x,
-      y,
-      vx,
-      vy,
-      r: Number.isFinite(projectile.r) ? Math.max(1, projectile.r) : 5,
-      damage: Number.isFinite(projectile.damage) ? Math.max(0, projectile.damage) : 0,
-      life: Number.isFinite(projectile.life) ? Math.max(0.05, projectile.life) : 3,
-      type: projectile.type || "enemy",
-      color: projectile.color || "#b86cff"
-    });
-    return true;
-  }
-  function updateEnemyProjectiles(dt) {
-    const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
-    if (entities.enemyProjectiles.length > MAX_ENEMY_PROJECTILES) {
-      entities.enemyProjectiles.splice(
-        0,
-        entities.enemyProjectiles.length - MAX_ENEMY_PROJECTILES
-      );
-    }
-    for (let i = entities.enemyProjectiles.length - 1; i >= 0; i -= 1) {
-      const projectile = entities.enemyProjectiles[i];
-      projectile.life = Number.isFinite(projectile.life) ? projectile.life - step : 0;
-      projectile.x += projectile.vx * step;
-      projectile.y += projectile.vy * step;
-      const radius = Number.isFinite(projectile.r) ? Math.max(1, projectile.r) : 1;
-      const outOfBounds = projectile.x < -radius || projectile.x > WORLD_WIDTH + radius || projectile.y < -radius || projectile.y > WORLD_HEIGHT + radius;
-      const invalid = !Number.isFinite(projectile.x) || !Number.isFinite(projectile.y) || !Number.isFinite(projectile.vx) || !Number.isFinite(projectile.vy);
-      if (projectile.life <= 0 || outOfBounds || invalid) {
-        entities.enemyProjectiles.splice(i, 1);
-        continue;
-      }
-      const dx = player.x - projectile.x;
-      const dy = player.y - projectile.y;
-      if (Math.hypot(dx, dy) <= player.r + radius) {
-        player.hp -= Number.isFinite(projectile.damage) ? Math.max(0, projectile.damage) : 0;
-        entities.enemyProjectiles.splice(i, 1);
-      }
-    }
   }
 
   // src/systems/world/enemies.js
@@ -3191,7 +4439,7 @@
         0,
         finiteOr(enemy.chargeDamage, finiteOr(enemy.damage) * 1.6)
       );
-      player.hp -= burstDamage;
+      hurtPlayer(burstDamage);
       enemy.chargeHit = true;
       if (enemy.affix === "leech") {
         const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp));
@@ -3203,7 +4451,7 @@
       return;
     }
     const contactDamage = Math.max(0, finiteOr(enemy.damage)) * dt;
-    player.hp -= contactDamage;
+    hurtPlayer(contactDamage);
     if (enemy.affix === "leech") {
       const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp));
       enemy.hp = Math.min(
@@ -3242,12 +4490,27 @@
         }
       }
       if (enemy.shockTimer > 0) enemy.shockTimer = Math.max(0, enemy.shockTimer - step);
-      if (enemy.bladeHitTimer > 0) enemy.bladeHitTimer -= step;
-      if (enemy.orbHitTimer > 0) enemy.orbHitTimer -= step;
+      if (enemy.bladeHitTimer > 0) enemy.bladeHitTimer -= step * (state.run.frenzy ? 2 : 1);
+      if (enemy.orbHitTimer > 0) enemy.orbHitTimer -= step * (state.run.frenzy ? 2 : 1);
       if (enemy.isElite) enemy.elitePulse += step * 6;
       if (enemy.isBoss) enemy.bossPulse += step * 4;
       const slow = enemy.shockTimer > 0 ? 0.55 : 1;
-      const movement = movementForEnemy(enemy, dx, dy, dist, sepX, sepY, slow, step);
+      const frozen = state.run.stop > 0 || enemy.freeze > 0;
+      if (enemy.freeze > 0 && !state.run.stop) enemy.freeze -= step;
+      if (enemy.shatter && (enemy.freeze <= 0 || enemy.hp <= 0)) {
+        enemy.shatter = false;
+        burst(enemy, 70, 12 * skillTier(), "Eira \u2022 Shatter", "glacial");
+      }
+      let movement;
+      if (frozen || enemy.hp <= 0) movement = { direct: true, vx: 0, vy: 0 };
+      else if (enemy.isBoss) movement = guardianMovement(enemy, step, slow);
+      else if (enemy.kind === "goblin") {
+        if ((enemy.escapeTime -= step) <= 0) {
+          entities.enemies.splice(i, 1);
+          continue;
+        }
+        movement = { steer: 7, vx: -dx / dist * 115 + Math.sin(state.elapsed * 4) * 52, vy: -dy / dist * 115 };
+      } else movement = movementForEnemy(enemy, dx, dy, dist, sepX, sepY, slow, step);
       if (movement.direct) {
         enemy.vx = movement.vx;
         enemy.vy = movement.vy;
@@ -3260,19 +4523,22 @@
       const ky = enemy.knockY;
       enemy.knockX *= 0.85;
       enemy.knockY *= 0.85;
-      enemy.x += (enemy.vx + kx) * step;
-      enemy.y += (enemy.vy + ky) * step;
+      if (!frozen) {
+        enemy.x = Math.max(0, Math.min(WORLD_WIDTH, enemy.x + (enemy.vx + kx) * step));
+        enemy.y = Math.max(0, Math.min(WORLD_HEIGHT, enemy.y + (enemy.vy + ky) * step));
+      }
+      enemy.flash = Math.max(0, (enemy.flash || 0) - step);
       if (enemy.archetype === "rat" || enemy.archetype === "ironback_beetle") {
-        const distance2 = Math.hypot(enemy.vx, enemy.vy) * step;
+        const distance4 = Math.hypot(enemy.vx, enemy.vy) * step;
         const stride = enemy.r * (enemy.isBoss || enemy.archetype === "ironback_beetle" ? 0.38 : 0.72);
-        enemy.stridePhase = (enemy.stridePhase + distance2 / stride) % (enemy.isBoss ? 8 : 4);
+        enemy.stridePhase = (enemy.stridePhase + distance4 / stride) % (enemy.isBoss ? 8 : 4);
       }
       if (enemy.bladeHitTimer <= 0) {
         for (const blade of orbitCache.blades) {
           const bx = blade.x - enemy.x;
           const by = blade.y - enemy.y;
           if (Math.hypot(bx, by) < enemy.r + blades.size) {
-            enemy.hp -= attackDamage(blades, enemy);
+            hit(blades, enemy);
             enemy.bladeHitTimer = blades.cooldown;
             break;
           }
@@ -3283,21 +4549,26 @@
           const ox = orb.x - enemy.x;
           const oy = orb.y - enemy.y;
           if (Math.hypot(ox, oy) < enemy.r + solar.size) {
-            enemy.hp -= attackDamage(solar, enemy);
+            hit(solar, enemy);
             enemy.orbHitTimer = solar.cooldown;
             break;
           }
         }
       }
-      applyContactDamage(enemy, Math.hypot(player.x - enemy.x, player.y - enemy.y), step);
+      if (!frozen && enemy.hp > 0 && enemy.kind !== "goblin" && !(enemy.dash > 0)) {
+        applyContactDamage(enemy, Math.hypot(player.x - enemy.x, player.y - enemy.y), step);
+      }
       if (enemy.hp <= 0) {
         entities.enemies.splice(i, 1);
         registerComboKill();
+        onMonsterDeath(enemy);
+        dropTreasure(enemy);
         state.kills += 1;
         const orbValue = enemy.isBoss ? BOSS_XP_REWARD : finiteOr(enemy.xpValue, enemy.tier === 2 ? 12 : 8) + (enemy.isElite ? ELITE_XP_BONUS : 0);
         addOrb(enemy.x, enemy.y, orbValue);
         if (enemy.isBoss) {
           state.bossesDefeated += 1;
+          record(enemy.kind);
           const rarity = enemy.bossWave >= 20 ? "gold" : enemy.bossWave >= 10 ? "silver" : null;
           addRelicAt(
             enemy.x,
@@ -3321,9 +4592,9 @@
           const pdy = player.y - enemy.y;
           const playerDist = Math.hypot(pdx, pdy);
           if (playerDist < ELITE_VOLATILE_RADIUS + player.r) {
-            player.hp -= ELITE_VOLATILE_DAMAGE;
+            hurtPlayer(ELITE_VOLATILE_DAMAGE);
           }
-          for (let p = 0; p < 10; p += 1) {
+          for (let p = 0; p < 10 && entities.particles.length < 700; p += 1) {
             entities.particles.push({
               x: enemy.x,
               y: enemy.y,
@@ -3368,10 +4639,10 @@
     return shuffledCopy(items)[0] || null;
   }
   function getChestUpgradeCandidates() {
-    return upgradeDefs.filter((option) => {
-      if ((player.upgrades[option.id] || 0) <= 0) return false;
-      if (option.kind === "weapon" && isWeaponEvolved(option.id)) return false;
-      return canApplyUpgrade(option);
+    return upgradeDefs.filter((option2) => {
+      if ((player.upgrades[option2.id] || 0) <= 0) return false;
+      if (option2.kind === "weapon" && isWeaponEvolved(option2.id)) return false;
+      return canApplyUpgrade(option2);
     });
   }
   function finishRewardFlow() {
@@ -3391,6 +4662,10 @@
     choicesEl.innerHTML = "";
     const button = document.createElement("button");
     button.className = "choice-btn chest-reward-btn";
+    if (chest.source === "treasure") {
+      levelup.querySelector(".title").textContent = "Golden Treasure";
+      button.classList.add("golden-cache");
+    }
     const heading = document.createElement("strong");
     heading.textContent = rewards.some((reward) => reward.type === "evolution") ? "Evolution Unleashed" : "Cache Opened";
     heading.prepend(itemIcon(chest.rarity));
@@ -3426,15 +4701,15 @@
       }
     }
     while (remainingRewards > 0) {
-      const option = takeRandom(getChestUpgradeCandidates());
-      if (!option) break;
-      const before = player.upgrades[option.id] || 0;
-      applyUpgrade(option);
-      const after = player.upgrades[option.id] || before;
+      const option2 = takeRandom(getChestUpgradeCandidates());
+      if (!option2) break;
+      const before = player.upgrades[option2.id] || 0;
+      applyUpgrade(option2);
+      const after = player.upgrades[option2.id] || before;
       rewards.push({
-        type: option.kind || "weapon",
-        id: option.id,
-        name: option.name,
+        type: option2.kind || "weapon",
+        id: option2.id,
+        name: option2.name,
         desc: `Level ${before} \u2192 ${after}`
       });
       remainingRewards -= 1;
@@ -3469,6 +4744,12 @@
       const dist = distance(player.x, player.y, relic2.x, relic2.y);
       if (dist < player.r + relic2.r) {
         entities.relics.splice(i, 1);
+        if (relic2.source === "treasure") {
+          record("alchemy");
+          state.bonusShards += 2;
+          playSound("bell", 0.45);
+          if (openBossChest(relic2)) return;
+        }
         if (relic2.source === "boss" && openBossChest(relic2)) return;
         state.pendingStatUps += 1;
         state.pendingRelicRarities.push(relic2.rarity || "bronze");
@@ -3486,11 +4767,11 @@
       const dist = distance(player.x, player.y, item.x, item.y);
       if (dist >= player.r + item.r) continue;
       entities.stageItems.splice(i, 1);
-      const option = upgradeDefs.find((entry) => entry.id === item.upgradeId);
-      const currentLevel = option ? getUpgradeLevel(option.id) : 0;
-      if (option && currentLevel < option.max) {
-        applyUpgrade(option);
-        const nextLevel = getUpgradeLevel(option.id);
+      const option2 = upgradeDefs.find((entry2) => entry2.id === item.upgradeId);
+      const currentLevel = option2 ? getUpgradeLevel(option2.id) : 0;
+      if (option2 && currentLevel < option2.max) {
+        applyUpgrade(option2);
+        const nextLevel = getUpgradeLevel(option2.id);
         state.noticeText = `Stage relic: ${item.name} level ${nextLevel}`;
       } else {
         gainXp(25);
@@ -3521,6 +4802,7 @@
       const dy = player.y - orb.y;
       const dist = Math.hypot(dx, dy) || 1;
       if (dist < player.pickupRadius + orb.r) {
+        playSound("xp", 0.16);
         gainXp(orb.value);
         entities.orbs.splice(i, 1);
       } else if (getUpgradeLevel("magnet") > 0 && dist < player.pickupRadius * 3) {
@@ -3560,6 +4842,16 @@
     }
   }
   function detonateMine(mine) {
+    playSound("boom");
+    if (mine.weapon.evolution) entities.trails.push({
+      x: mine.x,
+      y: mine.y,
+      r: mine.radius,
+      dps: mine.weapon.damage * 0.45,
+      name: mine.weapon.name,
+      life: 2,
+      maxLife: 2
+    });
     entities.pulses.push({
       x: mine.x,
       y: mine.y,
@@ -3574,7 +4866,7 @@
       const dy = enemy.y - mine.y;
       const dist = Math.hypot(dx, dy) || 1;
       if (dist > mine.radius + enemy.r) continue;
-      enemy.hp -= attackDamage(mine.weapon, enemy);
+      hit(mine.weapon, enemy);
       const falloff = 1 - Math.min(1, dist / mine.radius);
       const knock = mine.weapon.knockback * (0.3 + falloff * 0.7);
       enemy.knockX += dx / dist * knock;
@@ -3620,16 +4912,18 @@
   function updateTrails(dt) {
     const trail = player.weapons.trail;
     if (trail && player.isMoving) {
-      timers.trail -= dt;
+      timers.trail -= dt * (state.run.frenzy ? 2 : 1);
       while (timers.trail <= 0) {
         while (entities.trails.length >= trail.maxActive) {
           entities.trails.splice(0, 1);
         }
+        playSound("trail", 0.07);
         entities.trails.push({
           x: player.x,
           y: player.y,
           r: trail.size,
-          dps: attackDamage(trail, player),
+          dps: rollDamage(trail),
+          name: trail.name,
           life: trail.duration,
           maxLife: trail.duration
         });
@@ -3643,7 +4937,7 @@
         const dx = enemy.x - patch.x;
         const dy = enemy.y - patch.y;
         if (Math.hypot(dx, dy) <= patch.r + enemy.r) {
-          enemy.hp -= patch.dps * dt;
+          inflict(enemy, patch.dps * dt, patch.name, false, true);
         }
       }
       if (patch.life <= 0) entities.trails.splice(i, 1);
@@ -3658,7 +4952,7 @@
         const dy = vortex.y - enemy.y;
         const dist = Math.hypot(dx, dy);
         if (dist > vortex.r + enemy.r) continue;
-        enemy.hp -= vortex.dps * dt;
+        inflict(enemy, vortex.dps * dt, vortex.name, false, true);
         enemy.shockTimer = Math.max(enemy.shockTimer, 0.22);
         const safeDist = Math.max(8, dist);
         const pullFactor = 0.35 + (1 - Math.min(1, safeDist / vortex.r)) * 0.65;
@@ -3730,50 +5024,13 @@
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.imageSmoothingEnabled = true;
     ctx.save();
+    if (state.run.shake && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      ctx.translate(Math.sin(state.elapsed * 101) * state.run.shake, Math.cos(state.elapsed * 83) * state.run.shake);
+    }
     ctx.scale(zoomState.zoom, zoomState.zoom);
   }
   function endWorldTransform() {
     ctx.restore();
-  }
-
-  // src/systems/render/sprite.js
-  function drawSprite(image2, x, y, size, angle = 0, flip = false, sheet = null, frame = 0) {
-    const animated = sheet?.naturalWidth > 0;
-    if (!animated && !image2?.naturalWidth) return false;
-    const transform = angle || flip;
-    if (transform) {
-      ctx.save();
-      ctx.translate(x, y);
-      if (angle) ctx.rotate(angle);
-      if (flip) ctx.scale(-1, 1);
-      x = 0;
-      y = 0;
-    }
-    const left = x - size / 2;
-    const top = y - size / 2;
-    if (animated) {
-      const side = sheet.naturalWidth / 4;
-      const sx = frame % 4 * side;
-      const sy = Math.floor(frame / 4) * side;
-      ctx.drawImage(sheet, sx, sy, side, side, left, top, size, size);
-    } else {
-      ctx.drawImage(image2, left, top, size, size);
-    }
-    if (transform) ctx.restore();
-    return true;
-  }
-  function disc(x, y, radius, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  function ring(x, y, radius, color, width = 1) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.stroke();
   }
 
   // src/systems/render/world.js
@@ -3810,13 +5067,18 @@
     const { viewWidth, viewHeight } = zoomState;
     ctx.fillStyle = "#11162a";
     ctx.fillRect(0, 0, viewWidth, viewHeight);
-    if (courtyard.naturalWidth) {
+    const map = maps[state.run.stage.id] || courtyard;
+    if (map.naturalWidth) {
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(courtyard, -cam.x, -cam.y, WORLD_WIDTH, WORLD_HEIGHT);
+      ctx.drawImage(map, -cam.x, -cam.y, WORLD_WIDTH, WORLD_HEIGHT);
       ctx.imageSmoothingEnabled = true;
     }
     ctx.save();
-    for (const [name, dx, dy, size] of landmarks) {
+    if (map !== courtyard) {
+      ctx.fillStyle = "#070c2442";
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+    }
+    for (const [name, dx, dy, size] of map === courtyard ? landmarks : []) {
       for (const signX of [-1, 1]) {
         const x = WORLD_WIDTH / 2 + signX * dx - cam.x;
         if (x < -size * 2 || x > viewWidth + size * 2) continue;
@@ -3834,7 +5096,7 @@
       const y = i * 613 % WORLD_HEIGHT + Math.cos(phase * 0.6) * 12 - cam.y;
       if (x < -4 || x > viewWidth + 4 || y < -4 || y > viewHeight + 4) continue;
       ctx.globalAlpha = 0.18 + 0.15 * Math.sin(phase * 2);
-      drawSprite(fx.star, x, y, 5);
+      drawSprite(state.run.stage.id === "ice" ? fx.gem : fx.star, x, y, 5);
     }
     ctx.restore();
   }
@@ -4007,10 +5269,10 @@
       let nearestDistance = 180;
       for (let j = i + 1; j < shocked.length; j += 1) {
         const target = shocked[j];
-        const distance2 = Math.hypot(target.x - source.x, target.y - source.y);
-        if (distance2 < nearestDistance) {
+        const distance4 = Math.hypot(target.x - source.x, target.y - source.y);
+        if (distance4 < nearestDistance) {
           nearest = target;
-          nearestDistance = distance2;
+          nearestDistance = distance4;
         }
       }
       if (!nearest) continue;
@@ -4068,7 +5330,7 @@
       const x = orb.x - cam.x;
       const y = orb.y - cam.y;
       const size = player.weapons.solar.size;
-      if (!drawSprite(icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, "#ffda75");
+      if (!drawSprite(player.weapons.solar.evolution ? icons.eclipse : icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, "#ffda75");
     }
   }
   function missile(shot, cam, sprite, size, color) {
@@ -4124,6 +5386,11 @@
   }
   function drawEnemyProjectiles(cam) {
     for (const shot of entities.enemyProjectiles) {
+      if (shot.type === "blood" || shot.type === "ice") {
+        drawSprite(shot.type === "ice" ? fx.glacial : fx.blood, shot.x - cam.x, shot.y - cam.y, 22);
+        disc(shot.x - cam.x, shot.y - cam.y, shot.r, shot.type === "ice" ? "#99faff" : "#ff3a58");
+        continue;
+      }
       missile(shot, cam, fx.hex, shot.r * 5, "#ff76ef");
     }
   }
@@ -4136,7 +5403,7 @@
       ctx.globalAlpha = armed ? 0.65 + 0.25 * Math.sin(mine.life * 5) : 0.25;
       ring(x, y, mine.triggerRadius, "#ff9848");
       ctx.globalAlpha = armed ? 1 : 0.45;
-      if (!drawSprite(icons.mines, x, y, mine.r * 2)) disc(x, y, mine.r, "#ff6029");
+      if (!drawSprite(mine.weapon.evolution ? icons.hellmine : icons.mines, x, y, mine.r * 2)) disc(x, y, mine.r, "#ff6029");
     }
     ctx.restore();
   }
@@ -4204,10 +5471,10 @@
     const x = enemy.x - cam.x;
     const y = enemy.y - cam.y;
     const isBeetle = enemy.spriteKey === "ironback_beetle";
-    const distance2 = isBeetle ? 104 : 82;
+    const distance4 = isBeetle ? 104 : 82;
     const start = enemy.r + 5;
-    const endX = x + direction.x * distance2;
-    const endY = y + direction.y * distance2;
+    const endX = x + direction.x * distance4;
+    const endY = y + direction.y * distance4;
     const color = isBeetle ? isWindup ? "rgba(232, 165, 108, 0.9)" : "rgba(255, 112, 109, 0.82)" : isWindup ? "rgba(232, 155, 255, 0.9)" : "rgba(183, 220, 255, 0.82)";
     ctx.save();
     ctx.strokeStyle = color;
@@ -4272,7 +5539,7 @@
       const x = enemy.x - cam.x;
       const y = enemy.y - cam.y;
       const r = enemy.r;
-      const key = enemy.isBoss ? guardianKeys[enemy.bossWave] || guardianKeys[5] : enemy.spriteKey;
+      const key = enemy.kind === "voidlord" ? "watcher" : enemy.kind || enemy.spriteKey;
       const sprite = enemySpriteMap[key];
       drawEnemyBehaviorTelegraph(enemy, cam);
       shadow(x, y, r);
@@ -4291,14 +5558,21 @@
       const bat = key === "ash_bat";
       const locked = (bat || key === "ironback_beetle") && enemy.behaviorPhase !== "seek";
       const flying = bat && !locked || key === "hex_acolyte" || key === "bat_queen";
-      const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0;
+      const lift = flying || enemy.kind ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0;
       const size = r * (bat || key === "bat_queen" ? 3 : enemy.isBoss || rat ? 2.65 : 2.5);
       const sheet = rat ? sheets.rats : bat ? sheets.bat : sheets[key];
       const frame = enemyFrame(enemy, key);
-      const left = locked ? enemy.chargeX < 0 : player.x < enemy.x;
+      const left = locked ? enemy.chargeX < 0 : enemy.kind === "goblin" ? enemy.vx < 0 : player.x < enemy.x;
+      if (enemy.freeze > 0 || state.run.stop > 0) ring(x, y, r + 3, "#85efff", 2);
+      if (enemy.kind === "voidlord") {
+        drawSprite(icons.crown, x, y - r, 32);
+        ring(x, y, r + 11, "#c987ff", 2);
+      }
+      if (enemy.flash > 0) ctx.filter = "brightness(4)";
       if (!drawSprite(sprite, x, y + lift, size, 0, left, sheet, frame)) {
         disc(x, y, r, "#d68280");
       }
+      if (enemy.flash > 0) ctx.filter = "none";
     }
   }
   function drawPlayer(cam) {
@@ -4307,9 +5581,11 @@
     shadow(x, y, player.r);
     const frame = player.runDistance > 0 ? 4 + Math.floor(player.runDistance / 15) % 4 : Math.floor(state.elapsed * 3) % 4;
     const key = player.character.sprite;
+    if (state.run.skin) ctx.filter = state.run.skin === 1 ? "hue-rotate(140deg)" : "sepia(1) saturate(4)";
     if (!drawSprite(playerSprites[key], x, y, player.r * 3, 0, player.facingLeft, sheets[key], frame)) {
       disc(x, y, player.r, "#68ffe2");
     }
+    if (state.run.skin) ctx.filter = "none";
   }
   function drawPlayerHpRing(cam) {
     const x = player.x - cam.x;
@@ -4335,10 +5611,14 @@
     ctx.translate(ctx.canvas.width - width - (compact ? 10 : 16), compact ? 10 : 16);
     ctx.fillStyle = "#0a1022";
     ctx.fillRect(-3, -3, width + 6, height + 6);
-    if (courtyard.naturalWidth) ctx.drawImage(courtyard, 0, 0, width, height);
+    const map = maps[state.run.stage.id] || courtyard;
+    if (map.naturalWidth) ctx.drawImage(map, 0, 0, width, height);
     ctx.strokeStyle = "#b48b52";
     ctx.lineWidth = 1;
     ctx.strokeRect(-0.5, -0.5, width + 1, height + 1);
+    for (const e of entities.enemies) {
+      if (e.isBoss || e.kind === "goblin") disc(e.x * scale, e.y * scale, 3, e.isBoss ? "#ff586f" : "#f6cf43");
+    }
     for (const relic2 of entities.relics) {
       const sprite = relic2.source === "boss" ? icons.crown : relicSprite;
       const x = relic2.x * scale;
@@ -4361,6 +5641,13 @@
   setShowLevelUpHandler2(showLevelUp);
   setOpenStatUpgradeFromQueueHandler(openStatUpgradeFromQueue);
   var saveData = loadSave();
+  state.book = saveData.book;
+  function persistCollection() {
+    if (!state.bookDirty) return;
+    saveData.book = state.book;
+    saveData = saveProgress(saveData);
+    state.bookDirty = false;
+  }
   function refreshMetaBonusText() {
     state.metaBonusText = buildMetaBonusText(saveData.metaRanks);
   }
@@ -4379,6 +5666,7 @@
     }
     state.screen = screen;
     state.running = screen === SCREEN_STATES.RUNNING;
+    document.getElementById("combat-strip").classList.toggle("hidden", !state.running);
     if (!state.running) {
       state.paused = false;
       input.mouseActive = false;
@@ -4449,15 +5737,15 @@
     setScreen(SCREEN_STATES.META);
   }
   function openControlsScreen() {
-    if (!recipeList.childElementCount) {
-      for (const recipe of evolutionDefs) {
-        const { weapon, passive } = getEvolutionParts(recipe);
-        const row = document.createElement("div");
-        const name = document.createElement("strong");
-        name.textContent = recipe.name;
-        row.append(itemIcon(recipe.id), name, pairIcons(weapon, passive));
-        recipeList.appendChild(row);
-      }
+    recipeList.replaceChildren();
+    for (const recipe of evolutionDefs) {
+      const { weapon, passive } = getEvolutionParts(recipe);
+      const row = document.createElement("div");
+      const name = document.createElement("strong");
+      const known = unlocked("recipe-" + recipe.id);
+      name.textContent = known ? recipe.name : "Undiscovered";
+      row.append(itemIcon(known ? recipe.id : weapon.id), name, pairIcons(weapon, passive));
+      recipeList.appendChild(row);
     }
     setScreen(SCREEN_STATES.CONTROLS);
   }
@@ -4481,18 +5769,20 @@
         moveY = 0;
       }
     }
-    const mag = Math.hypot(moveX, moveY);
-    if (mag > 0) {
-      const nx = moveX / mag;
-      const ny = moveY / mag;
-      player.x += nx * player.speed * dt;
-      player.y += ny * player.speed * dt;
-    }
+    const mag = Math.hypot(moveX, moveY) || 1;
+    const run = state.run;
+    const speed = player.speed * (run.root > 0 ? 0.22 : 1);
+    const steering = run.stage.id === "ice" ? 1 - Math.exp(-dt * 5.5) : 1;
+    run.iceX += (speed * moveX / mag - run.iceX) * steering;
+    run.iceY += (speed * moveY / mag - run.iceY) * steering;
+    player.x += run.iceX * dt;
+    player.y += run.iceY * dt;
     player.x = clamp(player.x, player.r, WORLD_WIDTH - player.r);
     player.y = clamp(player.y, player.r, WORLD_HEIGHT - player.r);
     const distanceMoved = Math.hypot(player.x - startX, player.y - startY);
     player.isMoving = distanceMoved > 0.5;
     if (Math.abs(moveX) > 0.01) player.facingLeft = moveX < 0;
+    updateTalent(distanceMoved);
     player.runDistance = distanceMoved > 0 ? player.runDistance + distanceMoved : 0;
   }
   function updatePlayerRecovery(dt) {
@@ -4507,14 +5797,17 @@
     if (mines) deployArcMines(dt, mines);
     if (vortex) castGravityWell(dt, vortex);
     if (pulse && (timers.pulse -= dt) <= 0) {
+      playSound("pulse");
       pulseShockwave(pulse);
       timers.pulse = pulse.cooldown;
     }
     if (nova && (timers.nova -= dt) <= 0) {
+      playSound("nova");
       novaShockwave(nova);
       timers.nova = nova.cooldown;
     }
     if (chain && (timers.chain -= dt) <= 0) {
+      playSound("chain");
       chainLightning(chain);
       timers.chain = chain.cooldown;
     }
@@ -4541,7 +5834,9 @@
       }
     }
     while (wave >= state.nextBossWave) {
-      spawnMiniBoss(state.nextBossWave);
+      const boss = spawnMiniBoss(state.nextBossWave);
+      announce(bestiary[boss.kind][0] + " approaches", 2.4);
+      playSound("roar", 0.32);
       state.noticeText = `Wave ${state.nextBossWave} guardian inbound \u2014 defeat it for a cache`;
       state.noticeExpiresAt = state.elapsed + 3.4;
       state.nextBossWave += BOSS_WAVE_INTERVAL;
@@ -4565,12 +5860,21 @@
     const wave = getWaveNumber(state.elapsed, state.waveDuration);
     const elapsedSeconds = Math.max(0, state.elapsed);
     const victory = result === "victory";
+    if (victory) {
+      record("clear");
+      if (state.run.difficulty.name === "Veteran") record("veteran");
+      record("ember-" + player.character.id);
+      record("cleared-" + state.run.stage.id);
+    }
+    saveData.book = state.book;
+    renderReport();
     const earnedShards = awardRunShards(
       saveData,
       elapsedSeconds,
       wave,
       victory,
-      state.bonusShards
+      state.bonusShards,
+      state.run.difficulty.reward
     );
     saveData = saveProgress(saveData);
     state.runResult = result;
@@ -4631,27 +5935,42 @@
       return;
     }
     if (state.paused) return;
+    const run = state.run;
+    for (const key of ["frenzy", "root", "stop", "bannerTime"]) run[key] = Math.max(0, run[key] - dt);
+    run.shake = Math.max(0, run.shake - dt * 17);
+    for (let i = entities.numbers.length - 1; i >= 0; i--) {
+      if ((entities.numbers[i].life -= dt) <= 0) entities.numbers.splice(i, 1);
+    }
     updateTime(dt);
     if (checkStageComplete()) return;
     updatePlayerMovement(dt);
     updatePlayerRecovery(dt);
     updateRelicSpawner(dt);
-    updateOrbitCaches(dt);
-    updateWeaponFiring(dt);
-    updateEnemySpawner(dt);
+    const attackTime = dt * (run.frenzy ? 2 : 1);
+    updateOrbitCaches(attackTime);
+    updateWeaponFiring(attackTime);
+    updateArsenal(dt, attackTime);
+    if (!run.stop) {
+      updateEnemySpawner(dt);
+      updateHazards(dt);
+    }
     updateEnemies(dt);
-    updateEnemyProjectiles(dt);
+    if (!run.stop) updateEnemyProjectiles(dt);
     updateBullets(dt);
     updateMines(dt);
     updateTrails(dt);
     updateVortexes(dt);
     updateParticles(dt);
+    updateTreasure(dt);
     updateRelicCollisions(dt);
     updateStageItemCollisions(dt);
     updateHealthPackCollisions(dt);
     updateXpOrbs(dt);
     updatePulseEffects(dt);
     updateChainArcs(dt);
+    checkMilestones(player);
+    persistCollection();
+    renderCampaignHud();
     checkGameOver();
   }
   function draw() {
@@ -4660,6 +5979,7 @@
     const cam = camera();
     drawWorldBackground(cam);
     drawXpOrbs(cam);
+    drawDanger(cam);
     drawTrailPatches(cam);
     drawVortexRings(cam);
     drawPulseRings(cam);
@@ -4667,6 +5987,7 @@
     drawBladeOrbits(cam);
     drawSolarOrbits(cam);
     drawMines(cam);
+    drawArsenal(cam);
     drawBullets(cam);
     drawEnemyProjectiles(cam);
     drawParticles(cam);
@@ -4677,6 +5998,7 @@
     drawEnemies(cam);
     drawPlayer(cam);
     drawPlayerHpRing(cam);
+    drawNumbers(cam);
     endWorldTransform();
     drawMinimap();
     if (state.screen !== SCREEN_STATES.RUNNING) {
@@ -4690,14 +6012,14 @@
   }
   function startRun(characterId) {
     closeStats();
-    resetGame(characterId);
+    const { stage, mode, skin } = state.selection;
+    resetGame(characterId, stages[stage], difficulties[mode], skin);
+    renderCampaignHud();
     applyMetaBonuses(saveData.metaRanks);
     spawnStageItems();
     state.paused = false;
     setScreen(SCREEN_STATES.RUNNING);
-    music.currentTime = 0;
-    music.play().catch(() => {
-    });
+    startMusic(state.run.stage);
   }
   function onEscapePressed() {
     if (state.screen === SCREEN_STATES.CHARACTERS || state.screen === SCREEN_STATES.META || state.screen === SCREEN_STATES.CONTROLS || state.screen === SCREEN_STATES.RUN_SUMMARY) {
@@ -4706,15 +6028,18 @@
   }
   function resetMetaSave() {
     const confirmed = window.confirm(
-      "Reset all shards and permanent upgrades? This cannot be undone."
+      "Reset all shards, permanent upgrades, unlocks, collection entries and run records? This cannot be undone."
     );
     if (!confirmed) return;
     saveData = resetSaveProgress();
+    state.book = saveData.book;
+    Object.assign(state.selection, { stage: 0, mode: 0, skin: 0 });
     refreshMetaBonusText();
     renderMetaPanel();
   }
   bindInputHandlers();
   bindStatsPanel();
+  bindCampaign();
   bindHeroSelect(startRun, openTitleScreen);
   if (menuButtons.play) menuButtons.play.addEventListener("click", openHeroSelect);
   if (menuButtons.meta) menuButtons.meta.addEventListener("click", openMetaScreen);
@@ -4733,7 +6058,7 @@
     zoomControls.in.addEventListener("click", () => setZoomIndex(zoomState.index + 1));
   }
   window.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
     onEscapePressed();
   });
   window.addEventListener("resize", resizeCanvas);

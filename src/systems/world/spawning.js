@@ -1,7 +1,9 @@
+import { record } from '../progression/collection.js'
 import {
   BOSS_DAMAGE,
   BOSS_HP_BASE,
   BOSS_HP_WAVE_SCALE,
+  BOSS_HP_WAVE_GROWTH,
   BOSS_RADIUS,
   BOSS_SPEED_BASE,
   BOSS_SPEED_WAVE_SCALE,
@@ -11,6 +13,7 @@ import {
   ELITE_MAX_CHANCE,
   ELITE_TANK_HP_MULT,
   ELITE_WAVE_BONUS,
+  MAX_ENEMIES,
   MAX_XP_ORBS,
   RELIC_BRONZE_CHANCE,
   RELIC_GOLD_CHANCE,
@@ -148,8 +151,11 @@ export function spawnStageItems() {
 
 function createEnemy(x, y, options = {}) {
   const wave = Math.floor(state.elapsed / state.waveDuration) + 1
-  const archetype = options.forcedArchetype
-    ? getEnemyArchetype(options.forcedArchetype)
+  const { stage, difficulty } = state.run
+  const kind = options.kind || (!options.forcedArchetype && stage.foe && Math.random() < 0.28 ? stage.foe : null)
+  const variant = options.forcedArchetype || ({ treant: 'rat', golem: 'ironback_beetle', imp: 'ash_bat', watcher: 'hex_acolyte' })[kind]
+  const archetype = variant
+    ? getEnemyArchetype(variant)
     : chooseEnemyArchetype(options.enemyMix)
   const tierChance =
     options.tier2Chance ?? Math.min(0.15 + wave * 0.01, 0.4)
@@ -188,12 +194,13 @@ function createEnemy(x, y, options = {}) {
   }
 
   const enemy = {
+    kind,
     x: Math.max(0, Math.min(WORLD_WIDTH, x)),
     y: Math.max(0, Math.min(WORLD_HEIGHT, y)),
     r,
-    hp,
-    maxHp: hp,
-    speed,
+    hp: Math.round(hp * difficulty.power),
+    maxHp: Math.round(hp * difficulty.power),
+    speed: speed * difficulty.speed,
     damage,
     tier,
     archetype: archetype.id,
@@ -223,6 +230,7 @@ function createEnemy(x, y, options = {}) {
     orbHitTimer: 0,
     eventSpawn: Boolean(options.eventSpawn),
   }
+  record("seen-" + (kind || enemy.spriteKey))
   entities.enemies.push(enemy)
   return enemy
 }
@@ -241,18 +249,37 @@ export function spawnEnemyPack(count, options = {}) {
 }
 
 export function spawnMiniBoss(wave) {
+  // A scheduled guardian takes priority over the most distant ordinary enemy.
+  if (entities.enemies.length >= MAX_ENEMIES) {
+    let farthest = -1
+    let slot = -1
+    entities.enemies.forEach((e, i) => {
+      if (e.isBoss || e.kind === 'goblin') return
+      const distance = Math.hypot(e.x - player.x, e.y - player.y)
+      if (distance > farthest) {
+        farthest = distance
+        slot = i
+      }
+    })
+    if (slot >= 0) entities.enemies.splice(slot, 1)
+  }
   const { x, y } = getEdgeSpawnPoint(140)
 
-  const hp = Math.round((BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE) * player.modifiers.curse)
+  const { stage, difficulty } = state.run
+  const kind = (wave === 20 && stage.lord) || ({ 5: 'rat_king', 10: 'bat_queen', 15: 'molten_beetle', 20: 'lich_king' })[wave] || 'rat_king'
+  record('seen-' + kind)
+  const waveHp = (BOSS_HP_BASE + wave * BOSS_HP_WAVE_SCALE) * (1 + wave * BOSS_HP_WAVE_GROWTH)
+  const hp = Math.round(difficulty.power * waveHp * player.modifiers.curse)
   const speed = BOSS_SPEED_BASE + wave * BOSS_SPEED_WAVE_SCALE
 
   entities.enemies.push({
     x,
     y,
+    kind, turn: 0, attackTimer: 1.8, windup: 0, dash: 0, poolTime: 0,
     r: BOSS_RADIUS,
     hp,
     maxHp: hp,
-    speed,
+    speed: speed * difficulty.speed,
     damage: BOSS_DAMAGE,
     tier: 2,
     archetype: 'rat',
@@ -282,4 +309,5 @@ export function spawnMiniBoss(wave) {
     bladeHitTimer: 0,
     orbHitTimer: 0,
   })
+  return entities.enemies.at(-1)
 }

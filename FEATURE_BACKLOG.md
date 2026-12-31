@@ -172,3 +172,26 @@ This backlog defines a staged rollout for future gameplay features.
 - `update()` and `draw()` contracts remain deterministic.
 - Level/relic/cache queue behavior remains stable.
 - `game.js` is rebuilt after source changes so HTTP module and `file://` fallback behavior stay aligned.
+
+## Campaign expansion plan
+
+Keep the four starting heroes, the ten-minute survival win condition, both launch paths and the existing save key. Use these integration gates for the shared campaign build.
+
+| Pass | Work | Acceptance check |
+| --- | --- | --- |
+| 1. Combat | Route hits through damage accounting, cap numbers and particles, add elemental strikes, crit feedback, shake, audio, XP pitch streaks and momentary level and evolution effects. | Direct, area and persistent damage appear in the report. Mute and reduced motion work. |
+| 2. Guardians | Give each guardian three telegraphed attack patterns, phase two at half HP, introductions, defeat effects and health bars. | Verify each pattern, summons, cleanup, attack timing, time stop and cache rewards. |
+| 3. Treasure | Add vacuum, five-second freeze, nuke, frenzy, fleeing goblins and golden chests. | Check caps, XP preservation, timers, rewards and queued menus. |
+| 4. Heroes | Add fifth-shot fire blasts, freeze and shatter, crowd armor and might, and movement-charged lightning. | Exercise levels 1, 10, 20 and 30. Restart clears counters and buffs. |
+| 5. Arsenal | Add eight weapon families with their evolutions, plus evolutions for Pulse, Starfall, Mines, Trail and Solar. | Validate all 19 pairs, rank gates, slot rules and rendered attacks. |
+| 6. Collection | Persist achievements, boss recruits, skins, discoveries, weapon milestones and difficulties. | Migrate v2, reload, reset and check locked choices. |
+| 7. Stages | Add Woods, Citadel, Depths and Abyss with distinct art, music, enemies, hazards and guardian variants. | Check entry, hazard warnings, survival, stage unlocks and replay on desktop and mobile. |
+
+### Campaign build verification
+
+All seven passes are implemented together in the browser game. The stage still ends at 10 minutes. Defeating a guardian unlocks content immediately, even on a run that later ends in defeat.
+
+- Run `node --test tests/*.test.mjs` for the automated suite. The campaign tests cover evolution gates, boss attacks, population limits, time stop, stage hazards, hero talents, run resets and v2 save migration.
+- Chrome checks covered both HTTP and the bundled local file, including all five stage selections, music playback, muting, hero selection, damage reports, game over and victory. The six-hero layout was also checked at 320 × 568 and 700 × 360.
+- Combat checks recorded damage from all 19 evolved weapons and verified vacuum, time stop, frenzy, Nova Bomb, goblin loot and golden caches.
+- Accelerated simulations completed all 20 waves on every stage with automatic movement, automatic reward selection and health refills. These verify progression and timing. Unassisted difficulty and hero balance still need playtesting.

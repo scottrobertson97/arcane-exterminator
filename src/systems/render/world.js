@@ -1,5 +1,5 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
-import { courtyard, fx, scenery, sheets } from '../../core/assets.js'
+import { courtyard, maps, fx, scenery, sheets } from '../../core/assets.js'
 import { ctx } from '../../core/dom.js'
 import { state, zoomState } from '../../state/gameState.js'
 import { drawSprite } from './sprite.js'
@@ -41,14 +41,19 @@ export function drawWorldBackground(cam) {
   const { viewWidth, viewHeight } = zoomState
   ctx.fillStyle = '#11162a'
   ctx.fillRect(0, 0, viewWidth, viewHeight)
-  if (courtyard.naturalWidth) {
+  const map = maps[state.run.stage.id] || courtyard
+  if (map.naturalWidth) {
     ctx.imageSmoothingEnabled = false
-    ctx.drawImage(courtyard, -cam.x, -cam.y, WORLD_WIDTH, WORLD_HEIGHT)
+    ctx.drawImage(map, -cam.x, -cam.y, WORLD_WIDTH, WORLD_HEIGHT)
     ctx.imageSmoothingEnabled = true
   }
 
   ctx.save()
-  for (const [name, dx, dy, size] of landmarks) {
+  if (map !== courtyard) {
+    ctx.fillStyle = '#070c2442'
+    ctx.fillRect(0, 0, viewWidth, viewHeight)
+  }
+  for (const [name, dx, dy, size] of (map === courtyard ? landmarks : [])) {
     for (const signX of [-1, 1]) {
       const x = WORLD_WIDTH / 2 + signX * dx - cam.x
       if (x < -size * 2 || x > viewWidth + size * 2) continue
@@ -68,7 +73,7 @@ export function drawWorldBackground(cam) {
     const y = (i * 613) % WORLD_HEIGHT + Math.cos(phase * 0.6) * 12 - cam.y
     if (x < -4 || x > viewWidth + 4 || y < -4 || y > viewHeight + 4) continue
     ctx.globalAlpha = 0.18 + 0.15 * Math.sin(phase * 2)
-    drawSprite(fx.star, x, y, 5)
+    drawSprite(state.run.stage.id === 'ice' ? fx.gem : fx.star, x, y, 5)
   }
   ctx.restore()
 }

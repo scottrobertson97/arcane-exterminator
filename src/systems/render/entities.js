@@ -1,7 +1,7 @@
 import { BEETLE_WINDUP_TIME, HEX_CAST_RANGE } from '../../config/constants.js'
 import { ctx } from '../../core/dom.js'
 import {
-  bladeSprite, enemySpriteMap, fx, guardianKeys, healthSprite, icons,
+  bladeSprite, enemySpriteMap, fx, healthSprite, icons,
   playerSprites, relicSprite, sheets,
 } from '../../core/assets.js'
 import { entities, orbitCache, player, state } from '../../state/gameState.js'
@@ -50,7 +50,7 @@ export function drawSolarOrbits(cam) {
     const x = orb.x - cam.x
     const y = orb.y - cam.y
     const size = player.weapons.solar.size
-    if (!drawSprite(icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, '#ffda75')
+    if (!drawSprite(player.weapons.solar.evolution ? icons.eclipse : icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, '#ffda75')
   }
 }
 
@@ -102,6 +102,11 @@ export function drawBullets(cam) {
 
 export function drawEnemyProjectiles(cam) {
   for (const shot of entities.enemyProjectiles) {
+    if (shot.type === 'blood' || shot.type === 'ice') {
+      drawSprite(shot.type === 'ice' ? fx.glacial : fx.blood, shot.x - cam.x, shot.y - cam.y, 22)
+      disc(shot.x - cam.x, shot.y - cam.y, shot.r, shot.type === 'ice' ? '#99faff' : '#ff3a58')
+      continue
+    }
     missile(shot, cam, fx.hex, shot.r * 5, '#ff76ef')
   }
 }
@@ -115,7 +120,7 @@ export function drawMines(cam) {
     ctx.globalAlpha = armed ? 0.65 + 0.25 * Math.sin(mine.life * 5) : 0.25
     ring(x, y, mine.triggerRadius, '#ff9848')
     ctx.globalAlpha = armed ? 1 : 0.45
-    if (!drawSprite(icons.mines, x, y, mine.r * 2)) disc(x, y, mine.r, '#ff6029')
+    if (!drawSprite(mine.weapon.evolution ? icons.hellmine : icons.mines, x, y, mine.r * 2)) disc(x, y, mine.r, '#ff6029')
   }
   ctx.restore()
 }
@@ -286,7 +291,7 @@ export function drawEnemies(cam) {
     const x = enemy.x - cam.x
     const y = enemy.y - cam.y
     const r = enemy.r
-    const key = enemy.isBoss ? guardianKeys[enemy.bossWave] || guardianKeys[5] : enemy.spriteKey
+    const key = enemy.kind === 'voidlord' ? 'watcher' : enemy.kind || enemy.spriteKey
     const sprite = enemySpriteMap[key]
     drawEnemyBehaviorTelegraph(enemy, cam)
     shadow(x, y, r)
@@ -306,14 +311,21 @@ export function drawEnemies(cam) {
     const bat = key === 'ash_bat'
     const locked = (bat || key === 'ironback_beetle') && enemy.behaviorPhase !== 'seek'
     const flying = (bat && !locked) || key === 'hex_acolyte' || key === 'bat_queen'
-    const lift = flying ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0
+    const lift = flying || enemy.kind ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0
     const size = r * (bat || key === 'bat_queen' ? 3 : enemy.isBoss || rat ? 2.65 : 2.5)
     const sheet = rat ? sheets.rats : bat ? sheets.bat : sheets[key]
     const frame = enemyFrame(enemy, key)
-    const left = locked ? enemy.chargeX < 0 : player.x < enemy.x
+    const left = locked ? enemy.chargeX < 0 : enemy.kind === 'goblin' ? enemy.vx < 0 : player.x < enemy.x
+    if (enemy.freeze > 0 || state.run.stop > 0) ring(x, y, r + 3, '#85efff', 2)
+    if (enemy.kind === 'voidlord') {
+      drawSprite(icons.crown, x, y - r, 32)
+      ring(x, y, r + 11, '#c987ff', 2)
+    }
+    if (enemy.flash > 0) ctx.filter = 'brightness(4)'
     if (!drawSprite(sprite, x, y + lift, size, 0, left, sheet, frame)) {
       disc(x, y, r, '#d68280')
     }
+    if (enemy.flash > 0) ctx.filter = 'none'
   }
 }
 
@@ -325,9 +337,11 @@ export function drawPlayer(cam) {
     ? 4 + Math.floor(player.runDistance / 15) % 4
     : Math.floor(state.elapsed * 3) % 4
   const key = player.character.sprite
+  if (state.run.skin) ctx.filter = state.run.skin === 1 ? "hue-rotate(140deg)" : "sepia(1) saturate(4)"
   if (!drawSprite(playerSprites[key], x, y, player.r * 3, 0, player.facingLeft, sheets[key], frame)) {
     disc(x, y, player.r, '#68ffe2')
   }
+  if (state.run.skin) ctx.filter = 'none'
 }
 
 export function drawPlayerHpRing(cam) {

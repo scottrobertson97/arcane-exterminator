@@ -1,7 +1,7 @@
 import { refreshStats } from '../combat/scaling.js'
 import { player } from '../../state/gameState.js'
 
-const SAVE_VERSION = 2
+const SAVE_VERSION = 3
 export const SAVE_KEY = 'waveSurvivors.save.v1'
 export const META_RANK_CAP = 5
 const META_COST_GROWTH = 1.6
@@ -73,6 +73,7 @@ export function createDefaultSave() {
   return {
     version: SAVE_VERSION,
     shards: 0,
+    book: [],
     metaRanks: createDefaultMetaRanks(),
     lifetime: createDefaultLifetime(),
   }
@@ -119,10 +120,15 @@ function toCanonicalSave(raw) {
   const shards = Math.max(0, toInt(raw.shards, defaults.shards))
   const metaRanks = sanitizeMetaRanks(raw.metaRanks)
   const lifetime = sanitizeLifetime(raw.lifetime)
+  const book = new Set(Array.isArray(raw.book)
+    ? raw.book.filter(key => typeof key === 'string' && /^[a-z0-9_-]{1,48}$/.test(key)).slice(0, 300)
+    : [])
+  if (lifetime.victories) book.add('clear')
 
   return {
     version: SAVE_VERSION,
     shards,
+    book: [...book],
     metaRanks,
     lifetime,
   }
@@ -271,8 +277,9 @@ export function awardRunShards(
   wave,
   victory = false,
   bonusShards = 0,
+  reward = 1,
 ) {
-  const earned = computeShardReward(elapsedSeconds, wave, victory, bonusShards)
+  const earned = Math.round(computeShardReward(elapsedSeconds, wave, victory, bonusShards) * reward)
   saveData.shards += earned
   saveData.lifetime.runs += 1
   saveData.lifetime.totalTime += Math.max(0, Math.floor(elapsedSeconds))

@@ -1,3 +1,4 @@
+import { newRun } from '../data/campaign.js'
 import { initialBuild, refreshStats } from '../systems/combat/scaling.js'
 import { canvas } from '../core/dom.js'
 import { WORLD_WIDTH, WORLD_HEIGHT, zoomLevels } from '../config/constants.js'
@@ -19,6 +20,11 @@ export const zoomState = {
 }
 
 export const state = {
+  run: newRun(),
+  book: [],
+  bookDirty: false,
+  muted: false,
+  selection: { stage: 0, mode: 0, skin: 0 },
   screen: SCREEN_STATES.TITLE,
   running: false,
   paused: false,
@@ -73,6 +79,7 @@ export const player = {
 refreshStats(player)
 
 export const entities = {
+  strikes: [], hazards: [], drops: [], numbers: [],
   bullets: [],
   enemies: [],
   enemyProjectiles: [],

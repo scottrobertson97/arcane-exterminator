@@ -53,4 +53,21 @@ export const evolutionDefs = [
     multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
     add: { size: 40, duration: 1.2 },
   },
+  ...[
+    ['pulse', 'knockback', 'thunder', 'Thunder Crown', 'A second pulse erupts beyond the first.', { size: 40 }],
+    ['starfall', 'amount', 'meteor', 'Meteor Choir', 'Six more stars burst on impact.', { amount: 6 }],
+    ['mines', 'luck', 'hellmine', 'Hellfire Mines', 'Drop a second mine and leave burning ground.', { amount: 1, maxActive: 2 }],
+    ['trail', 'move_speed', 'wildfire', 'Wildfire', 'A wider path burns twice as long.', { size: 14, duration: 1.8 }],
+    ['solar', 'duration', 'eclipse', 'Twin Eclipse', 'Two extra suns scorch a wider orbit.', { amount: 2, size: 6, radius: 18 }],
+    ['scythe', 'crit_damage', 'reaper', 'Reaper’s Dominion', 'Sweep a full circle around the hero.', { size: 30 }],
+    ['familiar', 'amount', 'dragon', 'Elder Dragon', 'Dragonfire bursts on contact.', { pierce: 2, size: 4 }],
+    ['lance', 'recovery', 'impaler', 'Crimson Impaler', 'A second spear doubles the drain.', { amount: 1, pierce: 2 }],
+    ['hammer', 'crit_chance', 'worldbreaker', 'Worldbreaker', 'Strike again in a larger aftershock.', { size: 20 }],
+    ['poison', 'curse', 'plague', 'Plague Engine', 'Scatter three spreading pools.', { duration: 2 }],
+    ['bone', 'pierce', 'cyclone', 'Bone Cyclone', 'Three more blades bounce and return.', { amount: 3, pierce: 3 }],
+    ['bible', 'vitality', 'judgment', 'Divine Judgment', 'More tomes erase incoming bolts.', { amount: 2, size: 5 }],
+    ['rift', 'duration', 'eternity', 'Eternity Collapse', 'Freeze the field, then collapse the rift.', { duration: 0.8 }],
+  ].map(([weaponId, passiveId, id, name, desc, add]) => ({
+    weaponId, passiveId, id, name, desc: desc + ' +60% damage.', add, multiply: { damage: 1.6 },
+  })),
 ]

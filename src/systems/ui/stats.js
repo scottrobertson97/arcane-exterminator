@@ -1,3 +1,6 @@
+import { heroPortrait } from './campaign.js'
+import { heroSkills } from '../../data/campaign.js'
+import { skillTier } from '../combat/damage.js'
 import { statsPanel as panel } from '../../core/dom.js'
 import { player, input, state } from '../../state/gameState.js'
 import { evolutionDefs } from '../../data/evolutions.js'
@@ -68,7 +71,9 @@ function weaponCard(def, weapon) {
 
 function renderStats() {
   const m = player.modifiers
-  panel.portrait.src = `sprites/portraits/${player.character.id}.webp`
+  panel.portrait.src = heroPortrait(player.character)
+  document.getElementById('skill-info').textContent = state.run.stage.name + ' · ' +
+    state.run.difficulty.name + '  •  Talent ' + skillTier() + '/4  ·  ' + heroSkills[player.character.id]
   panel.title.textContent = player.character.name + ' · ' + player.character.role
   panel.context.textContent = `Paused  ·  Level ${player.level}  ·  Wave ${state.activeWave || 1}`
   statList(panel.character, [

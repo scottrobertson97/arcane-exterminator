@@ -1,3 +1,5 @@
+import { record } from './collection.js'
+import { playSound } from '../../core/sound.js'
 import { refreshStats } from '../combat/scaling.js'
 import {
   MAX_PASSIVE_SLOTS,
@@ -62,13 +64,20 @@ function resetEvolvedWeaponTimer(weaponId) {
     nova: 'nova',
     chain: 'chain',
     vortex: 'vortex',
-  }[weaponId]
-  if (timerKey) timers[timerKey] = 0
+  }[weaponId] || weaponId
+  if (timerKey in timers) timers[timerKey] = 0
 }
 
 export function activateEvolution(recipe) {
   if (!canEvolve(recipe)) return false
+  const freed = !isFusedPassive(recipe.passiveId)
   player.evolutions[recipe.id] = true
+  record('recipe-' + recipe.id)
+  state.run.cooldowns[recipe.weaponId] = 0
+  state.run.banner = recipe.name + '  ★  Evolved'
+  state.run.bannerTime = 2
+  playSound('bell', 0.5)
+  playSound('magic')
   refreshStats(player)
   resetEvolvedWeaponTimer(recipe.weaponId)
   state.evolutionCount += 1
@@ -76,7 +85,7 @@ export function activateEvolution(recipe) {
     type: 'evolution', x: player.x, y: player.y,
     r: 0, max: 96, life: 0.8, maxLife: 0.8,
   })
-  state.noticeText = `★ ${recipe.name} evolved • Passive slot freed`
+  state.noticeText = `★ ${recipe.name} evolved${freed ? " • Passive slot freed" : ""}`
   state.noticeExpiresAt = state.elapsed + 3
   return true
 }

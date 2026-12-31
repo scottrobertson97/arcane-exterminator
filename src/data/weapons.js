@@ -1,5 +1,16 @@
 // Cooldowns and durations are seconds. Size is hit radius, speed is px/s
 // (rad/s for orbitals). Only declare stats that the weapon can use.
+function spell(id, name, gate, stats, finalRank, continuous = false) {
+  return {
+    id, name, gate, stats, continuous, expansion: true,
+    ranks: [
+      { desc: '+40% damage', multiply: { damage: 1.4 } },
+      { desc: '-20% cooldown', multiply: { cooldown: 0.8 } },
+      finalRank,
+    ],
+  }
+}
+
 export const weaponDefs = [
   {
     id: 'pulse', name: 'Lightning Pulse',
@@ -107,4 +118,28 @@ export const weaponDefs = [
       { desc: '+80 projectile speed', add: { speed: 80 } },
     ],
   },
+  spell('scythe', 'Death Scythe', 'first',
+    { damage: 34, cooldown: 1.7, size: 105, knockback: 120 },
+    { desc: '+35 reach', add: { size: 35 } }),
+  spell('familiar', 'Arcane Familiar', 'rat_king',
+    { damage: 20, cooldown: 0.95, amount: 1, speed: 480, size: 6, duration: 1.3, pierce: 1 },
+    { desc: '+1 familiar', add: { amount: 1 } }),
+  spell('lance', 'Blood Lance', 'hunter',
+    { damage: 24, cooldown: 1, amount: 1, speed: 560, size: 7, duration: 1.2, pierce: 4, spread: 0.14 },
+    { desc: '+2 pierce', add: { pierce: 2 } }),
+  spell('hammer', 'Thunder Hammer', 'storm',
+    { damage: 52, cooldown: 2.9, size: 66, knockback: 230 },
+    { desc: '+22 blast radius', add: { size: 22 } }),
+  spell('poison', 'Poison Flask', 'alchemy',
+    { damage: 20, cooldown: 3, size: 62, duration: 3.6 },
+    { desc: '+1.5s poison', add: { duration: 1.5 } }, true),
+  spell('bone', 'Bone Boomerang', 'bones',
+    { damage: 23, cooldown: 1.8, amount: 1, speed: 330, size: 10, duration: 1.8, pierce: 3, spread: 0.38 },
+    { desc: '+1 boomerang', add: { amount: 1 } }),
+  spell('bible', 'Holy Bible', 'scholar',
+    { damage: 19, cooldown: 0.65, size: 13, amount: 3, radius: 80, speed: 1.6 },
+    { desc: '+2 orbiting tomes', add: { amount: 2 } }),
+  spell('rift', 'Time Rift', 'bat_queen',
+    { damage: 24, cooldown: 6, size: 136, duration: 1.5 },
+    { desc: '+1s stasis', add: { duration: 1 } }),
 ]

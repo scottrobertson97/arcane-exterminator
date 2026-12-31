@@ -32,6 +32,7 @@ export const ELITE_XP_BONUS = 6
 export const BOSS_WAVE_INTERVAL = 5
 export const BOSS_HP_BASE = 260
 export const BOSS_HP_WAVE_SCALE = 28
+export const BOSS_HP_WAVE_GROWTH = 0.055
 export const BOSS_SPEED_BASE = 58
 export const BOSS_SPEED_WAVE_SCALE = 2
 export const BOSS_RADIUS = 24

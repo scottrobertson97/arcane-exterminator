@@ -8,6 +8,10 @@ function applyBonus(stats, bonus, count = 1) {
   for (const [key, value] of Object.entries(bonus.multiply || {})) stats[key] *= value ** count
 }
 
+export function talentRank(level = 1) {
+  return 1 + Math.min(3, Math.floor(level / 10))
+}
+
 function globalModifiers(player) {
   const meta = player.meta
   const mods = {
@@ -17,6 +21,7 @@ function globalModifiers(player) {
     critChance: 0, critDamage: 2, luck: 1, curse: 1,
   }
   applyBonus(mods, player.character)
+  if (player.character.id === 'rook') mods.recovery += (talentRank(player.level) - 1) * 0.25
   for (const passive of passiveDefs) {
     const level = player.upgrades[passive.id]
     if (level) applyBonus(mods, passive, level)
@@ -52,7 +57,7 @@ function weaponStats(def, level, evolution, mods) {
     stats.cooldown * Math.max(0.05, mods.cooldown))
   stats.critChance = mods.critChance
   stats.critDamage = mods.critDamage
-  return { ...stats, level, evolution: evolution?.id, name: evolution?.name || def.name }
+  return { ...stats, id: def.id, level, evolution: evolution?.id, name: evolution?.name || def.name }
 }
 
 // Rebuild only on loadout changes. In-flight attacks retain their original stats.

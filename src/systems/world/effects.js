@@ -1,5 +1,7 @@
-import { entities, player, timers } from '../../state/gameState.js'
-import { attackDamage } from '../combat/damage.js'
+import { playSound } from '../../core/sound.js'
+import { rollDamage } from '../combat/scaling.js'
+import { entities, player, timers, state } from '../../state/gameState.js'
+import { hit, inflict } from '../combat/damage.js'
 
 export function updateParticles(dt) {
   for (let i = entities.particles.length - 1; i >= 0; i -= 1) {
@@ -31,6 +33,11 @@ export function updateChainArcs(dt) {
 }
 
 function detonateMine(mine) {
+  playSound('boom')
+  if (mine.weapon.evolution) entities.trails.push({
+    x: mine.x, y: mine.y, r: mine.radius, dps: mine.weapon.damage * 0.45,
+    name: mine.weapon.name, life: 2, maxLife: 2,
+  })
   entities.pulses.push({
     x: mine.x,
     y: mine.y,
@@ -46,7 +53,7 @@ function detonateMine(mine) {
     const dy = enemy.y - mine.y
     const dist = Math.hypot(dx, dy) || 1
     if (dist > mine.radius + enemy.r) continue
-    enemy.hp -= attackDamage(mine.weapon, enemy)
+    hit(mine.weapon, enemy)
     const falloff = 1 - Math.min(1, dist / mine.radius)
     const knock = mine.weapon.knockback * (0.3 + falloff * 0.7)
     enemy.knockX += (dx / dist) * knock
@@ -98,17 +105,18 @@ export function updateMines(dt) {
 export function updateTrails(dt) {
   const trail = player.weapons.trail
   if (trail && player.isMoving) {
-    timers.trail -= dt
+    timers.trail -= dt * (state.run.frenzy ? 2 : 1)
     while (timers.trail <= 0) {
       while (entities.trails.length >= trail.maxActive) {
         entities.trails.splice(0, 1)
       }
 
+      playSound('trail', 0.07)
       entities.trails.push({
         x: player.x,
         y: player.y,
         r: trail.size,
-        dps: attackDamage(trail, player),
+        dps: rollDamage(trail), name: trail.name,
         life: trail.duration,
         maxLife: trail.duration,
       })
@@ -124,7 +132,7 @@ export function updateTrails(dt) {
       const dx = enemy.x - patch.x
       const dy = enemy.y - patch.y
       if (Math.hypot(dx, dy) <= patch.r + enemy.r) {
-        enemy.hp -= patch.dps * dt
+        inflict(enemy, patch.dps * dt, patch.name, false, true)
       }
     }
 
@@ -143,7 +151,7 @@ export function updateVortexes(dt) {
       const dist = Math.hypot(dx, dy)
       if (dist > vortex.r + enemy.r) continue
 
-      enemy.hp -= vortex.dps * dt
+      inflict(enemy, vortex.dps * dt, vortex.name, false, true)
       enemy.shockTimer = Math.max(enemy.shockTimer, 0.22)
 
       const safeDist = Math.max(8, dist)

@@ -49,6 +49,9 @@ function getEnemyBehaviorSample() {
 
 function snapshot() {
   return {
+    stage: state.run.stage.id,
+    difficulty: state.run.difficulty.name,
+    damage: { ...state.run.damage },
     screen: state.screen,
     running: state.running,
     paused: state.paused,

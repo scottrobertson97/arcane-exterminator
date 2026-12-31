@@ -1,3 +1,4 @@
+import { hurtPlayer } from '../combat/damage.js'
 import {
   MAX_ENEMY_PROJECTILES,
   WORLD_HEIGHT,
@@ -63,7 +64,7 @@ export function updateEnemyProjectiles(dt) {
     const dx = player.x - projectile.x
     const dy = player.y - projectile.y
     if (Math.hypot(dx, dy) <= player.r + radius) {
-      player.hp -= Number.isFinite(projectile.damage) ? Math.max(0, projectile.damage) : 0
+      hurtPlayer(Math.max(0, projectile.damage))
       entities.enemyProjectiles.splice(i, 1)
     }
   }

@@ -1,8 +1,9 @@
-import { entities, player, timers } from '../../state/gameState.js'
+import { playSound } from '../../core/sound.js'
+import { entities, player, timers, state } from '../../state/gameState.js'
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
 import { nearestEnemy } from './targeting.js'
 import { createQuadtree } from '../world/quadtree.js'
-import { attackDamage } from './damage.js'
+import { hit, burst, skillTier, impact } from './damage.js'
 
 const enemyHitQuadtree = createQuadtree({
   x: 0,
@@ -24,6 +25,7 @@ export function fireProjectiles(dt, weapon, timer, type, radial = false) {
   for (let i = 0; i < weapon.amount; i += 1) {
     const direction = start + i * spread
     entities.bullets.push({
+      explosive: player.character.id === 'pip' && ++state.run.shots % 5 === 0,
       x: player.x, y: player.y,
       vx: Math.cos(direction) * weapon.speed,
       vy: Math.sin(direction) * weapon.speed,
@@ -35,6 +37,7 @@ export function fireProjectiles(dt, weapon, timer, type, radial = false) {
       hitTargets: [],
     })
   }
+  playSound(weapon.id)
   timers[timer] = weapon.cooldown
 }
 
@@ -54,7 +57,7 @@ export function updateBullets(dt) {
     bullet.life -= dt
 
     const evolved = bullet.type === 'glacial' || bullet.type === 'inferno'
-    entities.particles.push({
+    if (entities.particles.length < 700) entities.particles.push({
       x: bullet.x,
       y: bullet.y,
       vx: (Math.random() - 0.5) * 40,
@@ -69,7 +72,7 @@ export function updateBullets(dt) {
             : 'fire',
     })
 
-    let hit = false
+    let spent = false
     bulletHitCandidates.length = 0
     enemyHitQuadtree.queryCircle(
       bullet.x,
@@ -83,7 +86,15 @@ export function updateBullets(dt) {
       const dx = enemy.x - bullet.x
       const dy = enemy.y - bullet.y
       if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
-        enemy.hp -= attackDamage(bullet.weapon, enemy)
+        hit(bullet.weapon, enemy)
+        if (!evolved) impact(bullet.x, bullet.y, 14, bullet.type === 'frost' ? 'frost' : bullet.type === 'fire' ? 'blast' : 'star', 0.16)
+        if (bullet.explosive) {
+          burst(enemy, 50 + skillTier() * 10, bullet.weapon.damage * (0.5 + skillTier() * 0.25), 'Pip • Kindling', 'inferno')
+          bullet.explosive = false
+        }
+        if (bullet.type === 'starfall' && bullet.weapon.evolution) {
+          burst(enemy, 48, bullet.weapon.damage * 0.6, bullet.weapon.name, 'star')
+        }
         if (evolved) {
           entities.pulses.push({
             type: bullet.type, x: bullet.x, y: bullet.y,
@@ -95,13 +106,13 @@ export function updateBullets(dt) {
         }
         if (bullet.hitTargets) bullet.hitTargets.push(enemy)
         bullet.pierce = Math.max(0, (bullet.pierce || 1) - 1)
-        hit = bullet.pierce <= 0
+        spent = bullet.pierce <= 0
         break
       }
     }
 
     if (
-      hit ||
+      spent ||
       bullet.life <= 0 ||
       bullet.x < -30 ||
       bullet.x > WORLD_WIDTH + 30 ||
