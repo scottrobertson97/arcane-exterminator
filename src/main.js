@@ -1,3 +1,6 @@
+import { updateEnemyEffects } from './systems/world/enemyEffects.js'
+import { drawEnemyProjectiles, drawEnemyBursts } from './systems/render/hostile.js'
+import { drawDefeats } from './systems/render/defeats.js'
 import { updateWeaponEffects } from './systems/world/weaponEffects.js'
 import { drawStreams, drawImpacts } from './systems/render/weaponEffects.js'
 import { bindCampaign, renderCampaignHud, renderReport } from './systems/ui/campaign.js'
@@ -126,7 +129,6 @@ import {
   drawBladeOrbits,
   drawBullets,
   drawEnemies,
-  drawEnemyProjectiles,
   drawHealthPacks,
   drawMines,
   drawPlayer,
@@ -503,6 +505,7 @@ function update(dt) {
   }
   updateTime(dt)
   updateWeaponEffects()
+  updateEnemyEffects()
   if (checkStageComplete()) return
   updatePlayerMovement(dt)
   updatePlayerRecovery(dt)
@@ -540,6 +543,7 @@ function draw() {
   beginFrame()
   const cam = camera()
   drawWorldBackground(cam)
+  drawDefeats(cam)
   drawXpOrbs(cam)
   drawDanger(cam)
   drawTrailPatches(cam)
@@ -552,7 +556,6 @@ function draw() {
   drawStreams(cam)
   drawArsenal(cam)
   drawBullets(cam)
-  drawEnemyProjectiles(cam)
   drawParticles(cam)
   drawStageItems(cam)
   drawRelics(cam)
@@ -560,6 +563,8 @@ function draw() {
   drawShockLinks(cam)
   drawEnemies(cam)
   drawImpacts(cam)
+  drawEnemyBursts(cam)
+  drawEnemyProjectiles(cam)
   drawPlayer(cam)
   drawPlayerHpRing(cam)
   drawNumbers(cam)

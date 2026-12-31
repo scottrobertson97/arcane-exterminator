@@ -1,3 +1,4 @@
+import { drawEnemyAttack } from './hostile.js'
 import { drawSweep } from './sweep.js'
 import { BEETLE_WINDUP_TIME, HEX_CAST_RANGE } from '../../config/constants.js'
 import { ctx } from '../../core/dom.js'
@@ -75,17 +76,6 @@ export function drawBullets(cam) {
   }
 }
 
-export function drawEnemyProjectiles(cam) {
-  for (const shot of entities.enemyProjectiles) {
-    if (shot.type === 'blood' || shot.type === 'ice') {
-      drawSprite(shot.type === 'ice' ? fx.glacial : fx.blood, shot.x - cam.x, shot.y - cam.y, 22)
-      disc(shot.x - cam.x, shot.y - cam.y, shot.r, shot.type === 'ice' ? '#99faff' : '#ff3a58')
-      continue
-    }
-    missile(shot, cam, fx.hex, shot.r * 5, '#ff76ef')
-  }
-}
-
 export function drawMines(cam) {
   ctx.save()
   for (const mine of entities.mines) {
@@ -141,94 +131,6 @@ export function drawHealthPacks(cam) {
   }
 }
 
-function getChargeDirection(enemy) {
-  const objectDirection = enemy.chargeDirection || enemy.chargeDir
-  let x =
-    objectDirection?.x ??
-    enemy.chargeDirX ??
-    enemy.chargeDx ??
-    enemy.chargeX ??
-    enemy.vx ??
-    0
-  let y =
-    objectDirection?.y ??
-    enemy.chargeDirY ??
-    enemy.chargeDy ??
-    enemy.chargeY ??
-    enemy.vy ??
-    0
-  let length = Math.hypot(x, y)
-  if (length < 0.001) {
-    x = player.x - enemy.x
-    y = player.y - enemy.y
-    length = Math.hypot(x, y)
-  }
-  if (length < 0.001) return { x: 1, y: 0 }
-  return { x: x / length, y: y / length }
-}
-
-function drawEnemyBehaviorTelegraph(enemy, cam) {
-  if (
-    enemy.spriteKey !== 'ash_bat' &&
-    enemy.spriteKey !== 'ironback_beetle'
-  ) {
-    return
-  }
-
-  const phase = String(enemy.behaviorPhase || '').toLowerCase()
-  const isWindup = phase.includes('windup')
-  const isCharge = phase.includes('charge') || phase.includes('swoop')
-  if (!isWindup && !isCharge) return
-
-  const direction = getChargeDirection(enemy)
-  const perpendicular = { x: -direction.y, y: direction.x }
-  const x = enemy.x - cam.x
-  const y = enemy.y - cam.y
-  const isBeetle = enemy.spriteKey === 'ironback_beetle'
-  const distance = isBeetle ? 104 : 82
-  const start = enemy.r + 5
-  const endX = x + direction.x * distance
-  const endY = y + direction.y * distance
-  const color = isBeetle
-    ? isWindup
-      ? 'rgba(232, 165, 108, 0.9)'
-      : 'rgba(255, 112, 109, 0.82)'
-    : isWindup
-      ? 'rgba(232, 155, 255, 0.9)'
-      : 'rgba(183, 220, 255, 0.82)'
-
-  ctx.save()
-  ctx.strokeStyle = color
-  ctx.fillStyle = color
-  ctx.lineWidth = isWindup ? 2 : 4
-  ctx.setLineDash(isWindup ? [6, 5] : [])
-  ctx.beginPath()
-  ctx.moveTo(x + direction.x * start, y + direction.y * start)
-  ctx.lineTo(endX, endY)
-  ctx.stroke()
-  ctx.setLineDash([])
-
-  const arrowSize = isBeetle ? 9 : 7
-  ctx.beginPath()
-  ctx.moveTo(endX, endY)
-  ctx.lineTo(
-    endX - direction.x * arrowSize + perpendicular.x * arrowSize * 0.65,
-    endY - direction.y * arrowSize + perpendicular.y * arrowSize * 0.65,
-  )
-  ctx.lineTo(
-    endX - direction.x * arrowSize - perpendicular.x * arrowSize * 0.65,
-    endY - direction.y * arrowSize - perpendicular.y * arrowSize * 0.65,
-  )
-  ctx.closePath()
-  ctx.fill()
-
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.arc(x, y, enemy.r + (isWindup ? 6 : 3), 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.restore()
-}
-
 const affixColors = { fast: '#ffd166', tank: '#72ed98', volatile: '#ff7049', leech: '#d090ff' }
 
 function enemyFrame(enemy, key) {
@@ -261,14 +163,29 @@ function enemyFrame(enemy, key) {
   }
 }
 
+export function enemyPose(enemy, elapsed = state.elapsed) {
+  const key = enemy.kind === 'voidlord' ? 'watcher' : enemy.kind || enemy.spriteKey
+  const r = enemy.r
+  const rat = key === 'rat_small' || key === 'rat_big'
+  const bat = key === 'ash_bat'
+  const locked = (bat || key === 'ironback_beetle') && enemy.behaviorPhase !== 'seek'
+  const flying = (bat && !locked) || key === 'hex_acolyte' || key === 'bat_queen'
+  const lift = flying || enemy.kind ? 2 * Math.sin(elapsed * 6 + enemy.elitePulse) : 0
+  const size = r * (bat || key === 'bat_queen' ? 3 : enemy.isBoss || rat ? 2.65 : 2.5)
+  const sheet = rat ? sheets.rats : bat ? sheets.bat : sheets[key]
+  const frame = enemyFrame(enemy, key)
+  const left = enemy.dash > 0 ? Math.cos(enemy.aim) < 0 : locked ? enemy.chargeX < 0 : enemy.kind === 'goblin' ? enemy.vx < 0 : player.x < enemy.x
+  return { sprite: enemySpriteMap[key], lift, size, sheet, frame, left }
+}
+
 export function drawEnemies(cam) {
   for (const enemy of entities.enemies) {
     const x = enemy.x - cam.x
     const y = enemy.y - cam.y
     const r = enemy.r
-    const key = enemy.kind === 'voidlord' ? 'watcher' : enemy.kind || enemy.spriteKey
-    const sprite = enemySpriteMap[key]
-    drawEnemyBehaviorTelegraph(enemy, cam)
+    const pose = enemyPose(enemy)
+    const { sprite, lift, size, sheet, frame, left } = pose
+    drawEnemyAttack(enemy, x, y, pose)
     shadow(x, y, r)
     if (enemy.isBoss) {
       drawSprite(fx.sigil, x, y, (r + 14) * 2, state.elapsed * 0.45)
@@ -284,15 +201,6 @@ export function drawEnemies(cam) {
       ctx.globalAlpha = 1
     }
 
-    const rat = key === 'rat_small' || key === 'rat_big'
-    const bat = key === 'ash_bat'
-    const locked = (bat || key === 'ironback_beetle') && enemy.behaviorPhase !== 'seek'
-    const flying = (bat && !locked) || key === 'hex_acolyte' || key === 'bat_queen'
-    const lift = flying || enemy.kind ? 2 * Math.sin(state.elapsed * 6 + enemy.elitePulse) : 0
-    const size = r * (bat || key === 'bat_queen' ? 3 : enemy.isBoss || rat ? 2.65 : 2.5)
-    const sheet = rat ? sheets.rats : bat ? sheets.bat : sheets[key]
-    const frame = enemyFrame(enemy, key)
-    const left = locked ? enemy.chargeX < 0 : enemy.kind === 'goblin' ? enemy.vx < 0 : player.x < enemy.x
     if (enemy.freeze > 0 || state.run.stop > 0) ring(x, y, r + 3, '#85efff', 2)
     if (enemy.kind === 'voidlord') {
       drawSprite(icons.crown, x, y - r, 32)

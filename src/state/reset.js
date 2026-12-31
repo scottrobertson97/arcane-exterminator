@@ -32,6 +32,7 @@ export function resetGame(characterId, stage, difficulty, skin) {
   entities.bullets.length = 0
   entities.enemies.length = 0
   entities.enemyProjectiles.length = 0
+  entities.defeats.length = entities.hostileEffects.length = 0
   entities.orbs.length = 0
   entities.mines.length = 0
   entities.trails.length = 0

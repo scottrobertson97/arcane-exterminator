@@ -15,6 +15,9 @@ export const RELIC_SPAWN_INTERVAL = 75
 
 export const ENEMY_SEP_RADIUS = 42
 export const ENEMY_SEP_FORCE = 120
+export const BAT_WINDUP_TIME = 0.25
+export const BAT_SWOOP_TIME = 0.45
+export const BEETLE_CHARGE_TIME = 0.65
 export const BEETLE_WINDUP_TIME = 0.65
 export const HEX_CAST_RANGE = 480
 

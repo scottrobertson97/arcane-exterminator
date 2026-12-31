@@ -1,3 +1,4 @@
+import { enemyBurst } from '../world/enemyEffects.js'
 import { detonation, shedStream } from '../world/weaponEffects.js'
 import { entities, player, state } from '../../state/gameState.js'
 import { playSound } from '../../core/sound.js'
@@ -146,7 +147,11 @@ function updateTomes(w) {
     }
     if (w.evolution) {
       for (let j = entities.enemyProjectiles.length - 1; j >= 0; j--) {
-        if (distance(center, entities.enemyProjectiles[j]) < w.size + 6) entities.enemyProjectiles.splice(j, 1)
+        const shot = entities.enemyProjectiles[j]
+        if (distance(center, shot) < w.size + 6) {
+          enemyBurst(shot, 'gold', 23, shot)
+          entities.enemyProjectiles.splice(j, 1)
+        }
       }
     }
   }

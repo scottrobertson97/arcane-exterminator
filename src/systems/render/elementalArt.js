@@ -1,6 +1,6 @@
 // Paint animation frames once on demand. Coordinates are local to the sprite,
 // independent of zoom, frame rate and simulation randomness.
-const colors = {
+export const colors = {
   fire: ['#c71612', '#ff5a0a', '#ffcc32', '#fffbd1'],
   ice: ['#154abc', '#1cb9ff', '#9bfaff', '#ffffff'],
   gold: ['#db590c', '#ffa616', '#fff05a', '#ffffed'],

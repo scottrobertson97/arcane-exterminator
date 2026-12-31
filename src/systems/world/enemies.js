@@ -1,7 +1,11 @@
+import { contactSpark, defeatEnemy, enemyBurst } from './enemyEffects.js'
 import { guardianMovement, onMonsterDeath } from './encounters.js'
 import { dropTreasure } from './treasure.js'
 import { record } from '../progression/collection.js'
 import {
+  BAT_WINDUP_TIME,
+  BAT_SWOOP_TIME,
+  BEETLE_CHARGE_TIME,
   BEETLE_WINDUP_TIME,
   BOSS_XP_REWARD,
   ELITE_LEECH_HEAL_FACTOR,
@@ -29,9 +33,6 @@ const enemyQuadtree = createQuadtree({
 })
 const nearbyEnemies = []
 
-const BAT_WINDUP_TIME = 0.25
-const BAT_SWOOP_TIME = 0.45
-const BEETLE_CHARGE_TIME = 0.65
 const HEX_MIN_RANGE = 170
 const HEX_MAX_RANGE = 250
 
@@ -222,7 +223,10 @@ function fireHexBolt(enemy, dx, dy, dist) {
 
   enemy.abilityCooldown = spawned ? 1.85 + Math.random() * 0.3 : 0.25
   // Only show the release pose if a bolt actually left the caster.
-  if (spawned) enemy.phaseTimer = 0.16
+  if (spawned) {
+    enemy.phaseTimer = 0.16
+    enemyBurst(enemy, 'violet', 26)
+  }
 }
 
 function hexAcolyteMovement(enemy, dx, dy, dist, speed, slow, sepVX, sepVY, dt) {
@@ -287,6 +291,7 @@ function applyContactDamage(enemy, dist, dt) {
       0,
       finiteOr(enemy.chargeDamage, finiteOr(enemy.damage) * 1.6),
     )
+    contactSpark(enemy)
     hurtPlayer(burstDamage)
     enemy.chargeHit = true
     if (enemy.affix === 'leech') {
@@ -300,6 +305,7 @@ function applyContactDamage(enemy, dist, dt) {
   }
 
   const contactDamage = Math.max(0, finiteOr(enemy.damage)) * dt
+  if (contactDamage > 0) contactSpark(enemy)
   hurtPlayer(contactDamage)
   if (enemy.affix === 'leech') {
     const maxHp = finiteOr(enemy.maxHp, finiteOr(enemy.hp))
@@ -421,6 +427,7 @@ export function updateEnemies(dt) {
     if (enemy.hp <= 0) {
       entities.enemies.splice(i, 1)
       registerComboKill()
+      defeatEnemy(enemy)
       onMonsterDeath(enemy)
       dropTreasure(enemy)
       state.kills += 1
@@ -481,17 +488,6 @@ export function updateEnemies(dt) {
           y: enemy.y,
           r: 10,
           wobble: Math.random() * Math.PI * 2,
-        })
-      }
-      for (let p = 0; p < 10; p += 1) {
-        entities.particles.push({
-          x: enemy.x,
-          y: enemy.y,
-          vx: (Math.random() - 0.5) * 120,
-          vy: (Math.random() - 0.5) * 120,
-          r: 3 + Math.random() * 3,
-          life: 0.55,
-          color: 'blood',
         })
       }
     }

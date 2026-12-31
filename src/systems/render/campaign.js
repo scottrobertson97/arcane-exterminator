@@ -1,3 +1,5 @@
+import { reducedMotion } from './frame.js'
+import { drawStream } from './weaponEffects.js'
 import { drawSweep } from './sweep.js'
 import { ctx } from '../../core/dom.js'
 import { fx, icons } from '../../core/assets.js'
@@ -10,6 +12,28 @@ const hazardColors = {
   hail: '#80faff', blink: '#ec7eff', ring: '#ff4f95',
 }
 
+function fallingStrike(h, x, y) {
+  if (h.delay > 0.48 || reducedMotion.matches) return
+  const ice = h.type === 'hail'
+  const t = 1 - h.delay / 0.48
+  const aim = ice ? 1.42 : 1.91
+  const height = 155 * (1 - t * t)
+  const px = x - Math.cos(aim) * height
+  const py = y - Math.sin(aim) * height
+  const r = ice ? 9 : h.type === 'meteor' ? 17 : 12
+  const length = r * 5
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, t * 5)
+  drawStream(ice ? 'ice' : 'fire', t, px, py, aim, length, length * t, r * 3, t)
+  if (ice) drawSprite(fx.glacial, px, py, r * 4, aim)
+  else {
+    disc(px, py, r, '#481829')
+    drawSprite(fx.lava, px, py, r * 2.6, t * 2)
+    ring(px, py, r, '#ff8933', 1.6)
+  }
+  ctx.restore()
+}
+
 export function drawDanger(cam) {
   ctx.save()
   for (const h of entities.hazards) {
@@ -19,7 +43,11 @@ export function drawDanger(cam) {
     const color = hazardColors[h.type] || '#ff603d'
     if (h.type === 'ring' && !warning) {
       const r = h.radius * (1 - h.life / h.duration)
+      ring(x, y, r, '#6b0d6966', 21)
       ring(x, y, r, '#ff2689bb', 12)
+      ctx.setLineDash([9, 12])
+      ring(x, y, r + 5, '#ffc9ef', 2)
+      ctx.setLineDash([])
       ring(x, y, r, '#fff1e6', 2)
       continue
     }
@@ -30,31 +58,17 @@ export function drawDanger(cam) {
       ring(x, y, size, color, 2)
       ctx.setLineDash([])
       ring(x, y, size * (1 - h.delay / h.lead), '#fff1c8', 1.5)
+      if (h.type === 'meteor' || h.type === 'rocks' || h.type === 'hail') fallingStrike(h, x, y)
+      if (h.type === 'blink') drawSprite(fx.singularity, x, y, size * (1 - h.delay / h.lead) * 2, h.delay * 2)
       continue
     }
-    const sprite = ['gravity','gate'].includes(h.type) ? fx.singularity :
+    const sprite = ['gravity','gate','blink'].includes(h.type) ? fx.singularity :
       h.type === 'hail' ? fx.glacial : ['roots','poison'].includes(h.type) ? icons.poison : fx.lava
     disc(x, y, h.radius, color + '55')
     ctx.globalAlpha = 0.72
     drawSprite(sprite, x, y, h.radius * (sprite === icons.poison ? 0.85 : 2), state.elapsed)
     ctx.globalAlpha = 1
     ring(x, y, h.radius, color)
-  }
-  for (const e of entities.enemies) {
-    if (!e.isBoss || !(e.windup > 0)) continue
-    const x = e.x - cam.x
-    const y = e.y - cam.y
-    ring(x, y, e.r + 10 + e.windup * 16, '#ff7648', 3)
-    if (e.action === 'charge' || e.action === 'rush') {
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.rotate(e.aim)
-      ctx.fillStyle = '#ff562c55'
-      ctx.strokeStyle = '#ff994b'
-      ctx.fillRect(0, -e.r, e.range, e.r * 2)
-      ctx.strokeRect(0, -e.r, e.range, e.r * 2)
-      ctx.restore()
-    }
   }
   ctx.restore()
 }

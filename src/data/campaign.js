@@ -66,7 +66,7 @@ export const heroSkills = {
 export function newRun(stage = stages[0], difficulty = difficulties[0], skin = 0) {
   return {
     stage, difficulty, skin, damage: {}, cooldowns: {}, sounds: {}, shake: 0,
-    zoneTimer: 6, goblinTimer: 45, iceX: 0, iceY: 0, root: 0, stop: 0, frenzy: 0,
+    nextContactSpark: 0, zoneTimer: 6, goblinTimer: 45, iceX: 0, iceY: 0, root: 0, stop: 0, frenzy: 0,
     xpTone: 0, lastXp: -1, shots: 0, charge: 0, crowd: 0, unlocks: [],
     banner: '', bannerTime: 0, flash: '', flashTime: 0,
   }

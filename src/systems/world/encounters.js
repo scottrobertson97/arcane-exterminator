@@ -1,3 +1,4 @@
+import { contactSpark, enemyBurst, enemyElement } from './enemyEffects.js'
 import { MAX_ENEMIES, WORLD_HEIGHT, WORLD_WIDTH } from '../../config/constants.js'
 import { clamp } from '../../core/utils.js'
 import { bestiary } from '../../data/campaign.js'
@@ -32,6 +33,7 @@ function danger(type, x, y, radius, delay, life = 0.35, power = 12) {
 }
 
 function volley(e, count, speed, type) {
+  enemyBurst(e, enemyElement(type), e.isBoss ? 48 : 25)
   for (let i = 0; i < count; i++) {
     const angle = tau * i / count + state.elapsed
     spawnEnemyProjectile({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
@@ -44,8 +46,6 @@ export function onMonsterDeath(e) {
     announce(bestiary[e.kind][0] + ' defeated')
     state.run.shake = 5
     playSound('roar', 0.32)
-    impact(e.x, e.y, 140, 'evolution', 0.9)
-    for (let i = 0; i < 8; i++) impact(e.x + 45 * Math.cos(i * tau / 8), e.y + 45 * Math.sin(i * tau / 8), 40, 'blast', 0.35 + i * 0.06)
   } else if (e.kind === 'golem') volley(e, 5, 110, 'ice')
   else if (e.kind === 'treant') danger('roots', e.x, e.y, 44, 0.6, 1.5, 4)
   else if (e.kind === 'imp') danger('lava', e.x, e.y, 42, 0.55, 2, 6)
@@ -60,6 +60,7 @@ function beginAttack(e) {
   const lead = e.enraged ? 0.72 : 1
   e.action = action
   e.windup = lead
+  e.windupDuration = lead
   e.aim = angle
   e.range = Math.min(distance(player, e) + 90, 490)
   if (action === 'blink' || action === 'portal') {
@@ -87,10 +88,11 @@ function release(e) {
     const count = e.enraged ? 9 : 5
     for (let i = 0; i < count && entities.enemies.length < MAX_ENEMIES; i++) {
       const a = i * tau / count
-      spawnEnemyAt(e.x + Math.cos(a) * 62, e.y + Math.sin(a) * 62, {
+      const summoned = spawnEnemyAt(e.x + Math.cos(a) * 62, e.y + Math.sin(a) * 62, {
         forcedArchetype: kind === 'ash_bat' ? kind : 'rat',
         kind: kind === 'rat' ? null : kind, forcedElite: false, hpMultiplier: 0.55,
       })
+      enemyBurst(summoned, 'spirit', 23)
     }
   } else if (action === 'charge' || action === 'rush') {
     e.dash = 0.6
@@ -118,6 +120,7 @@ export function guardianMovement(e, dt, slow) {
   if (e.dash > 0) {
     e.dash -= dt
     if (!e.dashHit && distance(e, player) < e.r + player.r) {
+      contactSpark(e)
       hurtPlayer(18)
       e.dashHit = true
     }
@@ -125,7 +128,10 @@ export function guardianMovement(e, dt, slow) {
       danger('lava', e.x, e.y, 35, 0.38, 2, 6)
       e.poolTime = 0.14
     }
-    if (e.dash <= 0) e.armored = false
+    if (e.dash <= 0) {
+      e.armored = false
+      enemyBurst(e, enemyElement(e.kind), 44)
+    }
     return { direct: true, vx: Math.cos(e.aim) * e.range / 0.6, vy: Math.sin(e.aim) * e.range / 0.6 }
   }
   if (e.windup > 0) {
@@ -171,7 +177,7 @@ export function updateHazards(dt) {
     const h = entities.hazards[i]
     if ((h.delay -= dt) > 0) continue
     if (h.life === h.duration && h.duration <= 0.35) {
-      impact(h.x, h.y, h.radius, h.type === 'hail' ? 'glacial' : 'blast')
+      enemyBurst(h, enemyElement(h.type), h.radius * 1.15)
       run.shake = 2
     }
     h.life -= dt
@@ -189,6 +195,7 @@ export function updateHazards(dt) {
         h.life = 0
       }
       if (h.next <= 0 && (h.type !== 'gravity' || d < 36)) {
+        if (h.power) enemyBurst(player, h.type === 'ring' ? 'blood' : enemyElement(h.type), 26)
         hurtPlayer(h.power)
         if (h.type === 'roots') run.root = 0.5
         h.next = ring ? 3 : 0.7

@@ -83,6 +83,8 @@ export const entities = {
   bullets: [],
   enemies: [],
   enemyProjectiles: [],
+  hostileEffects: [],
+  defeats: [],
   orbs: [],
   mines: [],
   trails: [],

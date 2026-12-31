@@ -20,6 +20,8 @@ const { elementOf, contactEffect, shedStream, updateWeaponEffects } = await impo
 const { inflict, skillTier } = await import('../src/systems/combat/damage.js')
 const { spawnMiniBoss, spawnEnemyAt } = await import('../src/systems/world/spawning.js')
 const { guardianMovement, updateHazards } = await import('../src/systems/world/encounters.js')
+const { spawnEnemyProjectile, updateEnemyProjectiles } = await import('../src/systems/world/enemyProjectiles.js')
+const { updateEnemyEffects } = await import('../src/systems/world/enemyEffects.js')
 const { updateEnemies } = await import('../src/systems/world/enemies.js')
 const { updateTreasure } = await import('../src/systems/world/treasure.js')
 
@@ -208,4 +210,51 @@ test('weapon visual events have bounded counts and clear on restart', () => {
   assert.equal(entities.streams.length, 32)
   resetGame('pip')
   assert.equal(entities.impacts.length + entities.streams.length, 0)
+})
+
+test('hostile projectiles burst at contact exactly once and do not damage on expiry', () => {
+  const hp = player.hp
+  const shot = { x: player.x - 27, y: player.y, vx: 200, vy: 0, damage: 7, type: 'hex_bolt' }
+  spawnEnemyProjectile(shot)
+  spawnEnemyProjectile({ ...shot, life: 0.05 })
+  updateEnemyProjectiles(0.03)
+  assert.equal(entities.hostileEffects.length, 0)
+  updateEnemyProjectiles(0.03)
+  updateEnemyProjectiles(0.1)
+  assert.equal(player.hp, hp - 7)
+  assert.equal(entities.enemyProjectiles.length, 0)
+  assert.equal(entities.hostileEffects.length, 1)
+  assert.equal(entities.hostileEffects[0].element, 'violet')
+  state.elapsed += 0.4
+  updateEnemyEffects()
+  assert.equal(entities.hostileEffects.length, 0)
+})
+
+test('death poses leave combat immediately and preserve their distinct animations and XP', () => {
+  for (const forcedArchetype of ['rat', 'ash_bat', 'ironback_beetle', 'hex_acolyte']) {
+    spawnEnemyAt(900, 650, { forcedArchetype, forcedElite: false }).hp = 0
+  }
+  updateEnemies(0.03)
+  updateEnemies(0.03)
+  assert.equal(entities.enemies.length, 0)
+  assert.equal(entities.orbs.length, 4)
+  assert.equal(state.kills, 4)
+  assert.deepEqual(entities.defeats.map(d => d.style).sort(), ['flutter', 'shatter', 'spirit', 'tumble'])
+  state.elapsed += 0.8
+  updateEnemyEffects()
+  assert.equal(entities.defeats.length, 0)
+})
+
+test('a mass defeat preserves guardian effects and cache rewards while bounding visual events', () => {
+  for (let i = 0; i < MAX_ENEMIES - 1; i++) spawnEnemyAt(120 + i * 8, 130, { forcedElite: false }).hp = 0
+  spawnMiniBoss(10).hp = 0
+  updateEnemies(0.02)
+  assert.equal(entities.defeats.length, 40)
+  assert.ok(entities.defeats.some(d => d.style === 'guardian'))
+  assert.equal(state.kills, MAX_ENEMIES)
+  assert.equal(entities.relics.filter(r => r.source === 'boss').length, 1)
+  assert.equal(entities.orbs.length, MAX_ENEMIES)
+  resetGame('pip')
+  assert.equal(entities.defeats.length, 0)
+  assert.equal(entities.hostileEffects.length, 0)
 })

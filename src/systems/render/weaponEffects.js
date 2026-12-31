@@ -20,13 +20,18 @@ function stream(shot, cam, reduced, fade = 1) {
   const visible = Math.min(shot.distance, length) * fade
   if (!(visible > 0)) return
   const phase = reduced ? 0 : (state.elapsed * 2.6 + Math.abs(shot.aim)) % 1
+  const intensity = Math.min(1, 0.54 + 8 / (1 + entities.bullets.length + entities.strikes.length))
+  drawStream(element, phase, x, y, shot.aim, length, visible, height, fade * intensity * (reduced ? 0.52 : 0.95))
+}
+
+export function drawStream(element, phase, x, y, angle, length, visible, height, opacity) {
+  if (!(visible > 0)) return
   const art = effectFrame(element, true, phase)
   const width = 176 * visible / length
   ctx.save()
   ctx.translate(x, y)
-  ctx.rotate(shot.aim)
-  const intensity = Math.min(1, 0.54 + 8 / (1 + entities.bullets.length + entities.strikes.length))
-  ctx.globalAlpha = fade * intensity * (reduced ? 0.52 : 0.95)
+  ctx.rotate(angle)
+  ctx.globalAlpha = opacity
   ctx.drawImage(art, 176 - width, 0, width + 32, 64,
     -visible, -height / 2, visible + 32 * length / 176, height)
   ctx.restore()
