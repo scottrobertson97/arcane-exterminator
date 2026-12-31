@@ -1,3 +1,4 @@
+import { drawSweep } from './sweep.js'
 import { ctx } from '../../core/dom.js'
 import { fx, icons } from '../../core/assets.js'
 import { entities, player, state } from '../../state/gameState.js'
@@ -73,11 +74,7 @@ export function drawArsenal(cam) {
     const sprite = icons[w.evolution || w.id]
     if (w.id === 'scythe') {
       const angle = s.aim + (s.age / 0.38 - 0.5) * (w.evolution ? 6.28 : 3.5)
-      ctx.beginPath()
-      ctx.strokeStyle = w.evolution ? '#ff683cee' : '#db81ffee'
-      ctx.lineWidth = 7
-      ctx.arc(x, y, w.size * 0.82, angle - 1.4, angle)
-      ctx.stroke()
+      drawSweep(x, y, w.size * 0.82, angle, 1.45, 13, w.evolution ? '#ff3652' : '#db81ff')
       drawSprite(sprite, x + Math.cos(angle) * w.size * 0.82, y + Math.sin(angle) * w.size * 0.82, 58, angle)
     } else if (w.id === 'poison') {
       disc(x, y, s.radius, w.evolution ? '#b33dce66' : '#55ec2966')
@@ -105,6 +102,10 @@ export function drawArsenal(cam) {
     if (!w) continue
     for (let i = 0; i < w.amount; i++) {
       const p = satellite(w, i)
+      if (w.id === 'bible') {
+        drawSweep(player.x - cam.x, player.y - cam.y, w.radius,
+          Math.atan2(p.y - player.y, p.x - player.x), -Math.min(0.76, 4.2 / w.amount), 5, '#ffe789')
+      }
       drawSprite(icons[w.evolution || w.id], p.x - cam.x, p.y - cam.y,
         w.id === 'bible' ? w.size * 2.2 : 36, 0, p.x < player.x)
     }

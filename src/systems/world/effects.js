@@ -1,3 +1,4 @@
+import { detonation } from './weaponEffects.js'
 import { playSound } from '../../core/sound.js'
 import { rollDamage } from '../combat/scaling.js'
 import { entities, player, timers, state } from '../../state/gameState.js'
@@ -33,10 +34,11 @@ export function updateChainArcs(dt) {
 }
 
 function detonateMine(mine) {
+  detonation(mine.weapon, mine)
   playSound('boom')
   if (mine.weapon.evolution) entities.trails.push({
     x: mine.x, y: mine.y, r: mine.radius, dps: mine.weapon.damage * 0.45,
-    name: mine.weapon.name, life: 2, maxLife: 2,
+    source: mine.weapon, name: mine.weapon.name, life: 2, maxLife: 2,
   })
   entities.pulses.push({
     x: mine.x,
@@ -116,7 +118,7 @@ export function updateTrails(dt) {
         x: player.x,
         y: player.y,
         r: trail.size,
-        dps: rollDamage(trail), name: trail.name,
+        dps: rollDamage(trail), source: trail, name: trail.name,
         life: trail.duration,
         maxLife: trail.duration,
       })
@@ -132,7 +134,7 @@ export function updateTrails(dt) {
       const dx = enemy.x - patch.x
       const dy = enemy.y - patch.y
       if (Math.hypot(dx, dy) <= patch.r + enemy.r) {
-        inflict(enemy, patch.dps * dt, patch.name, false, true)
+        inflict(enemy, patch.dps * dt, patch.name, false, true, patch.source)
       }
     }
 
@@ -151,7 +153,7 @@ export function updateVortexes(dt) {
       const dist = Math.hypot(dx, dy)
       if (dist > vortex.r + enemy.r) continue
 
-      inflict(enemy, vortex.dps * dt, vortex.name, false, true)
+      inflict(enemy, vortex.dps * dt, vortex.name, false, true, vortex.source)
       enemy.shockTimer = Math.max(enemy.shockTimer, 0.22)
 
       const safeDist = Math.max(8, dist)

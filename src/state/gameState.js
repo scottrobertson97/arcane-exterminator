@@ -92,6 +92,8 @@ export const entities = {
   stageItems: [],
   pulses: [],
   particles: [],
+  streams: [],
+  impacts: [],
   chainArcs: [],
 }
 

@@ -15,6 +15,8 @@ const { getEvolutionParts, activateEvolution, canEvolve } = await import('../src
 const { gainXp } = await import('../src/systems/progression/xp.js')
 const { checkMilestones } = await import('../src/systems/progression/collection.js')
 const { loadSave, saveProgress } = await import('../src/systems/progression/metaProgression.js')
+const { fireProjectiles, updateBullets } = await import('../src/systems/combat/projectiles.js')
+const { elementOf, contactEffect, shedStream, updateWeaponEffects } = await import('../src/systems/world/weaponEffects.js')
 const { inflict, skillTier } = await import('../src/systems/combat/damage.js')
 const { spawnMiniBoss, spawnEnemyAt } = await import('../src/systems/world/spawning.js')
 const { guardianMovement, updateHazards } = await import('../src/systems/world/encounters.js')
@@ -152,4 +154,58 @@ test('v2 saves preserve ranks and unlock Veteran for returning winners', () => {
   assert.deepEqual(migrated.book, ['clear'])
   saveProgress({ ...migrated, book: ['rat_king', 'rat_king', null, 'bad key'] })
   assert.deepEqual(loadSave().book, ['rat_king', 'clear'])
+})
+
+test('a firebolt leaves a fading stream and a visual explosion without splash damage', () => {
+  const target = spawnEnemyAt(player.x + 49, player.y)
+  const nearby = spawnEnemyAt(player.x + 49, player.y + 25)
+  const initial = target.hp
+  const other = nearby.hp
+  const weapon = player.weapons.bullets
+  fireProjectiles(0.01, weapon, 'shoot', 'fire')
+  updateBullets(0.05)
+  assert.equal(entities.bullets[0].distance, weapon.speed * 0.05)
+  assert.equal(entities.impacts.length, 0)
+  updateBullets(0.05)
+  assert.equal(target.hp, initial - weapon.damage)
+  assert.equal(nearby.hp, other)
+  assert.equal(entities.bullets.length, 0)
+  assert.equal(entities.streams.length, 1)
+  assert.equal(entities.impacts[0].effect, 'fire')
+  assert.equal(entities.streams[0].x, entities.impacts[0].x)
+  state.elapsed += 0.16
+  updateWeaponEffects()
+  assert.equal(entities.streams.length, 0)
+  assert.equal(entities.impacts.length, 1)
+  state.elapsed += 0.3
+  updateWeaponEffects()
+  assert.equal(entities.impacts.length, 0)
+})
+
+test('piercing frost bursts once per target and preserves the live stream', () => {
+  resetGame('eira')
+  spawnEnemyAt(player.x + 35, player.y)
+  spawnEnemyAt(player.x + 88, player.y)
+  fireProjectiles(0.01, { ...player.weapons.frost, amount: 1 }, 'frost', 'frost')
+  for (let i = 0; i < 3; i++) updateBullets(0.04)
+  assert.deepEqual(entities.impacts.map(hit => hit.effect), ['ice'])
+  assert.equal(entities.streams.length, 0)
+  for (let i = 0; i < 3; i++) updateBullets(0.04)
+  assert.equal(entities.impacts.length, 2)
+  assert.equal(entities.streams.length, 1)
+})
+
+test('weapon visual events have bounded counts and clear on restart', () => {
+  for (const w of weaponDefs) assert.ok(elementOf(w), w.name)
+  const w = player.weapons.bullets
+  for (let i = 0; i < 200; i++) {
+    const shot = { x: 20 * i, y: 50, distance: 36, aim: 0, weapon: w }
+    contactEffect(w, shot, shot)
+    shedStream(shot)
+    assert.equal(shot.distance, 0)
+  }
+  assert.equal(entities.impacts.length, 56)
+  assert.equal(entities.streams.length, 32)
+  resetGame('pip')
+  assert.equal(entities.impacts.length + entities.streams.length, 0)
 })

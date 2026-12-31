@@ -1,3 +1,5 @@
+import { updateWeaponEffects } from './systems/world/weaponEffects.js'
+import { drawStreams, drawImpacts } from './systems/render/weaponEffects.js'
 import { bindCampaign, renderCampaignHud, renderReport } from './systems/ui/campaign.js'
 import { achievements, bestiary, stages, difficulties } from './data/campaign.js'
 import { playSound, startMusic } from './core/sound.js'
@@ -500,6 +502,7 @@ function update(dt) {
     if ((entities.numbers[i].life -= dt) <= 0) entities.numbers.splice(i, 1)
   }
   updateTime(dt)
+  updateWeaponEffects()
   if (checkStageComplete()) return
   updatePlayerMovement(dt)
   updatePlayerRecovery(dt)
@@ -546,6 +549,7 @@ function draw() {
   drawBladeOrbits(cam)
   drawSolarOrbits(cam)
   drawMines(cam)
+  drawStreams(cam)
   drawArsenal(cam)
   drawBullets(cam)
   drawEnemyProjectiles(cam)
@@ -555,6 +559,7 @@ function draw() {
   drawHealthPacks(cam)
   drawShockLinks(cam)
   drawEnemies(cam)
+  drawImpacts(cam)
   drawPlayer(cam)
   drawPlayerHpRing(cam)
   drawNumbers(cam)

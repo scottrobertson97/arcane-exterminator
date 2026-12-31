@@ -1,3 +1,4 @@
+import { drawSweep } from './sweep.js'
 import { BEETLE_WINDUP_TIME, HEX_CAST_RANGE } from '../../config/constants.js'
 import { ctx } from '../../core/dom.js'
 import {
@@ -22,23 +23,9 @@ export function drawBladeOrbits(cam) {
     const sprite = evolved ? fx.tempest_blade : bladeSprite
     const x = blade.x - cam.x
     const y = blade.y - cam.y
-    if (evolved) {
-      ctx.save()
-      ctx.translate(player.x - cam.x, player.y - cam.y)
-      ctx.rotate(angle)
-      const radius = blades.radius
-      const sweep = Math.PI * 1.5 / blades.amount
-      ctx.beginPath()
-      ctx.arc(0, 0, radius + 5, -sweep, 0)
-      ctx.arc(0, 0, radius - 4, 0, -sweep, true)
-      const wake = ctx.createLinearGradient(0, -radius * Math.sin(sweep), 0, 0)
-      wake.addColorStop(0, '#9312ff00')
-      wake.addColorStop(0.8, '#bd51ff92')
-      wake.addColorStop(1, '#ffe7ff')
-      ctx.fillStyle = wake
-      ctx.fill()
-      ctx.restore()
-    }
+    const arc = Math.min(evolved ? 1.6 : 0.92, 4.6 / blades.amount)
+    drawSweep(player.x - cam.x, player.y - cam.y, blades.radius, angle, arc,
+      evolved ? 8 : 5, evolved ? '#ca60ff' : '#74cfff')
     if (!drawSprite(sprite, x, y, blades.size * 2, angle + Math.PI / 2)) {
       disc(x, y, blades.size, '#dbe7ff')
     }
@@ -49,34 +36,22 @@ export function drawSolarOrbits(cam) {
   for (const orb of orbitCache.solars) {
     const x = orb.x - cam.x
     const y = orb.y - cam.y
-    const size = player.weapons.solar.size
+    const { size, radius, amount, evolution } = player.weapons.solar
+    drawSweep(player.x - cam.x, player.y - cam.y, radius,
+      Math.atan2(orb.y - player.y, orb.x - player.x), Math.min(1.14, 4.2 / amount),
+      size * 0.78, evolution ? '#ff6341' : '#ffad23')
     if (!drawSprite(player.weapons.solar.evolution ? icons.eclipse : icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, '#ffda75')
   }
 }
 
 // Anchor the bright head of each missile on its hitbox, leaving the tail behind.
 function missile(shot, cam, sprite, size, color) {
-  const angle = Math.atan2(shot.vy, shot.vx)
+  const angle = shot.aim ?? Math.atan2(shot.vy, shot.vx)
   const x = shot.x - cam.x
   const y = shot.y - cam.y
   const evolved = shot.type === 'inferno' || shot.type === 'glacial'
   const fire = shot.type === 'fire'
   const tail = size * (evolved ? 0.34 : fire ? 0.31 : 0.25)
-  if (evolved) {
-    const ice = shot.type === 'glacial'
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(angle)
-    for (let i = 1; i <= 6; i++) {
-      const spread = Math.sin(i * 0.8 + shot.life * 18) * i
-      ctx.globalAlpha = 1 - i / 7
-      for (const side of [-1, 1]) {
-        if (ice) drawSprite(fx.gem, -i * 7, side * spread, 7 - i)
-        else disc(-i * 7, side * spread, 3 - i * 0.35, i < 3 ? '#fff19a' : '#ff6325')
-      }
-    }
-    ctx.restore()
-  }
   const frame = fire ? 7 - Math.floor(shot.life * 24) % 8 : 0
   if (!drawSprite(sprite, x - Math.cos(angle) * tail, y - Math.sin(angle) * tail,
     size, angle, false, fire ? sheets.fire : null, frame)) {
@@ -95,7 +70,7 @@ export function drawBullets(cam) {
     } else if (bullet.type === 'inferno') {
       missile(bullet, cam, fx.inferno, bullet.r * 6.4, '#ffb768')
     } else {
-      missile(bullet, cam, fx[bullet.type], bullet.r * 5, '#ffb768')
+      missile(bullet, cam, fx[bullet.type], bullet.r * (bullet.type === 'fire' ? 6.6 : 5), '#ffb768')
     }
   }
 }
@@ -304,7 +279,9 @@ export function drawEnemies(cam) {
       drawSprite(icons[enemy.affix], x, y - r - 7, 13)
     }
     if (enemy.shockTimer > 0) {
+      ctx.globalAlpha = Math.max(0.38, 1 - entities.impacts.length / 60)
       drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3)
+      ctx.globalAlpha = 1
     }
 
     const rat = key === 'rat_small' || key === 'rat_big'

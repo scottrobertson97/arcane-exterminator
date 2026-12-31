@@ -109,6 +109,11 @@ function lightning(x, y, endX, endY, color, width) {
     ctx.lineTo(x + dx * i / steps - dy * offset, y + dy * i / steps + dx * offset)
   }
   ctx.lineTo(endX, endY)
+  if (width >= 3) {
+    ctx.strokeStyle = color + '30'
+    ctx.lineWidth = width * 3
+    ctx.stroke()
+  }
   ctx.strokeStyle = color
   ctx.lineWidth = width
   ctx.stroke()

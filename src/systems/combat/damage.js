@@ -1,3 +1,4 @@
+import { contactEffect } from '../world/weaponEffects.js'
 import { entities, player, state } from '../../state/gameState.js'
 import { playSound } from '../../core/sound.js'
 import { rollDamage, talentRank } from './scaling.js'
@@ -15,7 +16,7 @@ export function impact(x, y, size, type = 'blast', life = 0.28) {
 }
 
 // Count actual HP removed. Small continuous ticks share a floating label.
-export function inflict(target, damage, name, crit = false, continuous = false) {
+export function inflict(target, damage, name, crit = false, continuous = false, source = null) {
   if (target.hp <= 0 || damage <= 0) return
   const run = state.run
   damage *= (1 + run.crowd * 0.06) * (target.armored ? 0.45 : 1)
@@ -26,6 +27,7 @@ export function inflict(target, damage, name, crit = false, continuous = false) 
     target.tickLabel.value += amount
     return
   }
+  if (source) contactEffect(source, target)
   const label = { value: amount, x: target.x, y: target.y - target.r, life: 0.58, crit }
   if (continuous) target.tickLabel = label
   target.flash = 0.085
@@ -38,9 +40,10 @@ export function inflict(target, damage, name, crit = false, continuous = false) 
   }
 }
 
-export function hit(weapon, target) {
+export function hit(weapon, target, shot) {
   if (target.hp <= 0) return
   const damage = rollDamage(weapon)
+  contactEffect(weapon, target, shot, damage > weapon.damage)
   inflict(target, damage, weapon.name, damage > weapon.damage)
   if (weapon.id === 'blades' || weapon.id === 'solar' || weapon.id === 'bible') playSound(weapon.id, 0.1)
   if (weapon.id === 'lance') player.hp = Math.min(player.maxHp, player.hp + (weapon.evolution ? 2 : 1))

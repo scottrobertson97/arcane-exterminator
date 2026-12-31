@@ -169,7 +169,7 @@ export function castGravityWell(dt, weapon) {
       x, y, r: weapon.size,
       life: weapon.duration,
       maxLife: weapon.duration,
-      dps: rollDamage(weapon), name: weapon.name,
+      dps: rollDamage(weapon), source: weapon, name: weapon.name,
       pull: weapon.pull,
       type: weapon.evolution ? 'singularity' : 'vortex',
     })

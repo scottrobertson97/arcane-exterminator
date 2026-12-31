@@ -188,87 +188,6 @@
     return characters.find((hero) => hero.id === id) || characters[0];
   }
 
-  // src/data/evolutions.js
-  var evolutionDefs = [
-    {
-      id: "inferno_salvo",
-      weaponId: "bullets",
-      passiveId: "might",
-      name: "Inferno Salvo",
-      desc: "Fire two extra shots as piercing phoenixes with +50% damage and +25% fire rate.",
-      multiply: { damage: 1.5, cooldown: 1 / 1.25 },
-      add: { amount: 2, pierce: 1, duration: 0.2, size: 1 }
-    },
-    {
-      id: "glacial_crown",
-      weaponId: "frost",
-      passiveId: "projectile_speed",
-      name: "Glacial Crown",
-      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
-      multiply: { damage: 1.6 },
-      add: { amount: 2, pierce: 3, slow: 1.1 }
-    },
-    {
-      id: "blade_tempest",
-      weaponId: "blades",
-      passiveId: "area",
-      name: "Blade Tempest",
-      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
-      multiply: { damage: 1.6 },
-      add: { amount: 2, speed: 0.6, size: 3, radius: 18 }
-    },
-    {
-      id: "star_aegis",
-      weaponId: "nova",
-      passiveId: "vitality",
-      name: "Star Aegis",
-      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
-      multiply: { damage: 1.6, cooldown: 0.8 },
-      add: { size: 25 }
-    },
-    {
-      id: "tempest_lattice",
-      weaponId: "chain",
-      passiveId: "cooldown",
-      name: "Tempest Lattice",
-      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
-      multiply: { damage: 1.6, cooldown: 0.8 },
-      add: { amount: 3, range: 60 }
-    },
-    {
-      id: "singularity",
-      weaponId: "vortex",
-      passiveId: "magnet",
-      name: "Singularity",
-      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
-      multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
-      add: { size: 40, duration: 1.2 }
-    },
-    ...[
-      ["pulse", "knockback", "thunder", "Thunder Crown", "A second pulse erupts beyond the first.", { size: 40 }],
-      ["starfall", "amount", "meteor", "Meteor Choir", "Six more stars burst on impact.", { amount: 6 }],
-      ["mines", "luck", "hellmine", "Hellfire Mines", "Drop a second mine and leave burning ground.", { amount: 1, maxActive: 2 }],
-      ["trail", "move_speed", "wildfire", "Wildfire", "A wider path burns twice as long.", { size: 14, duration: 1.8 }],
-      ["solar", "duration", "eclipse", "Twin Eclipse", "Two extra suns scorch a wider orbit.", { amount: 2, size: 6, radius: 18 }],
-      ["scythe", "crit_damage", "reaper", "Reaper\u2019s Dominion", "Sweep a full circle around the hero.", { size: 30 }],
-      ["familiar", "amount", "dragon", "Elder Dragon", "Dragonfire bursts on contact.", { pierce: 2, size: 4 }],
-      ["lance", "recovery", "impaler", "Crimson Impaler", "A second spear doubles the drain.", { amount: 1, pierce: 2 }],
-      ["hammer", "crit_chance", "worldbreaker", "Worldbreaker", "Strike again in a larger aftershock.", { size: 20 }],
-      ["poison", "curse", "plague", "Plague Engine", "Scatter three spreading pools.", { duration: 2 }],
-      ["bone", "pierce", "cyclone", "Bone Cyclone", "Three more blades bounce and return.", { amount: 3, pierce: 3 }],
-      ["bible", "vitality", "judgment", "Divine Judgment", "More tomes erase incoming bolts.", { amount: 2, size: 5 }],
-      ["rift", "duration", "eternity", "Eternity Collapse", "Freeze the field, then collapse the rift.", { duration: 0.8 }]
-    ].map(([weaponId, passiveId, id, name, desc, add]) => ({
-      weaponId,
-      passiveId,
-      id,
-      name,
-      desc: desc + " +60% damage.",
-      add,
-      multiply: { damage: 1.6 }
-    }))
-  ];
-
   // src/data/weapons.js
   function spell(id, name, gate, stats, finalRank, continuous = false) {
     return {
@@ -490,6 +409,87 @@
       { damage: 24, cooldown: 6, size: 136, duration: 1.5 },
       { desc: "+1s stasis", add: { duration: 1 } }
     )
+  ];
+
+  // src/data/evolutions.js
+  var evolutionDefs = [
+    {
+      id: "inferno_salvo",
+      weaponId: "bullets",
+      passiveId: "might",
+      name: "Inferno Salvo",
+      desc: "Fire two extra shots as piercing phoenixes with +50% damage and +25% fire rate.",
+      multiply: { damage: 1.5, cooldown: 1 / 1.25 },
+      add: { amount: 2, pierce: 1, duration: 0.2, size: 1 }
+    },
+    {
+      id: "glacial_crown",
+      weaponId: "frost",
+      passiveId: "projectile_speed",
+      name: "Glacial Crown",
+      desc: "Launch two extra shards with +60% damage, +3 pierce and a longer slow.",
+      multiply: { damage: 1.6 },
+      add: { amount: 2, pierce: 3, slow: 1.1 }
+    },
+    {
+      id: "blade_tempest",
+      weaponId: "blades",
+      passiveId: "area",
+      name: "Blade Tempest",
+      desc: "Add two blades, widen and accelerate their orbit, and deal 60% more damage.",
+      multiply: { damage: 1.6 },
+      add: { amount: 2, speed: 0.6, size: 3, radius: 18 }
+    },
+    {
+      id: "star_aegis",
+      weaponId: "nova",
+      passiveId: "vitality",
+      name: "Star Aegis",
+      desc: "Wider novas heal up to 5 HP on hit, deal 60% more damage and recharge 20% sooner.",
+      multiply: { damage: 1.6, cooldown: 0.8 },
+      add: { size: 25 }
+    },
+    {
+      id: "tempest_lattice",
+      weaponId: "chain",
+      passiveId: "cooldown",
+      name: "Tempest Lattice",
+      desc: "Strike three extra targets with +60% damage, +60 range and 20% less cooldown.",
+      multiply: { damage: 1.6, cooldown: 0.8 },
+      add: { amount: 3, range: 60 }
+    },
+    {
+      id: "singularity",
+      weaponId: "vortex",
+      passiveId: "magnet",
+      name: "Singularity",
+      desc: "Pull enemies into a wider, longer black hole with +80% damage and +35% pull.",
+      multiply: { damage: 1.8, cooldown: 0.8, pull: 1.35 },
+      add: { size: 40, duration: 1.2 }
+    },
+    ...[
+      ["pulse", "knockback", "thunder", "Thunder Crown", "A second pulse erupts beyond the first.", { size: 40 }],
+      ["starfall", "amount", "meteor", "Meteor Choir", "Six more stars burst on impact.", { amount: 6 }],
+      ["mines", "luck", "hellmine", "Hellfire Mines", "Drop a second mine and leave burning ground.", { amount: 1, maxActive: 2 }],
+      ["trail", "move_speed", "wildfire", "Wildfire", "A wider path burns twice as long.", { size: 14, duration: 1.8 }],
+      ["solar", "duration", "eclipse", "Twin Eclipse", "Two extra suns scorch a wider orbit.", { amount: 2, size: 6, radius: 18 }],
+      ["scythe", "crit_damage", "reaper", "Reaper\u2019s Dominion", "Sweep a full circle around the hero.", { size: 30 }],
+      ["familiar", "amount", "dragon", "Elder Dragon", "Dragonfire bursts on contact.", { pierce: 2, size: 4 }],
+      ["lance", "recovery", "impaler", "Crimson Impaler", "A second spear doubles the drain.", { amount: 1, pierce: 2 }],
+      ["hammer", "crit_chance", "worldbreaker", "Worldbreaker", "Strike again in a larger aftershock.", { size: 20 }],
+      ["poison", "curse", "plague", "Plague Engine", "Scatter three spreading pools.", { duration: 2 }],
+      ["bone", "pierce", "cyclone", "Bone Cyclone", "Three more blades bounce and return.", { amount: 3, pierce: 3 }],
+      ["bible", "vitality", "judgment", "Divine Judgment", "More tomes erase incoming bolts.", { amount: 2, size: 5 }],
+      ["rift", "duration", "eternity", "Eternity Collapse", "Freeze the field, then collapse the rift.", { duration: 0.8 }]
+    ].map(([weaponId, passiveId, id, name, desc, add]) => ({
+      weaponId,
+      passiveId,
+      id,
+      name,
+      desc: desc + " +60% damage.",
+      add,
+      multiply: { damage: 1.6 }
+    }))
   ];
 
   // src/config/constants.js
@@ -969,6 +969,8 @@
     stageItems: [],
     pulses: [],
     particles: [],
+    streams: [],
+    impacts: [],
     chainArcs: []
   };
   var orbitCache = {
@@ -989,30 +991,109 @@
     relic: 0
   };
 
-  // src/systems/progression/collection.js
-  function unlocked(key) {
-    return !key || state.book.includes(key);
+  // src/systems/world/weaponEffects.js
+  var elements = {
+    bullets: "fire",
+    frost: "ice",
+    starfall: "gold",
+    familiar: "fire",
+    bone: "spirit",
+    lance: "blood",
+    blades: "steel",
+    scythe: "violet",
+    chain: "bolt",
+    pulse: "bolt",
+    hammer: "bolt",
+    solar: "fire",
+    bible: "gold",
+    nova: "violet",
+    rift: "ice",
+    mines: "fire",
+    trail: "fire",
+    poison: "venom",
+    vortex: "void"
+  };
+  function elementOf(w) {
+    if (w.evolution) {
+      if (w.id === "chain" || w.id === "nova") return "gold";
+      if (w.id === "blades" || w.id === "poison") return "violet";
+      if (w.id === "scythe") return "blood";
+    }
+    return elements[w.id];
   }
-  function record(key) {
-    if (unlocked(key)) return;
-    state.book.push(key);
-    state.bookDirty = true;
-    if (key.startsWith("moon-")) state.run.unlocks.push("Moonlit skin");
-    if (key.startsWith("ember-")) state.run.unlocks.push("Ember skin");
-    const achievement = achievements.find((a) => a[0] === key);
-    if (achievement) {
-      state.run.unlocks.push(achievement[3]);
-      state.noticeText = achievement[1] + "  \u2605  " + achievement[3] + " unlocked";
-      state.noticeExpiresAt = state.elapsed + 3;
+  function shedStream(shot) {
+    if (!(shot.distance > 2)) return;
+    const w = shot.weapon || shot.w;
+    const tails = entities.streams;
+    if (tails.length >= 32) tails.shift();
+    tails.push({
+      x: shot.x,
+      y: shot.y,
+      aim: shot.aim,
+      distance: shot.distance,
+      w,
+      born: state.elapsed,
+      duration: 0.14
+    });
+    shot.distance = 0;
+  }
+  function contactEffect(w, target, shot, critical) {
+    const effect = elementOf(w);
+    if (!effect) return;
+    const aim = shot?.aim ?? Math.atan2(target.y - player.y, target.x - player.x);
+    const strong = critical || shot?.explosive || w.evolution;
+    const radius = shot ? Math.min(51, 22 + w.size * 1.7) : w.continuous ? 12 : 19;
+    const x = shot ? shot.x : target.x - Math.cos(aim) * target.r * 0.42;
+    const y = shot ? shot.y : target.y - Math.sin(aim) * target.r * 0.42;
+    emit(effect, x, y, aim, radius * (strong ? 1.26 : 1), !!shot);
+  }
+  function detonation(w, center) {
+    emit(elementOf(w), center.x, center.y, 0, Math.min(95, w.size * 0.95), true);
+  }
+  function emit(effect, x, y, aim, radius, major) {
+    const hits = entities.impacts;
+    if (!major && hits.length >= 32) return;
+    const gap = major ? 12 : 26;
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const old = hits[i];
+      if (state.elapsed - old.born > (major ? 0.055 : 0.11)) break;
+      if (major && (effect !== old.effect || old.radius < radius)) continue;
+      if (Math.abs(old.x - x) < gap && Math.abs(old.y - y) < gap) return;
+    }
+    if (hits.length >= 56) hits.shift();
+    hits.push({
+      effect,
+      x,
+      y,
+      aim,
+      radius,
+      born: state.elapsed,
+      duration: major ? 0.42 : 0.26
+    });
+  }
+  function updateWeaponEffects() {
+    for (const events of [entities.impacts, entities.streams]) {
+      for (let i = events.length - 1; i >= 0; i--) {
+        const age = state.elapsed - events[i].born;
+        if (age < 0 || age >= events[i].duration) events.splice(i, 1);
+      }
     }
   }
-  function checkMilestones(hero) {
-    if (state.kills) record("first");
-    if (state.kills >= 50) record("hunter");
-    if (state.kills >= 150) record("bones");
-    if (state.activeWave >= 3) record("storm");
-    if (hero.level >= 10) record("scholar");
-    if (state.activeWave >= 5) record("moon-" + hero.character.id);
+
+  // src/systems/render/frame.js
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function beginFrame() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.save();
+    if (state.run.shake && !reducedMotion.matches) {
+      ctx.translate(Math.sin(state.elapsed * 101) * state.run.shake, Math.cos(state.elapsed * 83) * state.run.shake);
+    }
+    ctx.scale(zoomState.zoom, zoomState.zoom);
+  }
+  function endWorldTransform() {
+    ctx.restore();
   }
 
   // src/core/assets.js
@@ -1093,6 +1174,287 @@
   var music = new Audio("Glinting Gold.wav");
   music.loop = true;
   music.volume = 0.5;
+
+  // src/systems/render/elementalArt.js
+  var colors = {
+    fire: ["#c71612", "#ff5a0a", "#ffcc32", "#fffbd1"],
+    ice: ["#154abc", "#1cb9ff", "#9bfaff", "#ffffff"],
+    gold: ["#db590c", "#ffa616", "#fff05a", "#ffffed"],
+    blood: ["#830449", "#ff1445", "#ff8979", "#fff2d7"],
+    spirit: ["#0e807f", "#13e1be", "#b2ffce", "#ffffe0"],
+    bolt: ["#4832e1", "#189cff", "#53faff", "#ffffff"],
+    steel: ["#344dc1", "#72a8ff", "#c0fbff", "#ffffff"],
+    violet: ["#5519aa", "#be41ff", "#ff97ff", "#fff4ff"],
+    venom: ["#197530", "#75e427", "#e9ff56", "#ffffd9"],
+    void: ["#441996", "#713dff", "#f38aff", "#fdf2ff"]
+  };
+  var tau = Math.PI * 2;
+  var frames = /* @__PURE__ */ new Map();
+  function effectFrame(element, stream2, phase) {
+    const count = stream2 ? 12 : 16;
+    const frame = Math.min(count - 1, Math.floor(phase * count));
+    const key = element + (stream2 ? "-trail" : "-hit") + frame;
+    if (frames.has(key)) return frames.get(key);
+    const canvas2 = document.createElement("canvas");
+    canvas2.width = stream2 ? 208 : 128;
+    canvas2.height = stream2 ? 64 : 128;
+    const g = canvas2.getContext("2d");
+    if (stream2) paintStream(g, colors[element], element, frame / count);
+    else {
+      g.translate(64, 64);
+      paintImpact(g, colors[element], element, (frame + 0.5) / count);
+    }
+    frames.set(key, canvas2);
+    return canvas2;
+  }
+  function glow(g, x, y, radius, color) {
+    const light = g.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, color);
+    light.addColorStop(0.44, color + "66");
+    light.addColorStop(1, color + "00");
+    g.fillStyle = light;
+    g.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  function gem(g, x, y, length, width, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(x - length, y);
+    g.lineTo(x, y - width);
+    g.lineTo(x + length, y);
+    g.lineTo(x, y + width);
+    g.fill();
+  }
+  function paintStream(g, c, element, phase) {
+    const fire = element === "fire";
+    const ice = element === "ice";
+    const theta = phase * tau;
+    g.translate(176, 32);
+    g.scale(1, 0.77);
+    glow(g, -5, 0, 34, c[1]);
+    function ribbon(length, width, side, index) {
+      const gradient = g.createLinearGradient(-length, 0, 0, 0);
+      gradient.addColorStop(0, c[0] + "00");
+      gradient.addColorStop(0.32, c[index] + "99");
+      gradient.addColorStop(0.86, c[Math.min(3, index + 1)]);
+      gradient.addColorStop(1, c[3]);
+      g.fillStyle = gradient;
+      g.beginPath();
+      for (const sign of [1, -1]) {
+        for (let i = 0; i <= 64; i++) {
+          const t = sign === 1 ? i / 64 : 1 - i / 64;
+          const d = t * length;
+          const wave = d * 0.091 - theta;
+          const drift = (fire ? 6 : 2) * Math.sin(wave) * Math.sqrt(t);
+          const braid = side * (11 + 6 * Math.sin(wave + theta * 2)) * Math.sin(Math.PI * t);
+          const edge = fire ? 1 + 0.27 * Math.sin(wave * 2 + sign) + 0.17 * Math.cos(wave * 5 - sign * 2) : 1;
+          const thickness = width * (1 - t) ** 0.8 * edge;
+          g.lineTo(-d, drift + braid + sign * thickness);
+        }
+      }
+      g.fill();
+    }
+    ribbon(175, 14, 0, 0);
+    ribbon(148, 9, 0, 1);
+    ribbon(115, 4, 0, 2);
+    for (const side of [-1, 1]) ribbon(154, fire ? 3 : 1.5, side, 1);
+    for (let i = 0; i < 19; i++) {
+      const t = (phase + i * 0.618) % 1;
+      const x = -12 - t * 151;
+      const y = ((i % 2 ? 1 : -1) * (5 + i * 13 % 21) + Math.sin(i + theta) * 5) * Math.sqrt(t);
+      g.globalAlpha = Math.sin(t * Math.PI);
+      const r = 1 + i % 3 * 0.55;
+      gem(g, x, y, r * (ice ? 5 : 2.2), r, c[1 + i % 3]);
+      if (i % 4 === 0 && !fire) gem(g, x, y, 1.2, r * 3.2, c[3]);
+    }
+  }
+  function fireCloud(g, c, t, travel2) {
+    for (let layer = 0; layer < 3; layer++) {
+      g.fillStyle = c[layer];
+      g.beginPath();
+      for (let i = 0; i < 11; i++) {
+        const a = i * tau / 11 + 0.12 * Math.sin(i * 13) + t * 0.32;
+        const r = travel2 * (27 + i * 17 % 14) - layer * 3;
+        const size = (13 + i * 7 % 10) * (1 - t) ** 1.1 * (1 - 0.23 * layer);
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        g.moveTo(x + size, y);
+        g.arc(x, y, size, 0, tau);
+      }
+      g.fill();
+    }
+  }
+  function paintImpact(g, c, element, t) {
+    const fire = element === "fire";
+    const ice = element === "ice";
+    const cut = ["blood", "steel", "violet"].includes(element);
+    const fade = 1 - t;
+    const travel2 = 1 - fade ** 3;
+    glow(g, 0, 0, 58 * (1 - t * 0.6), c[1]);
+    g.globalAlpha = fade;
+    if (fire) {
+      fireCloud(g, c, t, travel2);
+      g.save();
+      g.rotate(t * 0.8);
+      for (let i = 0; i < 8; i++) {
+        g.rotate(tau / 8);
+        const d = travel2 * (46 + i * 11 % 13);
+        g.fillStyle = i % 2 ? c[2] : c[1];
+        g.beginPath();
+        g.moveTo(d * 0.45, -5 * fade);
+        g.quadraticCurveTo(d * 0.72, 6 * fade, d, -10);
+        g.quadraticCurveTo(d * 0.74, 16 * fade, d * 0.45, 5 * fade);
+        g.fill();
+      }
+      g.restore();
+    }
+    g.strokeStyle = c[2];
+    g.lineWidth = 3 * fade;
+    for (let i = 0; i < 3; i++) {
+      const a = i * tau / 3 + t * 1.2;
+      g.beginPath();
+      g.arc(0, 0, 50 * travel2, a, a + 1.45 * fade);
+      g.stroke();
+    }
+    for (let i = 0; i < 17; i++) {
+      const angle = i * 2.4 + 0.3 * Math.cos(i * 31);
+      const dist = (33 + i * 7 % 23) * (element === "void" ? 1 - travel2 : travel2);
+      const size = (2 + i * 3 % 7) * fade;
+      g.save();
+      g.rotate(angle);
+      g.globalAlpha = Math.min(1, fade * 2);
+      if (element === "bolt" && i % 3 === 0) {
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(dist * 0.55, 5);
+        g.lineTo(dist * 0.48, -3);
+        g.lineTo(dist, 0);
+        g.lineWidth = 6 * fade;
+        g.strokeStyle = c[1];
+        g.stroke();
+        g.lineWidth = 2 * fade;
+        g.strokeStyle = c[3];
+        g.stroke();
+      } else if (element === "venom") {
+        g.strokeStyle = c[2];
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(dist, 0, size, 0, tau);
+        g.stroke();
+      } else {
+        const length = size * (ice ? 3.8 : 2.4);
+        gem(g, dist, 0, length, size * (ice ? 1.1 : 0.56), c[1]);
+        gem(g, dist, -size * 0.18, length * 0.83, size * 0.36, c[2 + i % 2]);
+        if (element === "gold" && i % 2) gem(g, dist, 0, size * 0.42, size * 1.8, c[3]);
+      }
+      g.restore();
+    }
+    g.globalAlpha = fade * fade;
+    if (cut) g.rotate(-0.76);
+    if (fire) g.rotate(0.34 + 0.4 * t);
+    for (let i = 0; i < 2; i++) {
+      const length = cut ? 60 : (fire ? 32 : 48) * fade;
+      gem(g, 0, 0, length, 8 * fade, c[2]);
+      gem(g, 0, 0, length, 3 * fade, c[3]);
+      g.rotate(cut ? 1.15 : Math.PI / 2);
+    }
+    glow(g, 0, 0, 29 * fade, c[3]);
+  }
+
+  // src/systems/render/weaponEffects.js
+  function outside(x, y, pad) {
+    return x < -pad || x > zoomState.viewWidth + pad || y < -pad || y > zoomState.viewHeight + pad;
+  }
+  function stream(shot, cam, reduced, fade = 1) {
+    const w = shot.weapon || shot.w;
+    const element = elementOf(w);
+    const x = shot.x - cam.x;
+    const y = shot.y - cam.y;
+    if (!element || outside(x, y, 145)) return;
+    const length = Math.min(140, w.speed * (w.evolution ? 0.23 : 0.18)) * (reduced ? 0.46 : 1);
+    const height = Math.min(44, 16 + w.size * 3.4) * (w.evolution ? 1.25 : 1);
+    const visible = Math.min(shot.distance, length) * fade;
+    if (!(visible > 0)) return;
+    const phase = reduced ? 0 : (state.elapsed * 2.6 + Math.abs(shot.aim)) % 1;
+    const art = effectFrame(element, true, phase);
+    const width = 176 * visible / length;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(shot.aim);
+    const intensity = Math.min(1, 0.54 + 8 / (1 + entities.bullets.length + entities.strikes.length));
+    ctx.globalAlpha = fade * intensity * (reduced ? 0.52 : 0.95);
+    ctx.drawImage(
+      art,
+      176 - width,
+      0,
+      width + 32,
+      64,
+      -visible,
+      -height / 2,
+      visible + 32 * length / 176,
+      height
+    );
+    ctx.restore();
+  }
+  function drawStreams(cam) {
+    const reduced = reducedMotion.matches;
+    if (!reduced) {
+      for (const tail of entities.streams) stream(tail, cam, false, 1 - (state.elapsed - tail.born) / tail.duration);
+    }
+    for (const shot of entities.bullets) stream(shot, cam, reduced);
+    for (const shot of entities.strikes) {
+      if (shot.seen) stream(shot, cam, reduced);
+    }
+  }
+  function drawImpacts(cam) {
+    const reduced = reducedMotion.matches;
+    const density = Math.min(1, 0.38 + 9 / Math.max(1, entities.impacts.length));
+    for (const hit2 of entities.impacts) {
+      const x = hit2.x - cam.x;
+      const y = hit2.y - cam.y;
+      const r = hit2.radius * (reduced ? 0.62 : density);
+      if (outside(x, y, r)) continue;
+      const phase = (state.elapsed - hit2.born) / hit2.duration;
+      const art = effectFrame(hit2.effect, false, reduced ? 0.38 : phase);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(hit2.aim);
+      const opacity = reduced ? 0.55 * (1 - phase) : density * Math.min(1, (1 - phase) * 2);
+      if (hit2.effect === "fire" && hit2.radius > 23 && !reduced && fx.blast.naturalWidth) {
+        const wave = r * (1 - (1 - phase) ** 4);
+        ctx.globalAlpha = opacity * (1 - phase) * 0.72;
+        ctx.drawImage(fx.blast, -wave, -wave, wave * 2, wave * 2);
+      }
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(art, -r, -r, 2 * r, 2 * r);
+      ctx.restore();
+    }
+  }
+
+  // src/systems/progression/collection.js
+  function unlocked(key) {
+    return !key || state.book.includes(key);
+  }
+  function record(key) {
+    if (unlocked(key)) return;
+    state.book.push(key);
+    state.bookDirty = true;
+    if (key.startsWith("moon-")) state.run.unlocks.push("Moonlit skin");
+    if (key.startsWith("ember-")) state.run.unlocks.push("Ember skin");
+    const achievement = achievements.find((a) => a[0] === key);
+    if (achievement) {
+      state.run.unlocks.push(achievement[3]);
+      state.noticeText = achievement[1] + "  \u2605  " + achievement[3] + " unlocked";
+      state.noticeExpiresAt = state.elapsed + 3;
+    }
+  }
+  function checkMilestones(hero) {
+    if (state.kills) record("first");
+    if (state.kills >= 50) record("hunter");
+    if (state.kills >= 150) record("bones");
+    if (state.activeWave >= 3) record("storm");
+    if (hero.level >= 10) record("scholar");
+    if (state.activeWave >= 5) record("moon-" + hero.character.id);
+  }
 
   // src/core/sound.js
   var clips = {};
@@ -1480,7 +1842,7 @@
   function impact(x, y, size, type = "blast", life = 0.28) {
     if (entities.pulses.length < 180) entities.pulses.push({ x, y, r: 0, max: size, life, maxLife: life, type });
   }
-  function inflict(target, damage, name, crit = false, continuous = false) {
+  function inflict(target, damage, name, crit = false, continuous = false, source = null) {
     if (target.hp <= 0 || damage <= 0) return;
     const run = state.run;
     damage *= (1 + run.crowd * 0.06) * (target.armored ? 0.45 : 1);
@@ -1491,6 +1853,7 @@
       target.tickLabel.value += amount;
       return;
     }
+    if (source) contactEffect(source, target);
     const label = { value: amount, x: target.x, y: target.y - target.r, life: 0.58, crit };
     if (continuous) target.tickLabel = label;
     target.flash = 0.085;
@@ -1502,9 +1865,10 @@
       impact(target.x, target.y, 17, "star");
     }
   }
-  function hit(weapon, target) {
+  function hit(weapon, target, shot) {
     if (target.hp <= 0) return;
     const damage = rollDamage(weapon);
+    contactEffect(weapon, target, shot, damage > weapon.damage);
     inflict(target, damage, weapon.name, damage > weapon.damage);
     if (weapon.id === "blades" || weapon.id === "solar" || weapon.id === "bible") playSound(weapon.id, 0.1);
     if (weapon.id === "lance") player.hp = Math.min(player.maxHp, player.hp + (weapon.evolution ? 2 : 1));
@@ -1670,6 +2034,7 @@
         life: weapon.duration,
         maxLife: weapon.duration,
         dps: rollDamage(weapon),
+        source: weapon,
         name: weapon.name,
         pull: weapon.pull,
         type: weapon.evolution ? "singularity" : "vortex"
@@ -1735,6 +2100,7 @@
         areaHit(w, base, aim);
         entities.strikes.push(base);
         if (w.id === "hammer") {
+          detonation(w, base);
           impact(base.x, base.y, w.size, "pulse");
           state.run.shake = 3;
         }
@@ -1769,6 +2135,7 @@
             x: start.x,
             y: start.y,
             aim: angle,
+            distance: 0,
             life: w.duration,
             seen: /* @__PURE__ */ new Set(),
             pierce: w.pierce,
@@ -1782,6 +2149,7 @@
     const w = s.w;
     if (w.id === "bone" && s.age > w.duration * 0.5) {
       if (!s.returning) {
+        shedStream(s);
         s.returning = true;
         s.seen.clear();
       }
@@ -1791,12 +2159,13 @@
     const step = w.speed * dt * (s.returning ? 1.55 : 1);
     const steps = Math.max(1, Math.ceil(step / 12));
     for (let n = 0; n < steps && s.life > 0; n++) {
+      s.distance += step / steps;
       s.x += Math.cos(s.aim) * step / steps;
       s.y += Math.sin(s.aim) * step / steps;
       for (const enemy of entities.enemies) {
         if (enemy.hp <= 0 || s.seen.has(enemy) || distance2(s, enemy) > w.size + enemy.r) continue;
         s.seen.add(enemy);
-        hit(w, enemy);
+        hit(w, enemy, s);
         if (s.explosive) {
           burst(enemy, 50 + skillTier() * 10, w.damage * (0.5 + skillTier() * 0.25), "Pip \u2022 Kindling", "inferno");
           s.explosive = false;
@@ -1805,7 +2174,10 @@
         if (w.id === "bone") {
           if (!s.returning && --s.pierce > 0) {
             const next = entities.enemies.find((e) => e.hp > 0 && !s.seen.has(e) && distance2(s, e) < 180);
-            if (next) s.aim = Math.atan2(next.y - s.y, next.x - s.x);
+            if (next) {
+              shedStream(s);
+              s.aim = Math.atan2(next.y - s.y, next.x - s.x);
+            }
           } else if (!s.returning) {
             s.age = w.duration;
             return;
@@ -1856,13 +2228,14 @@
       if (s.w.id === "poison") {
         s.radius = s.w.size * Math.min(1, 0.15 + s.age * 0.75);
         for (const enemy of entities.enemies) {
-          if (distance2(s, enemy) < s.radius + enemy.r) inflict(enemy, s.dps * dt, s.w.name, false, true);
+          if (distance2(s, enemy) < s.radius + enemy.r) inflict(enemy, s.dps * dt, s.w.name, false, true, s.w);
         }
       }
       if (s.life <= 0) {
         if (s.w.evolution && ["hammer", "rift"].includes(s.w.id)) {
           burst(s, s.w.size * 1.3, s.w.damage, s.w.name, "nova");
         }
+        if (s.seen) shedStream(s);
         entities.strikes.splice(i, 1);
       }
     }
@@ -2308,7 +2681,7 @@
   };
   var summons = { rats: "rat", bats: "ash_bat", skeletons: "skeleton", eyes: "watcher" };
   var distance3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  var tau = Math.PI * 2;
+  var tau2 = Math.PI * 2;
   function announce(text, time = 1.6) {
     state.run.banner = text;
     state.run.bannerTime = time;
@@ -2319,7 +2692,7 @@
   }
   function volley(e, count, speed, type) {
     for (let i = 0; i < count; i++) {
-      const angle = tau * i / count + state.elapsed;
+      const angle = tau2 * i / count + state.elapsed;
       spawnEnemyProjectile({
         x: e.x,
         y: e.y,
@@ -2338,7 +2711,7 @@
       state.run.shake = 5;
       playSound("roar", 0.32);
       impact(e.x, e.y, 140, "evolution", 0.9);
-      for (let i = 0; i < 8; i++) impact(e.x + 45 * Math.cos(i * tau / 8), e.y + 45 * Math.sin(i * tau / 8), 40, "blast", 0.35 + i * 0.06);
+      for (let i = 0; i < 8; i++) impact(e.x + 45 * Math.cos(i * tau2 / 8), e.y + 45 * Math.sin(i * tau2 / 8), 40, "blast", 0.35 + i * 0.06);
     } else if (e.kind === "golem") volley(e, 5, 110, "ice");
     else if (e.kind === "treant") danger("roots", e.x, e.y, 44, 0.6, 1.5, 4);
     else if (e.kind === "imp") danger("lava", e.x, e.y, 42, 0.55, 2, 6);
@@ -2384,7 +2757,7 @@
       const kind = summons[action];
       const count = e.enraged ? 9 : 5;
       for (let i = 0; i < count && entities.enemies.length < MAX_ENEMIES; i++) {
-        const a = i * tau / count;
+        const a = i * tau2 / count;
         spawnEnemyAt(e.x + Math.cos(a) * 62, e.y + Math.sin(a) * 62, {
           forcedArchetype: kind === "ash_bat" ? kind : "rat",
           kind: kind === "rat" ? null : kind,
@@ -2565,6 +2938,35 @@
     }
   }
 
+  // src/systems/render/sweep.js
+  function drawSweep(x, y, radius, angle, arc, width, color) {
+    if (reducedMotion.matches) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    for (const layer of [1, 0.45, 0.1]) {
+      const gradient = ctx.createLinearGradient(
+        radius * Math.cos(arc),
+        -radius * Math.sin(arc),
+        radius,
+        0
+      );
+      gradient.addColorStop(0, color + "00");
+      gradient.addColorStop(0.72, color + (layer === 1 ? "6a" : "e0"));
+      gradient.addColorStop(1, layer === 1 ? color : "#ffffff");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      for (let i = -16; i <= 16; i++) {
+        const t = 1 - Math.abs(i) / 16;
+        const a = -arc * t;
+        const r = radius + Math.sign(i) * width * layer * (1 - t);
+        ctx.lineTo(r * Math.cos(a), r * Math.sin(a));
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // src/systems/render/sprite.js
   function drawSprite(image3, x, y, size, angle = 0, flip = false, sheet = null, frame = 0) {
     const animated = sheet?.naturalWidth > 0;
@@ -2677,11 +3079,7 @@
       const sprite = icons[w.evolution || w.id];
       if (w.id === "scythe") {
         const angle = s.aim + (s.age / 0.38 - 0.5) * (w.evolution ? 6.28 : 3.5);
-        ctx.beginPath();
-        ctx.strokeStyle = w.evolution ? "#ff683cee" : "#db81ffee";
-        ctx.lineWidth = 7;
-        ctx.arc(x, y, w.size * 0.82, angle - 1.4, angle);
-        ctx.stroke();
+        drawSweep(x, y, w.size * 0.82, angle, 1.45, 13, w.evolution ? "#ff3652" : "#db81ff");
         drawSprite(sprite, x + Math.cos(angle) * w.size * 0.82, y + Math.sin(angle) * w.size * 0.82, 58, angle);
       } else if (w.id === "poison") {
         disc(x, y, s.radius, w.evolution ? "#b33dce66" : "#55ec2966");
@@ -2713,6 +3111,17 @@
       if (!w) continue;
       for (let i = 0; i < w.amount; i++) {
         const p = satellite(w, i);
+        if (w.id === "bible") {
+          drawSweep(
+            player.x - cam.x,
+            player.y - cam.y,
+            w.radius,
+            Math.atan2(p.y - player.y, p.x - player.x),
+            -Math.min(0.76, 4.2 / w.amount),
+            5,
+            "#ffe789"
+          );
+        }
         drawSprite(
           icons[w.evolution || w.id],
           p.x - cam.x,
@@ -3452,6 +3861,7 @@
     entities.stageItems.length = 0;
     entities.pulses.length = 0;
     entities.particles.length = 0;
+    entities.streams.length = entities.impacts.length = 0;
     entities.chainArcs.length = 0;
     orbitCache.blades.length = 0;
     orbitCache.solars.length = 0;
@@ -4101,6 +4511,8 @@
         explosive: player.character.id === "pip" && ++state.run.shots % 5 === 0,
         x: player.x,
         y: player.y,
+        aim: direction,
+        distance: 0,
         vx: Math.cos(direction) * weapon.speed,
         vy: Math.sin(direction) * weapon.speed,
         r: weapon.size,
@@ -4127,16 +4539,7 @@
       bullet.x += bullet.vx * dt;
       bullet.y += bullet.vy * dt;
       bullet.life -= dt;
-      const evolved = bullet.type === "glacial" || bullet.type === "inferno";
-      if (entities.particles.length < 700) entities.particles.push({
-        x: bullet.x,
-        y: bullet.y,
-        vx: (Math.random() - 0.5) * 40,
-        vy: (Math.random() - 0.5) * 40,
-        r: (evolved ? 1 : 3) + Math.random() * 2,
-        life: evolved ? 0.18 : 0.35,
-        color: bullet.type === "frost" || bullet.type === "glacial" ? "ice" : bullet.type === "starfall" ? "spark" : "fire"
-      });
+      bullet.distance += bullet.weapon.speed * dt;
       let spent = false;
       bulletHitCandidates.length = 0;
       enemyHitQuadtree.queryCircle(
@@ -4151,25 +4554,13 @@
         const dx = enemy.x - bullet.x;
         const dy = enemy.y - bullet.y;
         if (Math.hypot(dx, dy) < enemy.r + bullet.r) {
-          hit(bullet.weapon, enemy);
-          if (!evolved) impact(bullet.x, bullet.y, 14, bullet.type === "frost" ? "frost" : bullet.type === "fire" ? "blast" : "star", 0.16);
+          hit(bullet.weapon, enemy, bullet);
           if (bullet.explosive) {
             burst(enemy, 50 + skillTier() * 10, bullet.weapon.damage * (0.5 + skillTier() * 0.25), "Pip \u2022 Kindling", "inferno");
             bullet.explosive = false;
           }
           if (bullet.type === "starfall" && bullet.weapon.evolution) {
             burst(enemy, 48, bullet.weapon.damage * 0.6, bullet.weapon.name, "star");
-          }
-          if (evolved) {
-            entities.pulses.push({
-              type: bullet.type,
-              x: bullet.x,
-              y: bullet.y,
-              r: 0,
-              max: 23,
-              life: 0.24,
-              maxLife: 0.24
-            });
           }
           if (bullet.weapon.slow) {
             enemy.shockTimer = Math.max(enemy.shockTimer, bullet.weapon.slow);
@@ -4181,6 +4572,7 @@
         }
       }
       if (spent || bullet.life <= 0 || bullet.x < -30 || bullet.x > WORLD_WIDTH + 30 || bullet.y < -30 || bullet.y > WORLD_HEIGHT + 30) {
+        shedStream(bullet);
         entities.bullets.splice(i, 1);
       }
     }
@@ -4842,12 +5234,14 @@
     }
   }
   function detonateMine(mine) {
+    detonation(mine.weapon, mine);
     playSound("boom");
     if (mine.weapon.evolution) entities.trails.push({
       x: mine.x,
       y: mine.y,
       r: mine.radius,
       dps: mine.weapon.damage * 0.45,
+      source: mine.weapon,
       name: mine.weapon.name,
       life: 2,
       maxLife: 2
@@ -4923,6 +5317,7 @@
           y: player.y,
           r: trail.size,
           dps: rollDamage(trail),
+          source: trail,
           name: trail.name,
           life: trail.duration,
           maxLife: trail.duration
@@ -4937,7 +5332,7 @@
         const dx = enemy.x - patch.x;
         const dy = enemy.y - patch.y;
         if (Math.hypot(dx, dy) <= patch.r + enemy.r) {
-          inflict(enemy, patch.dps * dt, patch.name, false, true);
+          inflict(enemy, patch.dps * dt, patch.name, false, true, patch.source);
         }
       }
       if (patch.life <= 0) entities.trails.splice(i, 1);
@@ -4952,7 +5347,7 @@
         const dy = vortex.y - enemy.y;
         const dist = Math.hypot(dx, dy);
         if (dist > vortex.r + enemy.r) continue;
-        inflict(enemy, vortex.dps * dt, vortex.name, false, true);
+        inflict(enemy, vortex.dps * dt, vortex.name, false, true, vortex.source);
         enemy.shockTimer = Math.max(enemy.shockTimer, 0.22);
         const safeDist = Math.max(8, dist);
         const pullFactor = 0.35 + (1 - Math.min(1, safeDist / vortex.r)) * 0.65;
@@ -5018,21 +5413,6 @@
     });
   }
 
-  // src/systems/render/frame.js
-  function beginFrame() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.imageSmoothingEnabled = true;
-    ctx.save();
-    if (state.run.shake && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      ctx.translate(Math.sin(state.elapsed * 101) * state.run.shake, Math.cos(state.elapsed * 83) * state.run.shake);
-    }
-    ctx.scale(zoomState.zoom, zoomState.zoom);
-  }
-  function endWorldTransform() {
-    ctx.restore();
-  }
-
   // src/systems/render/world.js
   var landmarks = [
     ["brazier", 264, 62, 44],
@@ -5055,12 +5435,12 @@
     if (!lit) return;
     const radius = size * 1.3;
     const flameY = y - size * 0.24;
-    const glow = ctx.createRadialGradient(x, flameY, 0, x, flameY, radius);
-    glow.addColorStop(0, "#ffb739ac");
-    glow.addColorStop(0.4, "#ff7b2633");
-    glow.addColorStop(1, "#ff571000");
+    const glow2 = ctx.createRadialGradient(x, flameY, 0, x, flameY, radius);
+    glow2.addColorStop(0, "#ffb739ac");
+    glow2.addColorStop(0.4, "#ff7b2633");
+    glow2.addColorStop(1, "#ff571000");
     ctx.globalAlpha = 0.8 + 0.12 * Math.sin(phase);
-    ctx.fillStyle = glow;
+    ctx.fillStyle = glow2;
     ctx.fillRect(x - radius, flameY - radius, radius * 2, radius * 2);
   }
   function drawWorldBackground(cam) {
@@ -5205,6 +5585,11 @@
       ctx.lineTo(x + dx * i / steps - dy * offset, y + dy * i / steps + dx * offset);
     }
     ctx.lineTo(endX, endY);
+    if (width >= 3) {
+      ctx.strokeStyle = color + "30";
+      ctx.lineWidth = width * 3;
+      ctx.stroke();
+    }
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.stroke();
@@ -5303,23 +5688,16 @@
       const sprite = evolved ? fx.tempest_blade : bladeSprite;
       const x = blade.x - cam.x;
       const y = blade.y - cam.y;
-      if (evolved) {
-        ctx.save();
-        ctx.translate(player.x - cam.x, player.y - cam.y);
-        ctx.rotate(angle);
-        const radius = blades.radius;
-        const sweep = Math.PI * 1.5 / blades.amount;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius + 5, -sweep, 0);
-        ctx.arc(0, 0, radius - 4, 0, -sweep, true);
-        const wake = ctx.createLinearGradient(0, -radius * Math.sin(sweep), 0, 0);
-        wake.addColorStop(0, "#9312ff00");
-        wake.addColorStop(0.8, "#bd51ff92");
-        wake.addColorStop(1, "#ffe7ff");
-        ctx.fillStyle = wake;
-        ctx.fill();
-        ctx.restore();
-      }
+      const arc = Math.min(evolved ? 1.6 : 0.92, 4.6 / blades.amount);
+      drawSweep(
+        player.x - cam.x,
+        player.y - cam.y,
+        blades.radius,
+        angle,
+        arc,
+        evolved ? 8 : 5,
+        evolved ? "#ca60ff" : "#74cfff"
+      );
       if (!drawSprite(sprite, x, y, blades.size * 2, angle + Math.PI / 2)) {
         disc(x, y, blades.size, "#dbe7ff");
       }
@@ -5329,32 +5707,26 @@
     for (const orb of orbitCache.solars) {
       const x = orb.x - cam.x;
       const y = orb.y - cam.y;
-      const size = player.weapons.solar.size;
+      const { size, radius, amount, evolution } = player.weapons.solar;
+      drawSweep(
+        player.x - cam.x,
+        player.y - cam.y,
+        radius,
+        Math.atan2(orb.y - player.y, orb.x - player.x),
+        Math.min(1.14, 4.2 / amount),
+        size * 0.78,
+        evolution ? "#ff6341" : "#ffad23"
+      );
       if (!drawSprite(player.weapons.solar.evolution ? icons.eclipse : icons.solar, x, y, size * 2.625, state.elapsed)) disc(x, y, size, "#ffda75");
     }
   }
   function missile(shot, cam, sprite, size, color) {
-    const angle = Math.atan2(shot.vy, shot.vx);
+    const angle = shot.aim ?? Math.atan2(shot.vy, shot.vx);
     const x = shot.x - cam.x;
     const y = shot.y - cam.y;
     const evolved = shot.type === "inferno" || shot.type === "glacial";
     const fire = shot.type === "fire";
     const tail = size * (evolved ? 0.34 : fire ? 0.31 : 0.25);
-    if (evolved) {
-      const ice = shot.type === "glacial";
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      for (let i = 1; i <= 6; i++) {
-        const spread = Math.sin(i * 0.8 + shot.life * 18) * i;
-        ctx.globalAlpha = 1 - i / 7;
-        for (const side of [-1, 1]) {
-          if (ice) drawSprite(fx.gem, -i * 7, side * spread, 7 - i);
-          else disc(-i * 7, side * spread, 3 - i * 0.35, i < 3 ? "#fff19a" : "#ff6325");
-        }
-      }
-      ctx.restore();
-    }
     const frame = fire ? 7 - Math.floor(shot.life * 24) % 8 : 0;
     if (!drawSprite(
       sprite,
@@ -5380,7 +5752,7 @@
       } else if (bullet.type === "inferno") {
         missile(bullet, cam, fx.inferno, bullet.r * 6.4, "#ffb768");
       } else {
-        missile(bullet, cam, fx[bullet.type], bullet.r * 5, "#ffb768");
+        missile(bullet, cam, fx[bullet.type], bullet.r * (bullet.type === "fire" ? 6.6 : 5), "#ffb768");
       }
     }
   }
@@ -5552,7 +5924,9 @@
         drawSprite(icons[enemy.affix], x, y - r - 7, 13);
       }
       if (enemy.shockTimer > 0) {
+        ctx.globalAlpha = Math.max(0.38, 1 - entities.impacts.length / 60);
         drawSprite(fx.pulse, x, y, (r + 6) * 2, enemy.shockTimer * 3);
+        ctx.globalAlpha = 1;
       }
       const rat = key === "rat_small" || key === "rat_big";
       const bat = key === "ash_bat";
@@ -5942,6 +6316,7 @@
       if ((entities.numbers[i].life -= dt) <= 0) entities.numbers.splice(i, 1);
     }
     updateTime(dt);
+    updateWeaponEffects();
     if (checkStageComplete()) return;
     updatePlayerMovement(dt);
     updatePlayerRecovery(dt);
@@ -5987,6 +6362,7 @@
     drawBladeOrbits(cam);
     drawSolarOrbits(cam);
     drawMines(cam);
+    drawStreams(cam);
     drawArsenal(cam);
     drawBullets(cam);
     drawEnemyProjectiles(cam);
@@ -5996,6 +6372,7 @@
     drawHealthPacks(cam);
     drawShockLinks(cam);
     drawEnemies(cam);
+    drawImpacts(cam);
     drawPlayer(cam);
     drawPlayerHpRing(cam);
     drawNumbers(cam);

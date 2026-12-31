@@ -41,6 +41,7 @@ export function resetGame(characterId, stage, difficulty, skin) {
   entities.stageItems.length = 0
   entities.pulses.length = 0
   entities.particles.length = 0
+  entities.streams.length = entities.impacts.length = 0
   entities.chainArcs.length = 0
   orbitCache.blades.length = 0
   orbitCache.solars.length = 0

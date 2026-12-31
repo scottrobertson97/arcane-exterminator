@@ -1,3 +1,4 @@
+import { detonation, shedStream } from '../world/weaponEffects.js'
 import { entities, player, state } from '../../state/gameState.js'
 import { playSound } from '../../core/sound.js'
 import { weaponDefs } from '../../data/weapons.js'
@@ -56,6 +57,7 @@ function cast(w, target) {
       areaHit(w, base, aim)
       entities.strikes.push(base)
       if (w.id === 'hammer') {
+        detonation(w, base)
         impact(base.x, base.y, w.size, 'pulse')
         state.run.shake = 3
       }
@@ -81,7 +83,7 @@ function cast(w, target) {
         const focus = w.id === 'familiar' ? nearestEnemy(start) : target
         const angle = Math.atan2(focus.y - start.y, focus.x - start.x) +
           (w.spread || 0) * (i - (w.amount - 1) / 2)
-        entities.strikes.push({ ...base, x: start.x, y: start.y, aim: angle,
+        entities.strikes.push({ ...base, x: start.x, y: start.y, aim: angle, distance: 0,
           life: w.duration, seen: new Set(), pierce: w.pierce,
           explosive: player.character.id === 'pip' && ++state.run.shots % 5 === 0 })
       }
@@ -93,6 +95,7 @@ function travel(s, dt) {
   const w = s.w
   if (w.id === 'bone' && s.age > w.duration * 0.5) {
     if (!s.returning) {
+      shedStream(s)
       s.returning = true
       s.seen.clear()
     }
@@ -102,12 +105,13 @@ function travel(s, dt) {
   const step = w.speed * dt * (s.returning ? 1.55 : 1)
   const steps = Math.max(1, Math.ceil(step / 12))
   for (let n = 0; n < steps && s.life > 0; n++) {
+    s.distance += step / steps
     s.x += Math.cos(s.aim) * step / steps
     s.y += Math.sin(s.aim) * step / steps
     for (const enemy of entities.enemies) {
       if (enemy.hp <= 0 || s.seen.has(enemy) || distance(s, enemy) > w.size + enemy.r) continue
       s.seen.add(enemy)
-      hit(w, enemy)
+      hit(w, enemy, s)
       if (s.explosive) {
         burst(enemy, 50 + skillTier() * 10, w.damage * (0.5 + skillTier() * 0.25), 'Pip • Kindling', 'inferno')
         s.explosive = false
@@ -116,7 +120,10 @@ function travel(s, dt) {
       if (w.id === 'bone') {
         if (!s.returning && --s.pierce > 0) {
           const next = entities.enemies.find(e => e.hp > 0 && !s.seen.has(e) && distance(s, e) < 180)
-          if (next) s.aim = Math.atan2(next.y - s.y, next.x - s.x)
+          if (next) {
+            shedStream(s)
+            s.aim = Math.atan2(next.y - s.y, next.x - s.x)
+          }
         } else if (!s.returning) {
           s.age = w.duration
           return
@@ -170,13 +177,14 @@ export function updateArsenal(dt, attackTime) {
     if (s.w.id === 'poison') {
       s.radius = s.w.size * Math.min(1, 0.15 + s.age * 0.75)
       for (const enemy of entities.enemies) {
-        if (distance(s, enemy) < s.radius + enemy.r) inflict(enemy, s.dps * dt, s.w.name, false, true)
+        if (distance(s, enemy) < s.radius + enemy.r) inflict(enemy, s.dps * dt, s.w.name, false, true, s.w)
       }
     }
     if (s.life <= 0) {
       if (s.w.evolution && ['hammer', 'rift'].includes(s.w.id)) {
         burst(s, s.w.size * 1.3, s.w.damage, s.w.name, 'nova')
       }
+      if (s.seen) shedStream(s)
       entities.strikes.splice(i, 1)
     }
   }
